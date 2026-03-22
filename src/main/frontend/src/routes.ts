@@ -8,6 +8,7 @@ import ManageUsers from "./views/ManageUsers";
 import Login from "./views/Login";
 import Logout from "./views/Logout";
 import {ROUTES} from "./utilities/routes.paths";
+import LEDView from "./views/LEDView";
 
 /**
  * Define the routes of the application.
@@ -31,3 +32,7 @@ export const LogoutsRoute = {
     component: Logout
 }
 
+export const SignalRoute = {
+    url: ROUTES.SIGNAL,
+    component: LEDView
+};

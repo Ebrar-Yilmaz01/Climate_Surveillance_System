@@ -5,4 +5,5 @@ export const ROUTES = {
     LOGOUT:              '/logout',
     DASHBOARD:           '/dashboard',
     THRESHOLD_SETTINGS:  '/settings/thresholds',
+    SIGNAL: '/signal'
 } as const;

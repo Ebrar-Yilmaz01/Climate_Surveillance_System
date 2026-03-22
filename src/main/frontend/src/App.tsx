@@ -17,6 +17,7 @@ import {
 } from "./routes";
 import PrivateRoute from './components/PrivateRoute';
 import { UserProvider } from "./Contexts/AuthenticatedUserContext";
+import { SignalRoute } from "./routes";
 
 const App: React.FC = () => {
     return (
@@ -36,6 +37,7 @@ const App: React.FC = () => {
                             <Route path={HomePageRoute.url}    Component={HomePageRoute.component} />
                             <Route path={ManageUsersRoute.url} Component={ManageUsersRoute.component} />
                             <Route path={LogoutsRoute.url}     Component={LogoutsRoute.component} />
+                            <Route path={SignalRoute.url} Component={SignalRoute.component} />
                         </Route>
                         {/* end of protected routes */}
                     </Routes>

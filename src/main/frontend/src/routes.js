@@ -11,6 +11,7 @@ import Logout from "./views/Logout";
 import Dashboard         from "./views/Dashboard";
 import RoomDetail        from "./views/RoomDetail";
 import ThresholdSettings from "./views/ThresholdSettings";
+import LEDView from "./views/LEDView";
 /**
  * Define the routes of the application.
  */
@@ -47,4 +48,9 @@ export const RoomDetailRoute = {
 export const ThresholdSettingsRoute = {
     url:       "/settings/thresholds",
     component: ThresholdSettings,
+};
+
+export const SignalRoute = {
+    url: "/signal",
+    component: LEDView,
 };
