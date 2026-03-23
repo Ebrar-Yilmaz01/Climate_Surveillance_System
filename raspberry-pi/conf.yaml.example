@@ -1,0 +1,26 @@
+# ClimateCanary Raspberry Pi Configuration
+# Kopiere zu conf.yaml und passe Werte an!
+
+webserver_url: "https://your-webapp-server:8443"  # Webapp-Adresse
+pi_id: "pi_room101_xyz123"                        # Aus Webapp generiert
+room_name: "Room101"                              # Raum-Name aus Webapp
+
+# Pfade (Pi-spezifisch)
+db_path: "/var/lib/climatecanary/pi.db"
+log_path: "/var/log/climatecanary/pi.log"
+
+# Intervalle (Sekunden)
+poll_intervals:
+  ble_read: 10        # Sensoren abfragen
+  measurements_upload: 30  # An Webapp senden
+  heartbeat: 300      # 5min
+  config_poll: 300    # 5min
+
+# Grenzwerte (Fallback, werden von Webapp überschrieben)
+thresholds:
+  temperature_max: 26.0
+  humidity_max: 65.0
+  air_quality_max: 1200
+
+# Logging Level
+log_level: "INFO"

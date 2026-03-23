@@ -1,4 +1,4 @@
-# swe-skeleton
+mvn # swe-skeleton
 
 SKEL: Skeleton Project
 This project provides a starting point for development of projects during the

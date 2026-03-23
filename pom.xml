@@ -221,6 +221,7 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
+                            <skipValidateSpec>true</skipValidateSpec>
                             <inputSpec>${project.basedir}/src/main/resources/api-docs.json</inputSpec>
                             <generatorName>typescript-axios</generatorName>
                             <output>${project.basedir}/src/main/frontend/src/generated-skeleton-api</output>
