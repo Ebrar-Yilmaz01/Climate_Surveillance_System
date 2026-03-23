@@ -32,6 +32,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <duplicate-finder-maven-plugin.version>2.0.1</duplicate-finder-maven-plugin.version>
+        <coverageAgent></coverageAgent>
+        <skip.frontend>false</skip.frontend>
     </properties>
 
     <dependencies>
