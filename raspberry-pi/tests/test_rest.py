@@ -1,7 +1,7 @@
 import pytest
 import asyncio
-from src.rest_client import WebappClient
-from src.dtos import SensorMeasurement
+from rest_client import WebappClient
+from dtos import SensorMeasurement
 from datetime import datetime
 
 @pytest.mark.asyncio

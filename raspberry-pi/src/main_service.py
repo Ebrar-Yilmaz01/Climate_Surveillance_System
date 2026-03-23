@@ -1,8 +1,8 @@
 # src/main_service.py
 import asyncio
-from src.rest_client import WebappClient
-from src.dtos import SensorMeasurement
-from src.ble_client import scan_for_arduino, ArduinoSensorStation
+from rest_client import WebappClient
+from dtos import SensorMeasurement
+from ble_client import scan_for_arduino, ArduinoSensorStation
 
 async def main():
     WEBAPP_URL = "http://localhost:8080"  # Eure Webapp

@@ -1,8 +1,9 @@
 import pytest
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
-from src.ble_client import ArduinoSensorStation, scan_for_arduino
-from src.dtos import SensorMeasurement
+from ble_client import ArduinoSensorStation, scan_for_arduino
+from dtos import SensorMeasurement
+
 
 @pytest.mark.asyncio
 @patch('src.ble_client.BleakClient')
