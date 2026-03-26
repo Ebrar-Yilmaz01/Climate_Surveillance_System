@@ -9,16 +9,16 @@ All further documentation is available [here](https://git.uibk.ac.at/informatik/
 
 ## Project status
 
-✅ Done: [Milestone 1 - Softwareconcept V1](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/1#tab-issues)
-🚧 Work in progress: [Milestone 2 - Softwareconcept V2](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/2#tab-issues)
-🚧 Work in progress: [Milestone 3 - Walking skeleton](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/3#tab-issues)
-🚧 Work in progress: [Milestone 4 - TBD]
-⌛ Not yet started: [Milestone 5 - TBD]
-⌛ Not yet started: [Milestone 6 - TBD]
-⌛ Not yet started: [Milestone 7 - TBD]
-⌛ Not yet started: [Milestone 8 - TBD]
-⌛ Not yet started: [Milestone 9 - TBD]
-⌛ Not yet started: [Milestone 9 - TBD]
+- ✅ Done: [Milestone 1 - Softwareconcept V1](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/1#tab-issues)
+- 🚧 Work in progress: [Milestone 2 - Softwareconcept V2](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/2#tab-issues)
+- 🚧 Work in progress: [Milestone 3 - Walking skeleton](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/3#tab-issues)
+- 🚧 Work in progress: [Milestone 4 - TBD]
+- ⌛ Not yet started: [Milestone 5 - TBD]
+- ⌛ Not yet started: [Milestone 6 - TBD]
+- ⌛ Not yet started: [Milestone 7 - TBD]
+- ⌛ Not yet started: [Milestone 8 - TBD]
+- ⌛ Not yet started: [Milestone 9 - TBD]
+- ⌛ Not yet started: [Milestone 9 - TBD]
 
 Summary: [✅🚧🚧🚧⌛⌛⌛⌛⌛⌛] => Progress: 10%
 
