@@ -4,7 +4,7 @@ ClimateCanary is an IoT-based system for monitoring indoor climate conditions in
 
 ## Documentation
 
-All further documentation is available [here](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/wikis/home).
+All further documentation is available in our [wiki-page](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/wikis/home).
 
 
 ## Project status
@@ -13,12 +13,12 @@ All further documentation is available [here](https://git.uibk.ac.at/informatik/
 - 🚧 Work in progress: [Milestone 2 - Softwareconcept V2](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/2#tab-issues)
 - 🚧 Work in progress: [Milestone 3 - Walking skeleton](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/3#tab-issues)
 - 🚧 Work in progress: [Milestone 4 - Basic Component Development](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/9#tab-issues)
-- ⌛ Not yet started: [Milestone 5 - Advanced Features & Stability][](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/10#tab-issues)
+- ⌛ Not yet started: [Milestone 5 - Advanced Features & Stability](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/10#tab-issues)
 - ⌛ Not yet started: [Milestone 6 - Finalization](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/11#tab-issues)
 - ⌛ Not yet started: [Milestone 7 - Cleanup & Polishing](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/12#tab-issues)
 
 
-Summary: [✅🚧🚧🚧⌛⌛⌛] => Progress: 1 / 7 milestones completed
+Summary: [✅🚧✅🚧⌛⌛⌛] => Progress: 2 / 7 milestones completed
 
 ## Technologies
 
