@@ -82,6 +82,7 @@ public class WebSecurityConfig {
                                         .authorizeHttpRequests(authorize -> authorize
                                                         .requestMatchers("/h2-console/**").access(devOnly())
                                                         .requestMatchers("/authentication/**").permitAll()
+                                                        .requestMatchers("/api/health").permitAll()
                                                         .requestMatchers("/api-docs/**")
                                                         .permitAll()
                                                         .requestMatchers("/swagger-ui/**")
