@@ -39,7 +39,7 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
-  
+
   @ManyToOne(fetch = FetchType.LAZY)
   private Userx createUser;
   @Column(nullable = false)
@@ -49,21 +49,23 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private Userx updateUser;
   @UpdateTimestamp
   private LocalDateTime updateDate;
-  
+
   @Column(unique = true, nullable = false, length = 100)
   private String username;
   private String password;
-  
+
   private String firstName;
   private String lastName;
   private String email;
   private String phone;
-  
+
   @ElementCollection(targetClass = UserxRole.class, fetch = FetchType.EAGER)
   @CollectionTable(name = "Userx_UserxRole")
   @Enumerated(EnumType.STRING)
   private Set<UserxRole> roles;
 
+  private Long departmentId;
+  private Long roomId;
   boolean enabled;
 
   @Override
@@ -180,6 +182,42 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
 
   public void setUpdateDate(LocalDateTime updateDate) {
     this.updateDate = updateDate;
+  }
+
+  /**
+   * Returns the department identifier assigned to this user.
+   *
+   * @return the department id, may be {@code null}.
+   */
+  public Long getDepartmentId() {
+    return departmentId;
+  }
+
+  /**
+   * Sets the department identifier assigned to this user.
+   *
+   * @param departmentId the department id.
+   */
+  public void setDepartmentId(Long departmentId) {
+    this.departmentId = departmentId;
+  }
+
+  /**
+   * Returns the room identifier assigned to this user.
+   *
+   * @return the room id, may be {@code null}.
+   */
+  public Long getRoomId() {
+    return roomId;
+  }
+
+  /**
+   * Sets the room identifier assigned to this user.
+   *
+   * @param roomId the room id.
+   */
+  public void setRoomId(Long roomId) {
+    this.roomId = roomId;
   }
 
   @Override
