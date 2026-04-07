@@ -5,8 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serial;
@@ -17,7 +15,7 @@ import java.util.Objects;
 /**
  * Entity representing one recorded climate measurement for a room.
  *
- * Persistence is blocked whenever {@code privacyMode} is enabled.
+ * Room-specific privacy rules are enforced by application services before persistence.
  */
 @Entity
 public class ClimateDataPoint implements Persistable<Long>, Serializable {
@@ -175,17 +173,6 @@ public class ClimateDataPoint implements Persistable<Long>, Serializable {
         this.privacyMode = privacyMode;
     }
 
-    /**
-     * Ensures data points are only persisted when privacy mode is disabled.
-     */
-    @PrePersist
-    @PreUpdate
-    protected void validatePrivacyModeBeforeStore() {
-        if (privacyMode) {
-            throw new IllegalStateException("ClimateDataPoint cannot be persisted while privacyMode is enabled.");
-        }
-    }
-
     @Override
     public boolean isNew() {
         return id == null;
@@ -204,5 +191,3 @@ public class ClimateDataPoint implements Persistable<Long>, Serializable {
         return Objects.hashCode(id);
     }
 }
-
-
