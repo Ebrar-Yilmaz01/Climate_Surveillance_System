@@ -5,9 +5,6 @@ import at.qe.skeleton.model.Userx;
 import java.util.Collection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import at.qe.skeleton.repositories.UserxRepository;
 import org.springframework.stereotype.Service;
@@ -21,8 +18,8 @@ import java.util.Optional;
  * course "Software Engineering" offered by Innsbruck University.
  */
 @Service
-public class UserxService implements UserDetailsService {
- 
+public class UserxService {
+
     private final UserxRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticatedUserService authenticatedUserService;
@@ -91,19 +88,5 @@ public class UserxService implements UserDetailsService {
 
     public Userx getUserByUsername(String username) {
         return userRepository.findFirstByUsername(username).orElse(null);
-    }
-
-
-    /**
-     * Loads a user by its username. Required for JWT authentication.
-     *
-     * @param username the username identifying the user whose data is required.
-     * @return the user with the given username and their details.
-     * @throws UsernameNotFoundException
-     */
-    @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return userRepository.findFirstByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 }

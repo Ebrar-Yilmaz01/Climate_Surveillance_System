@@ -30,6 +30,9 @@ public class AuthenticatedUserService {
      */
     public Userx getAuthenticatedUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null || "anonymousUser".equals(auth.getName())) {
+            return null;
+        }
         return userRepository.findFirstByUsername(auth.getName()).orElse(null);
     }
 
