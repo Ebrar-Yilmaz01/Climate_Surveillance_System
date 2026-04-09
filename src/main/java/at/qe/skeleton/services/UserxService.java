@@ -53,37 +53,61 @@ public class UserxService {
     }
     
     /**
-     * Saves the user. This method will also set {@link Userx#createDate} for new
-     * entities or {@link Userx#updateDate} for updated entities. The user
-     * requesting this operation will also be stored as {@link Userx#createDate}
-     * or {@link Userx#updateUser} respectively.
+     * Saves a user and applies security-related invariants.
+     *
+     * For new users this method validates unique usernames and hashes the password.
+     * For existing users it keeps auditing metadata in sync and re-hashes passwords
+     * whenever a clear text password is provided.
      *
      * @param user the user to save
      * @return the updated user
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Userx saveUser(Userx user) {
+        if (user.getPassword() == null || user.getPassword().isBlank()) {
+            throw new IllegalArgumentException("Password must not be empty");
+        }
+
         if (user.isNew()) {
             if (userRepository.existsByUsername(user.getUsername())) {
                 throw new UsernameDuplicateException("Username " + user.getUsername() + " not available");
             }
-            user.setPassword(passwordEncoder.encode(user.getPassword()));
+            if (!isPasswordEncoded(user.getPassword())) {
+                user.setPassword(passwordEncoder.encode(user.getPassword()));
+            }
             user.setCreateUser(authenticatedUserService.getAuthenticatedUser());
         } else {
+            if (!isPasswordEncoded(user.getPassword())) {
+                user.setPassword(passwordEncoder.encode(user.getPassword()));
+            }
             user.setUpdateUser(authenticatedUserService.getAuthenticatedUser());
         }
         return userRepository.save(user);
     }
 
     /**
-     * Deletes the user.
+     * Soft-deletes the user by disabling the account.
      *
      * @param user the user to delete
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteUser(Userx user) {
         Optional<Userx> userOpt = userRepository.findById(user.getId());
-        userOpt.ifPresent(userRepository::delete);
+        userOpt.ifPresent(existingUser -> {
+            existingUser.setEnabled(false);
+            existingUser.setUpdateUser(authenticatedUserService.getAuthenticatedUser());
+            userRepository.save(existingUser);
+        });
+    }
+
+    /**
+     * Checks whether a password already contains a delegating password encoder id.
+     *
+     * @param password password value to inspect.
+     * @return {@code true} if the password already appears to be encoded.
+     */
+    private boolean isPasswordEncoded(String password) {
+        return password.startsWith("{") && password.contains("}");
     }
 
     public Userx getUserByUsername(String username) {

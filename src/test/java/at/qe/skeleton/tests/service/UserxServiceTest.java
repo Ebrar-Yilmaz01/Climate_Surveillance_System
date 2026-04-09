@@ -106,16 +106,13 @@ public class UserxServiceTest {
 
         userService.deleteUser(toBeDeletedUser);
 
-        Assertions.assertEquals(3, userService.getAllUsers().size(),
-                "No user has been deleted after calling UserService.deleteUser");
+        Assertions.assertEquals(4, userService.getAllUsers().size(),
+                "Soft-delete must not physically remove users from persistence");
         Optional<Userx> deletedUserOpt = userService.loadUser(deleteUserId);
-        Assertions.assertTrue(deletedUserOpt.isEmpty(),
-                "Deleted User with id \"" + deleteUserId + "\" could still be loaded from test data source via UserService.loadUser");
-
-        for (Userx remainingUser : userService.getAllUsers()) {
-            Assertions.assertNotEquals(toBeDeletedUser.getUsername(), remainingUser.getUsername(),
-                    "Deleted User with id \"" + deleteUserId + "\" could still be loaded from test data source via UserService.getAllUsers");
-        }
+        Assertions.assertTrue(deletedUserOpt.isPresent(),
+                "Soft-deleted user should still be loadable");
+        Assertions.assertFalse(deletedUserOpt.get().isEnabled(),
+                "Soft-deleted user must be disabled");
     }
 
     @DirtiesContext
@@ -152,6 +149,28 @@ public class UserxServiceTest {
                 "User with id \"" + userId + "\" does not have a updateDate defined after being saved");
         Assertions.assertEquals("changed-email@whatever.wherever", freshlyLoadedUser.getEmail(),
                 "User with id \"" + userId + "\" does not have a the correct email attribute stored being saved");
+    }
+
+    @DirtiesContext
+    @Test
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    public void testUpdateUserPasswordIsHashed() {
+        Long userId = 2000L;
+        Optional<Userx> userOpt = userService.loadUser(userId);
+        Assertions.assertTrue(userOpt.isPresent(), "User should exist in test data");
+
+        Userx user = userOpt.get();
+        String newPassword = "new-password";
+        user.setPassword(newPassword);
+        userService.saveUser(user);
+
+        Userx updatedUser = userService.loadUser(userId).orElseThrow();
+        Assertions.assertNotEquals(newPassword, updatedUser.getPassword(),
+                "Updated password must not be persisted as plain text");
+        Assertions.assertTrue(updatedUser.getPassword().startsWith("{bcrypt}"),
+                "Updated password must be stored using bcrypt encoding");
+        Assertions.assertTrue(BCrypt.checkpw(newPassword, updatedUser.getPassword().replace("{bcrypt}", "")),
+                "Updated bcrypt password must match the submitted clear text password");
     }
 
     @DirtiesContext
