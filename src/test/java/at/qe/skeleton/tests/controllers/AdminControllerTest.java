@@ -1,8 +1,8 @@
 package at.qe.skeleton.tests.controllers;
 
 import at.qe.skeleton.configs.JwtConfig;
+import at.qe.skeleton.configs.JwtAuthenticationFilter;
 import at.qe.skeleton.configs.JwtTokenProvider;
-import at.qe.skeleton.configs.TokenAuthenticationFilter;
 import at.qe.skeleton.controllers.AdminController;
 import at.qe.skeleton.dtos.UserxCreateDTO;
 import at.qe.skeleton.dtos.UserxDTO;
@@ -12,19 +12,12 @@ import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.model.UserxRole;
 import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jws;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
@@ -43,17 +36,17 @@ import java.util.Set;
  * course "Software Engineering" offered by the University of Innsbruck.
  */
 @WebMvcTest(AdminController.class)
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 public class AdminControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private JwtTokenProvider jwtTokenProvider;
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @MockitoSpyBean
-    private TokenAuthenticationFilter tokenAuthenticationFilter;
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
 
     @MockitoBean
     private JwtConfig jwtConfig;
@@ -67,29 +60,6 @@ public class AdminControllerTest {
     @MockitoBean
     private UserxCreateMapper userCreateMapper;
 
-    @BeforeEach
-    void setUp() throws Exception {
-        // mock setup of the Authentication Filter
-        Mockito.doAnswer(invocation -> {
-            HttpServletRequest request = invocation.getArgument(0);
-            HttpServletResponse response = invocation.getArgument(1);
-            FilterChain chain = invocation.getArgument(2);
-            chain.doFilter(request, response);
-            return null;
-        }).when(tokenAuthenticationFilter).doFilterInternal(
-                Mockito.any(HttpServletRequest.class),
-                Mockito.any(HttpServletResponse.class),
-                Mockito.any(FilterChain.class)
-        );
-
-        @SuppressWarnings("unchecked")
-        Jws<Claims> mockJws = (Jws<Claims>) Mockito.mock(Jws.class);
-        Claims mockClaims = Mockito.mock(Claims.class);
-        Mockito.when(mockClaims.getSubject()).thenReturn("admin");
-        Mockito.when(mockJws.getPayload()).thenReturn(mockClaims);
-        Mockito.when(jwtTokenProvider.validateTokenAndGetJws(Mockito.anyString()))
-                .thenReturn(Optional.of(mockJws));
-    }
 
     @Test
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
