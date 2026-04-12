@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Room, Alert, RoomStatus, getAllRooms, getAlerts, acknowledgeAlert } from "../services/climateApi";
+import { useNavigate } from "react-router-dom";
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,8 @@ const MOCK_ALERTS: Alert[] = [
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+
 
 const STATUS_COLOR: Record<RoomStatus, string> = {
   ok: "#22c55e",
@@ -143,6 +146,8 @@ type FilterKey = "all" | RoomStatus;
 interface DashboardProps { onSelectRoom?: (room: Room) => void; }
 
 const Dashboard: React.FC<DashboardProps> = ({ onSelectRoom }) => {
+  const navigate = useNavigate();
+
   const [rooms, setRooms]   = useState<Room[]>(MOCK_ROOMS);
   const [alerts, setAlerts] = useState<Alert[]>(MOCK_ALERTS);
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -171,30 +176,50 @@ const Dashboard: React.FC<DashboardProps> = ({ onSelectRoom }) => {
     <div style={{ minHeight: "100vh", background: "#020817", color: "#f1f5f9",
       fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif", padding: "28px 32px" }}>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, letterSpacing: "-.5px",
-            background: "linear-gradient(90deg, #e2e8f0, #64748b)",
-            WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-            Raumklima Monitor
-          </h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#475569" }}>
-            Echtzeit-Überwachung · {rooms.length} Räume aktiv
-          </p>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e",
-            boxShadow: "0 0 8px #22c55e", display: "inline-block" }} />
-          <span style={{ fontSize: 13, color: "#64748b" }}>Live</span>
-        </div>
-      </div>
+        <div style={{display: "flex", alignItems: "center", gap: 16, marginBottom: 28}}>
 
-      <div style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-        <StatCard label="Räume gesamt" value={rooms.length} />
-        <StatCard label="Warnungen"    value={warnings}     accent="#f59e0b" />
-        <StatCard label="Kritisch"     value={critical}     accent="#ef4444" />
-        <StatCard label="Ø Temperatur" value={`${avgTemp}°`} accent="#60a5fa" />
-      </div>
+            <button
+                onClick={() => navigate("/")}
+                style={{
+                    background: "#0f172a",
+                    border: "1px solid #1e293b",
+                    color: "#94a3b8",
+                    borderRadius: 8,
+                    padding: "8px 16px",
+                    cursor: "pointer",
+                    fontSize: 14
+                }}
+            >
+                ← Zurück
+            </button>
+
+            <div>
+                <h1 style={{
+                    margin: 0, fontSize: 26, fontWeight: 800, letterSpacing: "-.5px",
+                    background: "linear-gradient(90deg, #e2e8f0, #64748b)",
+                    WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent"
+                }}>
+                    Raumklima Monitor
+                </h1>
+                <p style={{margin: "4px 0 0", fontSize: 13, color: "#475569"}}>
+                    Echtzeit-Überwachung · {rooms.length} Räume aktiv
+                </p>
+            </div>
+            <div style={{display: "flex", alignItems: "center", gap: 8}}>
+          <span style={{
+              width: 8, height: 8, borderRadius: "50%", background: "#22c55e",
+              boxShadow: "0 0 8px #22c55e", display: "inline-block"
+          }}/>
+                <span style={{fontSize: 13, color: "#64748b"}}>Live</span>
+            </div>
+        </div>
+
+        <div style={{display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap"}}>
+            <StatCard label="Räume gesamt" value={rooms.length}/>
+            <StatCard label="Warnungen" value={warnings} accent="#f59e0b"/>
+            <StatCard label="Kritisch" value={critical} accent="#ef4444"/>
+            <StatCard label="Ø Temperatur" value={`${avgTemp}°`} accent="#60a5fa"/>
+        </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, alignItems: "start" }}>
         <div>
