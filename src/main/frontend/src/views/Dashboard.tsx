@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { Room, Alert, RoomStatus, getAllRooms, getAlerts, acknowledgeAlert } from "../services/climateApi";
 import { useNavigate } from "react-router-dom";
+import NavbarComponent from "../components/NavbarComponent";
+import {FooterComponent} from "../components/FooterComponent";
+
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
@@ -176,6 +179,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onSelectRoom }) => {
     <div style={{ minHeight: "100vh", background: "#020817", color: "#f1f5f9",
       fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif", padding: "28px 32px" }}>
 
+        <NavbarComponent/>
+
         <div style={{display: "flex", alignItems: "center", gap: 16, marginBottom: 28}}>
 
             <button
@@ -268,6 +273,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onSelectRoom }) => {
           )}
         </div>
       </div>
+
+        <FooterComponent/>
     </div>
   );
 };
