@@ -8,8 +8,11 @@ import java.time.LocalDateTime;
 import java.util.Set;
 
 /**
- * Data transfer object for the UserxTypes Entity.
- * 
+ * Data transfer object for {@link at.qe.skeleton.model.Userx}.
+ *
+ * The DTO intentionally omits the password while exposing administrative metadata
+ * such as role assignments and room/department references.
+ *
  * This class is part of the skeleton project provided for students of the course "Software
  * Engineering" offered by Innsbruck University.
  */
@@ -24,6 +27,8 @@ public record UserxDTO (
     String lastName,
     String email,
     String phone,
+    Long departmentId,
+    Long roomId,
     boolean enabled,
     @ArraySchema(schema = @Schema(implementation = UserxRole.class))
     Set<UserxRole> roles

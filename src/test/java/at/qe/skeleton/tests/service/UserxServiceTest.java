@@ -1,4 +1,4 @@
-package at.qe.skeleton.tests;
+package at.qe.skeleton.tests.service;
 
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.model.UserxRole;
@@ -31,15 +31,15 @@ public class UserxServiceTest {
     UserxService userService;
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testDatainitialization() {
         Assertions.assertEquals(4, userService.getAllUsers().size(),
                 "Insufficient amount of users initialized for test data source");
         for (Userx user : userService.getAllUsers()) {
             switch (user.getUsername()) {
                 case "admin" -> {
-                    Assertions.assertTrue(user.getRoles().contains(UserxRole.ADMIN),
-                            "User \"" + user + "\" does not have role ADMIN");
+                    Assertions.assertTrue(user.getRoles().contains(UserxRole.SYSTEM_ADMIN),
+                            "User \"" + user + "\" does not have role SYSTEM_ADMIN");
                     Assertions.assertNotNull(user.getCreateUser(),
                             "User \"" + user + "\" does not have a createUser defined");
                     Assertions.assertNotNull(user.getCreateDate(),
@@ -50,8 +50,8 @@ public class UserxServiceTest {
                             "User \"" + user + "\" has a updateDate defined");
                 }
                 case "user1" -> {
-                    Assertions.assertTrue(user.getRoles().contains(UserxRole.MANAGER),
-                            "User \"" + user + "\" does not have role MANAGER");
+                    Assertions.assertTrue(user.getRoles().contains(UserxRole.MANAGEMENT),
+                            "User \"" + user + "\" does not have role MANAGEMENT");
                     Assertions.assertNotNull(user.getCreateUser(),
                             "User \"" + user + "\" does not have a createUser defined");
                     Assertions.assertNotNull(user.getCreateDate(),
@@ -74,8 +74,8 @@ public class UserxServiceTest {
                             "User \"" + user + "\" has a updateDate defined");
                 }
                 case "elvis" -> {
-                    Assertions.assertTrue(user.getRoles().contains(UserxRole.ADMIN),
-                            "User \"" + user + "\" does not have role ADMIN");
+                    Assertions.assertTrue(user.getRoles().contains(UserxRole.SYSTEM_ADMIN),
+                            "User \"" + user + "\" does not have role SYSTEM_ADMIN");
                     Assertions.assertNotNull(user.getCreateUser(),
                             "User \"" + user + "\" does not have a createUser defined");
                     Assertions.assertNotNull(user.getCreateDate(),
@@ -93,7 +93,7 @@ public class UserxServiceTest {
 
     @DirtiesContext
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testDeleteUser() {
         Long deleteUserId = 2000L;
         Optional<Userx> adminUser = userService.loadUser(1000L);
@@ -106,21 +106,18 @@ public class UserxServiceTest {
 
         userService.deleteUser(toBeDeletedUser);
 
-        Assertions.assertEquals(3, userService.getAllUsers().size(),
-                "No user has been deleted after calling UserService.deleteUser");
+        Assertions.assertEquals(4, userService.getAllUsers().size(),
+                "Soft-delete must not physically remove users from persistence");
         Optional<Userx> deletedUserOpt = userService.loadUser(deleteUserId);
-        Assertions.assertTrue(deletedUserOpt.isEmpty(),
-                "Deleted User with id \"" + deleteUserId + "\" could still be loaded from test data source via UserService.loadUser");
-
-        for (Userx remainingUser : userService.getAllUsers()) {
-            Assertions.assertNotEquals(toBeDeletedUser.getUsername(), remainingUser.getUsername(),
-                    "Deleted User with id \"" + deleteUserId + "\" could still be loaded from test data source via UserService.getAllUsers");
-        }
+        Assertions.assertTrue(deletedUserOpt.isPresent(),
+                "Soft-deleted user should still be loadable");
+        Assertions.assertFalse(deletedUserOpt.get().isEnabled(),
+                "Soft-deleted user must be disabled");
     }
 
     @DirtiesContext
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testUpdateUser() {
         Long userId = 2000L;
         Optional<Userx> adminUserOpt = userService.loadUser(1000L);
@@ -156,7 +153,29 @@ public class UserxServiceTest {
 
     @DirtiesContext
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    public void testUpdateUserPasswordIsHashed() {
+        Long userId = 2000L;
+        Optional<Userx> userOpt = userService.loadUser(userId);
+        Assertions.assertTrue(userOpt.isPresent(), "User should exist in test data");
+
+        Userx user = userOpt.get();
+        String newPassword = "new-password";
+        user.setPassword(newPassword);
+        userService.saveUser(user);
+
+        Userx updatedUser = userService.loadUser(userId).orElseThrow();
+        Assertions.assertNotEquals(newPassword, updatedUser.getPassword(),
+                "Updated password must not be persisted as plain text");
+        Assertions.assertTrue(updatedUser.getPassword().startsWith("{bcrypt}"),
+                "Updated password must be stored using bcrypt encoding");
+        Assertions.assertTrue(BCrypt.checkpw(newPassword, updatedUser.getPassword().replace("{bcrypt}", "")),
+                "Updated bcrypt password must match the submitted clear text password");
+    }
+
+    @DirtiesContext
+    @Test
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testCreateUser() {
         Optional<Userx> adminUserOpt = userService.loadUser(1000L);
         Assertions.assertFalse(adminUserOpt.isEmpty(),
@@ -177,7 +196,7 @@ public class UserxServiceTest {
         toBeCreatedUser.setLastName(lName);
         toBeCreatedUser.setEmail(email);
         toBeCreatedUser.setPhone(phone);
-        toBeCreatedUser.setRoles(Sets.newSet(UserxRole.EMPLOYEE, UserxRole.MANAGER));
+        toBeCreatedUser.setRoles(Sets.newSet(UserxRole.EMPLOYEE, UserxRole.MANAGEMENT));
         Userx savedUser = userService.saveUser(toBeCreatedUser);
 
         Optional<Userx> freshlyCreatedUserOpt = userService.loadUser(savedUser.getId());
@@ -198,8 +217,8 @@ public class UserxServiceTest {
                 "User \"" + username + "\" does not have a the correct email attribute stored being saved");
         Assertions.assertEquals(phone, freshlyCreatedUser.getPhone(),
                 "User \"" + username + "\" does not have a the correct phone attribute stored being saved");
-        Assertions.assertTrue(freshlyCreatedUser.getRoles().contains(UserxRole.MANAGER),
-                "User \"" + username + "\" does not have role MANAGER");
+        Assertions.assertTrue(freshlyCreatedUser.getRoles().contains(UserxRole.MANAGEMENT),
+                "User \"" + username + "\" does not have role MANAGEMENT");
         Assertions.assertTrue(freshlyCreatedUser.getRoles().contains(UserxRole.EMPLOYEE),
                 "User \"" + username + "\" does not have role EMPLOYEE");
         Assertions.assertNotNull(freshlyCreatedUser.getCreateUser(),
@@ -211,7 +230,7 @@ public class UserxServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testExceptionForEmptyUsername() {
         Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> {
             Optional<Userx> adminUser = userService.loadUser(1000L);
@@ -225,7 +244,7 @@ public class UserxServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testExceptionForEmptyUser() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> {
             Optional<Userx> adminUser = userService.loadUser(1000L);

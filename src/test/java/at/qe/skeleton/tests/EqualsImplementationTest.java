@@ -1,5 +1,6 @@
 package at.qe.skeleton.tests;
 
+import at.qe.skeleton.model.Absence;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.model.UserxRole;
 import nl.jqno.equalsverifier.EqualsVerifier;
@@ -30,4 +31,19 @@ public class EqualsImplementationTest {
         EqualsVerifier.forClass(UserxRole.class).verify();
     }
 
+    /**
+     * Verifies the equals and hashCode contract of {@link Absence}.
+     */
+    @Test
+    public void testAbsenceEqualsContract() {
+        Absence absence1 = new Absence();
+        absence1.setId(10L);
+        Absence absence2 = new Absence();
+        absence2.setId(20L);
+
+        EqualsVerifier.forClass(Absence.class)
+                .withPrefabValues(Absence.class, absence1, absence2)
+                .suppress(Warning.STRICT_INHERITANCE, Warning.ALL_FIELDS_SHOULD_BE_USED)
+                .verify();
+    }
 }

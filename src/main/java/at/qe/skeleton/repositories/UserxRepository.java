@@ -28,4 +28,12 @@ public interface UserxRepository extends AbstractRepository<Userx, Long> {
 
     boolean existsByUsername(String username);
 
+    /**
+     * Counts how many users are assigned to a room.
+     *
+     * @param roomId room identifier
+     * @return number of assigned users
+     */
+    long countByRoomId(Long roomId);
+
 }
