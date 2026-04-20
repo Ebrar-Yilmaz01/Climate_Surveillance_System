@@ -7,22 +7,25 @@
 
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.configs.JwtTokenProvider;
+import at.qe.skeleton.configs.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
-    private final JwtTokenProvider tokenProvider;
+    private final JwtUtil jwtUtil;
 
     @Autowired
-    public AuthenticationService(AuthenticationManager authenticationManager, JwtTokenProvider tokenProvider) {
+    public AuthenticationService(AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
         this.authenticationManager = authenticationManager;
-        this.tokenProvider = tokenProvider;
+        this.jwtUtil = jwtUtil;
     }
 
     /**
@@ -41,7 +44,10 @@ public class AuthenticationService {
      * @return the generated JWT token
      */
     public String generateToken(Authentication authentication) {
-        return tokenProvider.generate(authentication);
+        List<String> roles = authentication.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority)
+            .toList();
+        return jwtUtil.generateToken(authentication.getName(), roles);
     }
 
 }

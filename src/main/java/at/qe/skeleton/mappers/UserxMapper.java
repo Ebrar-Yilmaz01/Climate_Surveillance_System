@@ -29,8 +29,8 @@ public class UserxMapper implements DTOMapper<Userx, UserxDTO>{
         }
         UserxDTO dto = new UserxDTO(
                 user.getId(), 
-                user.getCreateUser().getId(), 
-                user.getCreateDate(), 
+                user.getCreateUser() != null ? user.getCreateUser().getId() : null,
+                user.getCreateDate(),
                 user.getUpdateUser() != null ? user.getUpdateUser().getId() : null, 
                 user.getUpdateDate(),
                 user.getUsername(), 
@@ -38,10 +38,12 @@ public class UserxMapper implements DTOMapper<Userx, UserxDTO>{
                 user.getLastName(), 
                 user.getEmail(), 
                 user.getPhone(), 
-                user.isEnabled(), 
+                user.getDepartmentId(),
+                user.getRoomId(),
+                user.isEnabled(),
                 user.getRoles()
         );
-        
+
         return dto;
     }
 

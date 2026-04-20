@@ -11,10 +11,17 @@ import org.springframework.security.core.GrantedAuthority;
 */
 @Schema(description = "Enumeration of available user roles.", enumAsRef = true)
 public enum UserxRole implements GrantedAuthority {
-    ADMIN,
-    MANAGER,
-    EMPLOYEE;
+    EMPLOYEE,
+    DEPARTMENT_HEAD,
+    MANAGEMENT,
+    BUILDING_ADMIN,
+    SYSTEM_ADMIN;
 
+    /**
+     * Returns the authority name used by Spring Security.
+     *
+     * @return the role name as authority string.
+     */
     @Override
     public String getAuthority() {
         return name();
