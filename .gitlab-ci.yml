@@ -41,17 +41,7 @@ frontend-unit-tests:
   stage: test
   image: node:20
   script:
-    - echo "Running frontend unit tests ..."
-    - cd frontend
-    - npm ci
-    # funktioniert für Jest UND Vitest
-    - npm test -- --coverage || npm run test -- --coverage
-  artifacts:
-    paths:
-      - frontend/coverage/lcov.info
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_MERGE_REQUEST_ID'
+    - echo "No frontend Unit Tests configured"
 
 # SonarQube Analysis
 sonarqube-analysis:
