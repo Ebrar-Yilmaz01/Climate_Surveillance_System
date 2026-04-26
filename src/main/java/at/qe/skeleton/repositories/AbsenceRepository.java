@@ -5,11 +5,30 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository for managing {@link Absence} entities.
  */
 public interface AbsenceRepository extends AbstractRepository<Absence, Long> {
+
+    /**
+     * Returns all absences of one user ordered by start timestamp descending.
+     *
+     * @param userId user identifier
+     * @return user absences
+     */
+    List<Absence> findByUserIdOrderByStartDateDesc(Long userId);
+
+    /**
+     * Returns one absence by id if it belongs to the provided user.
+     *
+     * @param id absence identifier
+     * @param userId owner identifier
+     * @return owned absence or empty if not found
+     */
+    Optional<Absence> findByIdAndUserId(Long id, Long userId);
 
     /**
      * Counts distinct users assigned to a room that are absent at a given timestamp.
