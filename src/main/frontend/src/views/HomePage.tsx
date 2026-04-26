@@ -2,15 +2,15 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Engineering" offered by Innsbruck University.
  */
-import logo from '../logo.svg';
 import '../styles/App.css';
 import "primereact/resources/themes/lara-light-cyan/theme.css";
-import {Message} from 'primereact/message';
 import React from "react";
 import NavbarComponent from "../components/NavbarComponent";
 import {FooterComponent} from "../components/FooterComponent";
 import Widget from "../components/Widget";
 import RoomCard from "../components/RoomCard";
+import {useUser} from "../Contexts/AuthenticatedUserContext";
+import {UserxRole} from "../generated-skeleton-api";
 
 /**
  * The home page of the application.
@@ -41,8 +41,17 @@ const statStyle = {
 };
 
 
-class HomePage extends React.Component {
-    render() {
+const HomePage: React.FC = () => {
+
+    const { currentUser } = useUser();
+
+    const showThreshold =
+        currentUser?.roles &&
+        (
+            currentUser.roles.has(UserxRole.ADMIN) ||
+            currentUser.roles.has(UserxRole.MANAGER)
+        );
+
         return (
             <div style={{textAlign: "center"}}>
                 <NavbarComponent/>
@@ -81,8 +90,13 @@ class HomePage extends React.Component {
                 </div>
 
                 <div className="widget-container">
+
                     <Widget title={"🏠 Rooms"} route={"/dashboard"}/>
-                    <Widget title={"Threshold"} route={"/settings/thresholds"}/>
+
+                    {showThreshold && (
+                        <Widget title={"Threshold"} route={"/settings/thresholds"} />
+                    )}
+
                     <Widget title={"Rooms"} route={"/rooms"}/>
 
 
@@ -95,7 +109,7 @@ class HomePage extends React.Component {
                 <FooterComponent/>
             </div>
         );
-    }
-}
+    };
+
 
 export default HomePage;
