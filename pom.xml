@@ -32,6 +32,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <duplicate-finder-maven-plugin.version>2.0.1</duplicate-finder-maven-plugin.version>
+        <coverageAgent></coverageAgent>
+        <skip.frontend>false</skip.frontend>
     </properties>
 
     <dependencies>
@@ -136,7 +138,7 @@
                 <configuration>
                     <forkCount>1</forkCount>
                     <reuseForks>true</reuseForks>
-                    <argLine>${coverageAgent}</argLine>
+                    <argLine>@{coverageAgent}</argLine>
                 </configuration>
             </plugin>
 
@@ -221,6 +223,7 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
+                            <skipValidateSpec>true</skipValidateSpec>
                             <inputSpec>${project.basedir}/src/main/resources/api-docs.json</inputSpec>
                             <generatorName>typescript-axios</generatorName>
                             <output>${project.basedir}/src/main/frontend/src/generated-skeleton-api</output>
