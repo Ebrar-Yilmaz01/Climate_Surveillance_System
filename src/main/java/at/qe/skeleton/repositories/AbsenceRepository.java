@@ -46,4 +46,19 @@ public interface AbsenceRepository extends AbstractRepository<Absence, Long> {
               AND a.endDate >= :timestamp
             """)
     long countDistinctAbsentUsersInRoomAt(@Param("roomId") Long roomId, @Param("timestamp") LocalDateTime timestamp);
+
+    /**
+     * Returns all absences of users belonging to one department.
+     *
+     * @param departmentId department identifier
+     * @return department-scoped absences ordered by start timestamp descending
+     */
+    @Query("""
+            SELECT a
+            FROM Absence a, Userx u
+            WHERE u.id = a.userId
+              AND u.departmentId = :departmentId
+            ORDER BY a.startDate DESC
+            """)
+    List<Absence> findByDepartmentIdOrderByStartDateDesc(@Param("departmentId") Long departmentId);
 }
