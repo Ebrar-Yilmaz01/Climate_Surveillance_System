@@ -11,6 +11,14 @@ import java.util.List;
 public interface RoomRepository extends AbstractRepository<Room, Long> {
 
     /**
+     * Returns all rooms assigned to one department.
+     *
+     * @param departmentId department identifier
+     * @return matching rooms
+     */
+    List<Room> findByDepartmentId(Long departmentId);
+
+    /**
      * Returns all rooms of a given type in one department.
      *
      * @param departmentId department identifier
