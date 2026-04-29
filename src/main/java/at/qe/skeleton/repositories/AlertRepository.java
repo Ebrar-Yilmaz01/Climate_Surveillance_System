@@ -2,6 +2,7 @@ package at.qe.skeleton.repositories;
 
 import at.qe.skeleton.model.Alert;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -24,4 +25,21 @@ public interface AlertRepository extends AbstractRepository<Alert, Long> {
      * @return department-scoped alerts
      */
     List<Alert> findByRoomIdInOrderByStartTimeDesc(List<Long> roomIds);
+
+    /**
+     * Counts all active alerts across rooms.
+     *
+     * @return number of alerts without an end timestamp
+     */
+    long countByEndTimeIsNull();
+
+    /**
+     * Counts alerts for the given rooms within a time window.
+     *
+     * @param roomIds room identifiers
+     * @param from inclusive lower timestamp bound
+     * @param to inclusive upper timestamp bound
+     * @return number of matching alerts
+     */
+    long countByRoomIdInAndStartTimeBetween(List<Long> roomIds, LocalDateTime from, LocalDateTime to);
 }
