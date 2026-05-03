@@ -13,6 +13,7 @@ class Measurement:
     humidity: float
     air_quality: float
     received_at: datetime
+    sequence_number: int | None = None
 
 
 @dataclass(slots=True)
