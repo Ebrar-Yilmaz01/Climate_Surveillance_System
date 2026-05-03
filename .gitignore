@@ -316,3 +316,9 @@ sketch
 
 # openapi generated files
 src/main/frontend/src/generated-skeleton-api/
+src/main/rpi/app/adapters/ble/__pycache__/client.cpython-310.pyc
+src/main/rpi/app/adapters/ble/__pycache__/payload_decoder.cpython-310.pyc
+src/main/rpi/app/config/__pycache__/constants.cpython-310.pyc
+src/main/rpi/app/adapters/ble/__pycache__/scanner.cpython-310.pyc
+src/main/rpi/app/domain/__pycache__/models.cpython-310.pyc
+src/main/rpi/app/config/__pycache__/settings.cpython-310.pyc
