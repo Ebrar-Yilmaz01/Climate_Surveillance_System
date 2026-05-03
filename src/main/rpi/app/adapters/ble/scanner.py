@@ -17,7 +17,7 @@ async def scan_for_climate_station(
     
     logger.info(f"Scanning for '{target_name}' (Timeout: {timeout_seconds or settings.ble_scan_timeout_seconds}s)...")
     
-    found_device = Optional[BLEDevice] = None
+    found_device: Optional[BLEDevice] = None
     stop_event = asyncio.Event()
     
     def detection_callback(device: BLEDevice, advertisement_data: AdvertisementData):

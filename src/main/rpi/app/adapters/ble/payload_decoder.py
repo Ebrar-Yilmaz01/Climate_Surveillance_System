@@ -19,7 +19,12 @@ def decode_measurement_payload(
     except UnicodeDecodeError as exc:
         raise PayloadDecodeError("Payload is not valid UTF-8") from exc
 
-    parts = decoded.split(",")
+    if "|" not in decoded:
+        raise PayloadDecodeError("Expected format 'StationID|temp,hum,air'")
+
+    station_part, data_part = decoded.split("|", 1)
+
+    parts = data_part.split(",")
     if len(parts) != 3:
         raise PayloadDecodeError(
             "Expected payload format 'temperature,humidity,air_quality'"
@@ -33,7 +38,7 @@ def decode_measurement_payload(
         raise PayloadDecodeError("Payload fields must be valid floats") from exc
 
     return Measurement(
-        sensor_id=sensor_id,
+        sensor_id=station_part,
         room_id=room_id,
         temperature=temperature,
         humidity=humidity,
