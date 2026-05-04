@@ -11,9 +11,10 @@ from app.adapters.ble.payload_decoder import (
     decode_measurement_payload,
 )
 from app.config.settings import Settings
-from app.domain.models import BleDeviceInfo, Measurement, WarningState
+from app.domain.models import BleDeviceInfo, Measurement
 
 logger = logging.getLogger(__name__)
+
 MeasurementHandler = Callable[[Measurement], Awaitable[None]]
 
 
@@ -41,6 +42,7 @@ class BleClimateClient:
             ble_device,
             timeout=self.settings.ble_connect_timeout_seconds,
         )
+
         await client.connect()
 
         services = client.services
@@ -64,14 +66,14 @@ class BleClimateClient:
         if self.settings.ble_data_characteristic_uuid.lower() not in characteristic_uuids:
             await client.disconnect()
             raise RuntimeError(
-                f"Measurement characteristic "
+                "Measurement characteristic "
                 f"{self.settings.ble_data_characteristic_uuid} not found"
             )
 
         if self.settings.ble_command_characteristic_uuid.lower() not in characteristic_uuids:
             await client.disconnect()
             raise RuntimeError(
-                f"Command characteristic "
+                "Command characteristic "
                 f"{self.settings.ble_command_characteristic_uuid} not found"
             )
 
@@ -108,22 +110,13 @@ class BleClimateClient:
         )
         logger.info("Sent BLE command: %s", command)
 
-    async def send_warning_state(self, warning: WarningState) -> None:
-        command = self._map_warning_to_command(warning)
-        await self.send_command(command)
-
     async def disconnect(self) -> None:
         if self.client is not None:
             await self.client.disconnect()
             logger.info("Disconnected BLE client")
-            self.client = None
-            self.connected_device = None
 
-    def _map_warning_to_command(self, warning: WarningState) -> str:
-        if not warning.active:
-            return self.settings.command_warn_off
-
-        return self.settings.command_warn_on
+        self.client = None
+        self.connected_device = None
 
     async def _notification_handler(self, _: int, data: bytearray) -> None:
         if self.connected_device is None:
@@ -147,4 +140,5 @@ class BleClimateClient:
             measurement.humidity,
             measurement.air_quality,
         )
+
         await self.on_measurement(measurement)

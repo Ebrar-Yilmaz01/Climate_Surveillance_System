@@ -11,7 +11,6 @@ from app.services.thresholds.threshold_evaluator import (
     ThresholdEvaluator,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -32,7 +31,7 @@ class ThresholdService:
         self.hysteresis_margin = hysteresis_margin
         self.air_quality_hysteresis_margin = air_quality_hysteresis_margin
 
-    async def evaluate_measurement(self, measurement: Measurement) -> None:
+    async def evaluate_measurement(self, measurement: Measurement) -> list[ActiveAlert]:
         room_id = measurement.room_id
         if room_id is None:
             logger.warning(
@@ -40,15 +39,30 @@ class ThresholdService:
                 "(sensor=%s)",
                 measurement.sensor_id,
             )
-            return
+            return []
 
         threshold_config = self.threshold_repository.get_threshold(room_id)
         if threshold_config is None:
             logger.debug("No threshold config found for room=%s", room_id)
-            return
+            return []
 
         evaluations = self.evaluator.evaluate(measurement, threshold_config)
         self._apply_alert_updates(measurement, evaluations)
+        return self.get_active_alerts(room_id)
+
+    def get_active_alerts(self, room_id: str) -> list[ActiveAlert]:
+        alerts: list[ActiveAlert] = []
+
+        for warning_type in (
+            WarningType.TEMPERATURE,
+            WarningType.HUMIDITY,
+            WarningType.AIR_QUALITY,
+        ):
+            alert = self.alert_state_repository.get_alert(room_id, warning_type)
+            if alert is not None and getattr(alert, "end_time", None) is None:
+                alerts.append(alert)
+
+        return alerts
 
     def _apply_alert_updates(
         self,
