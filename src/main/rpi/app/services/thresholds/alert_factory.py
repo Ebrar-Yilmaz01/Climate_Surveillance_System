@@ -3,8 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.domain.models import ActiveAlert, WarningType
-from main.rpi.app.services.thresholds.threshold_evaluator import ThresholdEvaluation
-
+from .threshold_evaluator import ThresholdEvaluation
 
 class AlertFactory:
     def create_alert(
