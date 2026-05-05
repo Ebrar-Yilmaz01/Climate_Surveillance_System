@@ -334,3 +334,6 @@ src/main/rpi/app/services/__pycache__/measurement_service.cpython-310.pyc
 src/main/rpi/app/services/thresholds/__pycache__/alert_factory.cpython-310.pyc
 src/main/rpi/app/services/thresholds/__pycache__/threshold_evaluator.cpython-310.pyc
 src/main/rpi/app/services/thresholds/__pycache__/threshold_service.cpython-310.pyc
+
+#Python Virtual Environment
+.venv/
