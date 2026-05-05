@@ -5,7 +5,7 @@ import logging
 from contextlib import suppress
 
 from app.adapters.ble.arduino_warning_mapper import ArduinoWarningMapper
-from app.adapters.ble.client import BleClimateClient
+from main.rpi.app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.ble.scanner import scan_for_climate_station
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.adapters.db.measurement_repo import MeasurementRepository
@@ -17,6 +17,7 @@ from app.services.measurement_service import MeasurementService
 from app.services.thresholds.alert_factory import AlertFactory
 from app.services.thresholds.threshold_evaluator import ThresholdEvaluator
 from app.services.thresholds.threshold_service import ThresholdService
+from app.domain.models import TransientMeasurementBuffer
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,8 @@ async def run() -> None:
     threshold_repository = ThresholdRepository(settings.database_path)
     alert_state_repository = AlertStateRepository(settings.database_path)
 
+    transient_measurement_buffer = TransientMeasurementBuffer(window_size=5)
+
     threshold_evaluator = ThresholdEvaluator()
     alert_factory = AlertFactory()
 
@@ -44,6 +47,8 @@ async def run() -> None:
         alert_state_repository=alert_state_repository,
         evaluator=threshold_evaluator,
         alert_factory=alert_factory,
+        measurement_repository=measurement_repository,
+        transient_measurement_buffer=transient_measurement_buffer,
     )
 
     ble_client: BleClimateClient | None = None
@@ -73,6 +78,7 @@ async def run() -> None:
         occupancy_repository=occupancy_repository,
         threshold_service=threshold_service,
         arduino_alert_service=arduino_alert_service,
+        transient_measurement_buffer=transient_measurement_buffer,
     )
     measurement_service.initialize()
 
