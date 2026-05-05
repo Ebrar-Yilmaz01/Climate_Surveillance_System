@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from app.adapters.ble.client import BleClimateClient
+from main.rpi.app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.ble.scanner import scan_for_climate_station
 from app.config.settings import load_settings
 
