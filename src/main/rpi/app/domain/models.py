@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+from collections import defaultdict, deque
+from typing import Deque
 
 
 @dataclass(slots=True)
@@ -94,3 +96,31 @@ class RaspberryConfig:
 class RegistrationResult:
     raspberry_id: int
     config: RaspberryConfig | None = None
+    
+@dataclass(slots=True)
+class TransientMeasurementBuffer:
+    def __init__(self, window_size: int = 5) -> None:
+        self._window_size = window_size
+        self._buffers: dict[str, Deque[Measurement]] = defaultdict(
+            lambda: deque(maxlen=self._window_size)
+        )
+
+    def add(self, measurement: Measurement) -> None:
+        if measurement.room_id is None:
+            return
+        self._buffers[measurement.room_id].append(measurement)
+
+    def get_recent(self, room_id: str) -> list[Measurement]:
+        return list(self._buffers.get(room_id, []))
+
+    def clear_room(self, room_id: str) -> None:
+        self._buffers.pop(room_id, None)
+
+@dataclass(slots=True)
+class HintMessage:
+    sensor_id: str | None
+    room_id: str | None
+    code: str
+    text: str
+    severity: str | None = None
+    expires_at: datetime | None = None

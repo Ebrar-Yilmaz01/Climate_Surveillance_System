@@ -1,10 +1,17 @@
 from __future__ import annotations
 
 import logging
+from statistics import median
 
 from app.adapters.db.alert_state_repo import AlertStateRepository
+from app.adapters.db.measurement_repo import MeasurementRepository
 from app.adapters.db.threshold_repo import ThresholdRepository
-from app.domain.models import ActiveAlert, Measurement, WarningType
+from app.domain.models import (
+    ActiveAlert,
+    Measurement,
+    TransientMeasurementBuffer,
+    WarningType,
+)
 from app.services.thresholds.alert_factory import AlertFactory
 from app.services.thresholds.threshold_evaluator import (
     ThresholdEvaluation,
@@ -19,19 +26,25 @@ class ThresholdService:
         self,
         threshold_repository: ThresholdRepository,
         alert_state_repository: AlertStateRepository,
+        measurement_repository: MeasurementRepository,
+        transient_measurement_buffer: TransientMeasurementBuffer,
         evaluator: ThresholdEvaluator | None = None,
         alert_factory: AlertFactory | None = None,
-        hysteresis_margin: float = 0.5,
-        air_quality_hysteresis_margin: float = 5.0,
+        median_window_size: int = 5,
     ) -> None:
         self.threshold_repository = threshold_repository
         self.alert_state_repository = alert_state_repository
+        self.measurement_repository = measurement_repository
+        self.transient_measurement_buffer = transient_measurement_buffer
         self.evaluator = evaluator or ThresholdEvaluator()
         self.alert_factory = alert_factory or AlertFactory()
-        self.hysteresis_margin = hysteresis_margin
-        self.air_quality_hysteresis_margin = air_quality_hysteresis_margin
+        self.median_window_size = median_window_size
 
-    async def evaluate_measurement(self, measurement: Measurement) -> list[ActiveAlert]:
+    async def evaluate_measurement(
+        self,
+        measurement: Measurement,
+        privacy_active: bool,
+    ) -> list[ActiveAlert]:
         room_id = measurement.room_id
         if room_id is None:
             logger.warning(
@@ -46,8 +59,22 @@ class ThresholdService:
             logger.debug("No threshold config found for room=%s", room_id)
             return []
 
-        evaluations = self.evaluator.evaluate(measurement, threshold_config)
-        self._apply_alert_updates(measurement, evaluations)
+        recent_measurements = self._get_recent_measurements(
+            room_id=room_id,
+            privacy_active=privacy_active,
+        )
+
+        if not recent_measurements:
+            logger.debug("No recent measurements found for room=%s", room_id)
+            return self.get_active_alerts(room_id)
+
+        aggregated_measurement = self._build_median_measurement(
+            current_measurement=measurement,
+            recent_measurements=recent_measurements,
+        )
+
+        evaluations = self.evaluator.evaluate(aggregated_measurement, threshold_config)
+        self._apply_alert_updates(aggregated_measurement, evaluations)
         return self.get_active_alerts(room_id)
 
     def get_active_alerts(self, room_id: str) -> list[ActiveAlert]:
@@ -63,6 +90,45 @@ class ThresholdService:
                 alerts.append(alert)
 
         return alerts
+
+    def _get_recent_measurements(
+        self,
+        room_id: str,
+        privacy_active: bool,
+    ) -> list[Measurement]:
+        if privacy_active:
+            measurements = self.transient_measurement_buffer.get_recent(room_id)
+            logger.debug(
+                "Using transient measurement buffer for room=%s with %s values",
+                room_id,
+                len(measurements),
+            )
+            return measurements[-self.median_window_size :]
+
+        measurements = self.measurement_repository.get_recent_measurements(
+            room_id=room_id,
+            limit=self.median_window_size,
+        )
+        logger.debug(
+            "Using persistent measurements for room=%s with %s values",
+            room_id,
+            len(measurements),
+        )
+        return measurements
+
+    def _build_median_measurement(
+        self,
+        current_measurement: Measurement,
+        recent_measurements: list[Measurement],
+    ) -> Measurement:
+        return Measurement(
+            sensor_id=current_measurement.sensor_id,
+            room_id=current_measurement.room_id,
+            temperature=median([m.temperature for m in recent_measurements]),
+            humidity=median([m.humidity for m in recent_measurements]),
+            air_quality=median([m.air_quality for m in recent_measurements]),
+            received_at=current_measurement.received_at,
+        )
 
     def _apply_alert_updates(
         self,
@@ -96,7 +162,7 @@ class ThresholdService:
                 self.alert_state_repository.save_alert(alert)
 
                 logger.info(
-                    "Active threshold violation in room=%s type=%s actual=%s threshold=%s direction=%s",
+                    "Active threshold violation in room=%s type=%s median=%s threshold=%s direction=%s",
                     room_id,
                     warning_type.value,
                     evaluation.actual_value,
@@ -105,44 +171,10 @@ class ThresholdService:
                 )
                 continue
 
-            if existing_alert is not None and self._should_clear_alert(existing_alert, measurement):
+            if existing_alert is not None:
                 self.alert_state_repository.clear_alert(room_id, warning_type)
                 logger.info(
-                    "Cleared threshold alert in room=%s type=%s current_value back in range",
+                    "Cleared threshold alert in room=%s type=%s median back in range",
                     room_id,
                     warning_type.value,
                 )
-
-    def _should_clear_alert(
-        self,
-        alert: ActiveAlert,
-        measurement: Measurement,
-    ) -> bool:
-        current_value = self._current_value_for_warning_type(measurement, alert.warning_type)
-        margin = self._margin_for_warning_type(alert.warning_type)
-
-        if current_value is None:
-            return False
-
-        if current_value >= alert.threshold:
-            return current_value <= alert.threshold - margin
-
-        return current_value >= alert.threshold + margin
-
-    def _current_value_for_warning_type(
-        self,
-        measurement: Measurement,
-        warning_type: WarningType,
-    ) -> float | None:
-        if warning_type == WarningType.TEMPERATURE:
-            return measurement.temperature
-        if warning_type == WarningType.HUMIDITY:
-            return measurement.humidity
-        if warning_type == WarningType.AIR_QUALITY:
-            return measurement.air_quality
-        return None
-
-    def _margin_for_warning_type(self, warning_type: WarningType) -> float:
-        if warning_type == WarningType.AIR_QUALITY:
-            return self.air_quality_hysteresis_margin
-        return self.hysteresis_margin

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 from app.adapters.ble.arduino_warning_mapper import ArduinoWarningMapper
-from app.adapters.ble.client import BleClimateClient
+from main.rpi.app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.domain.models import ActiveAlert, WarningType
 
