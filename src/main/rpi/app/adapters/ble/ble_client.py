@@ -11,7 +11,7 @@ from app.adapters.ble.payload_decoder import (
     decode_measurement_payload,
 )
 from app.config.settings import Settings
-from app.domain.models import BleDeviceInfo, Measurement
+from app.domain.models import BleDeviceInfo, Measurement, HintMessage
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +109,35 @@ class BleClimateClient:
             response=True,
         )
         logger.info("Sent BLE command: %s", command)
+
+    async def send_hint(self, hint: HintMessage) -> None:
+        if self.client is None:
+            raise RuntimeError("BLE client is not connected")
+
+        expires_at = hint.expires_at.isoformat() if hint.expires_at else ""
+        sensor_id = hint.sensor_id or ""
+        room_id = hint.room_id or ""
+        severity = hint.severity or ""
+
+        command = (
+            f"HINT|{sensor_id}|{room_id}|{hint.code}|{severity}|"
+            f"{expires_at}|{hint.text}"
+        )
+
+        payload = command.encode(self.settings.payload_encoding)
+        await self.client.write_gatt_char(
+            self.settings.ble_command_characteristic_uuid,
+            payload,
+            response=True,
+        )
+
+        logger.info(
+            "Sent BLE hint: sensor_id=%s room_id=%s code=%s severity=%s",
+            hint.sensor_id,
+            hint.room_id,
+            hint.code,
+            hint.severity,
+        )
 
     async def disconnect(self) -> None:
         if self.client is not None:
