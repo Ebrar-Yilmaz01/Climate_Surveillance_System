@@ -3,9 +3,10 @@ from __future__ import annotations
 from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.domain.models import ActiveAlert
 
-
-def active_alert_domain_to_dto(domain: ActiveAlert) -> AlertReportDTO:
-    return AlertReportDTO(
+class AlertMapper:
+    @staticmethod
+    def active_alert_domain_to_dto(domain: ActiveAlert) -> AlertReportDTO:
+        return AlertReportDTO(
         room_id=int(domain.room_id),
         message=domain.message,
         measurement_type=domain.warning_type.value,
