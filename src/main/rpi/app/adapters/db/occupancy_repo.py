@@ -10,7 +10,7 @@ class OccupancyRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
 
-    def upsert_occupancy(self, occupancy: RoomOccupancy) -> None:
+    def save(self, occupancy: RoomOccupancy) -> None:
         with self.database.connect() as connection:
             connection.execute(
                 """

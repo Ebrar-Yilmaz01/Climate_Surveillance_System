@@ -69,6 +69,45 @@ class Database:
 
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS configs (
+                    room_id TEXT PRIMARY KEY,
+                    measurement_interval INTEGER,
+                    upload_interval INTEGER,
+                    privacy_mode INTEGER,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sensor_station_assignments (
+                    sensor_station_id TEXT PRIMARY KEY,
+                    room_id TEXT,
+                    raspberry_id INTEGER,
+                    name TEXT,
+                    status TEXT,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_sensor_station_assignments_room_id
+                ON sensor_station_assignments(room_id)
+                """
+            )
+
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_sensor_station_assignments_raspberry_id
+                ON sensor_station_assignments(raspberry_id)
+                """
+            )
+
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS alert_states (
                     room_id TEXT NOT NULL,
                     warning_type TEXT NOT NULL,

@@ -10,7 +10,7 @@ class ThresholdRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
 
-    def upsert_threshold(self, threshold: ThresholdConfig) -> None:
+    def save(self, threshold: ThresholdConfig) -> None:
         with self.database.connect() as connection:
             connection.execute(
                 """

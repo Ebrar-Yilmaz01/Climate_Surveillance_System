@@ -87,6 +87,36 @@ class MeasurementRepository:
             )
             connection.commit()
 
-    @staticmethod
-    def _parse_datetime(value: str) -> datetime:
-        return datetime.fromisoformat(value)
+    def get_recent_measurements(self, room_id: str, limit: int = 5) -> list[Measurement]:
+        with self.database.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT
+                    sensor_id,
+                    room_id,
+                    temperature,
+                    humidity,
+                    air_quality,
+                    received_at
+                FROM measurements
+                WHERE room_id = ?
+                ORDER BY received_at DESC
+                LIMIT ?
+                """,
+                (room_id, limit),
+            ).fetchall()
+
+        measurements = [
+            Measurement(
+                sensor_id=row[0],
+                room_id=row[1],
+                temperature=row[2],
+                humidity=row[3],
+                air_quality=row[4],
+                received_at=datetime.fromisoformat(row[5]),
+            )
+            for row in rows
+        ]
+
+        measurements.reverse()
+        return measurements
