@@ -1,0 +1,50 @@
+/**
+ * This code is part of the skeleton project provided for students of the course "Software
+ * Engineering" offered by Innsbruck University.
+ */
+
+import HomePage from "./views/HomePage";
+import ManageUsers from "./views/ManageUsers";
+import Login from "./views/Login";
+import Logout from "./views/Logout";
+
+import Dashboard         from "./views/Dashboard";
+import RoomDetail        from "./views/RoomDetail";
+import ThresholdSettings from "./views/ThresholdSettings";
+/**
+ * Define the routes of the application.
+ */
+
+export const HomePageRoute = {
+    url: '/',
+    component: HomePage
+}
+
+export const ManageUsersRoute = {
+    url: '/manage-users',
+    component: ManageUsers
+}
+export const LoginsRoute = {
+    url: '/login',
+    component: Login
+}
+export const LogoutsRoute = {
+    url: '/logout',
+    component: Logout
+}
+
+export const DashboardRoute = {
+    url:       "/dashboard",
+    component: Dashboard,
+};
+
+// RoomDetail reads the room id via useParams() — no props needed
+export const RoomDetailRoute = {
+    url:       "/rooms/:id",
+    component: RoomDetail,
+};
+
+export const ThresholdSettingsRoute = {
+    url:       "/settings/thresholds",
+    component: ThresholdSettings,
+};
