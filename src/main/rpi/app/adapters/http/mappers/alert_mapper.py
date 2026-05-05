@@ -1,0 +1,20 @@
+from __future__ import annotations
+
+from app.adapters.http.dto.alert_dto import AlertReportDTO
+from app.domain.models import ActiveAlert
+
+class AlertMapper:
+    @staticmethod
+    def active_alert_domain_to_dto(domain: ActiveAlert) -> AlertReportDTO:
+        return AlertReportDTO(
+        room_id=int(domain.room_id),
+        message=domain.message,
+        measurement_type=domain.warning_type.value,
+        threshold=domain.threshold,
+        actual_value=domain.actual_value,
+        severity=domain.severity,
+        start_time=domain.start_time,
+        end_time=domain.end_time,
+        tip_id=domain.tip_id,
+        tip_text=domain.tip_text,
+    )
