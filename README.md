@@ -1,6 +1,6 @@
 # Climate Canary
 
-ClimateCanary is an IoT-based system for monitoring indoor climate conditions in office environments. It uses Arduino sensor stations to collect environmental data, which is processed by Raspberry Pi gateways and sent to a central web application. The web app enables real-time monitoring, long-term analysis, and management of room climate data to improve workplace conditions.
+ClimateCanary is an IoT-based system for monitoring indoor climate conditions in office environments. It uses Arduino sensor stations to collect environmental data, which is processed by Raspberry Pi gateways and sent to a central web application. The Web-app enables real-time monitoring, long-term analysis, and management of room climate data to improve workplace conditions.
 
 ## Documentation
 

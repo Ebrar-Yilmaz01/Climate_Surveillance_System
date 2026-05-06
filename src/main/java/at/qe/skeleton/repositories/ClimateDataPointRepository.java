@@ -35,4 +35,13 @@ public interface ClimateDataPointRepository extends AbstractRepository<ClimateDa
      * @return ordered list of matching climate data points
      */
     List<ClimateDataPoint> findByRoomIdAndTimestampBetweenOrderByTimestampAsc(Long roomId, LocalDateTime from, LocalDateTime to);
+
+    /**
+     * Returns all climate data points inside a time interval.
+     *
+     * @param from lower timestamp bound
+     * @param to upper timestamp bound
+     * @return ordered list of climate data points
+     */
+    List<ClimateDataPoint> findByTimestampBetweenOrderByTimestampAsc(LocalDateTime from, LocalDateTime to);
 }

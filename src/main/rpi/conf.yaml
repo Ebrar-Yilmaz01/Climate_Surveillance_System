@@ -1,0 +1,17 @@
+server:
+  base_url: "http://192.168.0.20:8080"
+
+raspberry_pi:
+  id: "RPI-001"
+  room_id: "B-2.14"
+
+database:
+  path: "data/rpi.db"
+
+logging:
+  level: "INFO"
+
+ble:
+  allowed_sensor_ids:
+    - "SENS-001"
+  scan_retry_delay_seconds: 5
