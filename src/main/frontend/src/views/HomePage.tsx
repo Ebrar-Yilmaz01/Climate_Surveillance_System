@@ -45,6 +45,12 @@ const HomePage: React.FC = () => {
 
     const { currentUser } = useUser();
 
+    const isEmployee =
+        currentUser?.roles?.has(UserxRole.EMPLOYEE);
+
+    const isManager =
+        currentUser?.roles?.has(UserxRole.MANAGER);
+
     const showThreshold =
         currentUser?.roles &&
         (
@@ -91,14 +97,21 @@ const HomePage: React.FC = () => {
 
                 <div className="widget-container">
 
-                    <Widget title={"🏠 Rooms"} route={"/dashboard"}/>
-
                     {showThreshold && (
-                        <Widget title={"Threshold"} route={"/settings/thresholds"} />
+                        <Widget title={"Manager Dashboard"} route={"/dashboard"}/>
                     )}
 
-                    <Widget title={"Rooms"} route={"/rooms"}/>
+                    {showThreshold && (
+                        <Widget title={"Threshold"} route={"/settings/thresholds"}/>
+                    )}
 
+                    {isEmployee && (
+                        <Widget title={"Employee Dashboard"} route={"/employeedashboard"}/>
+                    )}
+
+                    {showThreshold && (
+                        <Widget title={"Company Dashboard"} route={"/companydashboard"}/>
+                    )}
 
                 </div>
 
@@ -109,7 +122,7 @@ const HomePage: React.FC = () => {
                 <FooterComponent/>
             </div>
         );
-    };
+};
 
 
 export default HomePage;

@@ -61,6 +61,11 @@ const alerts = [
     {id: 2, room: "Kantine", text: "CO₂ 950 ppm"}
 ];
 
+const absences = [
+    { id: 1, name: "Max Mustermann", from: "01.05", to: "05.05" },
+    { id: 2, name: "Anna Schmidt", from: "03.05", to: "04.05" },
+];
+
 // COLORS
 const STATUS_COLOR: any = {
     ok: "#22c55e",
@@ -216,6 +221,28 @@ const Dashboard: React.FC = () => {
                             </div>
                         </div>
                     ))}
+
+                    {/* ABSENCES */}
+                    <div style={{marginTop: 20}}>
+                        <h3 style={{fontSize: 14, color: "#94a3b8"}}>Abwesenheiten</h3>
+
+                        {absences.map(a => (
+                            <div
+                                key={a.id}
+                                style={{
+                                    background: "#1e293b",
+                                    padding: 10,
+                                    borderRadius: 8,
+                                    marginTop: 8
+                                }}
+                            >
+                                <b>{a.name}</b>
+                                <div style={{fontSize: 12, color: "#64748b"}}>
+                                    {a.from} - {a.to}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -243,7 +270,8 @@ const Dashboard: React.FC = () => {
             <div style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-                gap: 16
+                gap: 16,
+                marginBottom: 40
             }}>
                 {filtered.map(room => (
                     <RoomCard key={room.id} room={room}/>

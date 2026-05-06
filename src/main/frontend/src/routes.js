@@ -11,6 +11,8 @@ import Logout from "./views/Logout";
 import Dashboard         from "./views/Dashboard";
 import RoomDetail        from "./views/RoomDetail";
 import ThresholdSettings from "./views/ThresholdSettings";
+import EmployeeDashboard from "./views/EmployeeDashboard";
+import CompanyDashboard from "./views/CompanyDashboard";
 /**
  * Define the routes of the application.
  */
@@ -48,3 +50,13 @@ export const ThresholdSettingsRoute = {
     url:       "/settings/thresholds",
     component: ThresholdSettings,
 };
+
+export const EmployeeDashboardRoute = {
+    url: "/employeedashboard",
+    component: EmployeeDashboard,
+};
+
+export const CompanyDashboardRoute = {
+    url: "/companydashboard",
+    component: CompanyDashboard,
+}
