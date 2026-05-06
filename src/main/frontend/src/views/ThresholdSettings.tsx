@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { Room, Thresholds, getAllRooms, getThresholds, saveThresholds } from "../services/climateApi";
+import { useNavigate } from "react-router-dom";
+import NavbarComponent from "../components/NavbarComponent";
+import {FooterComponent} from "../components/FooterComponent";
+
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
@@ -34,7 +38,7 @@ interface RangeRowProps {
 }
 
 const RangeRow: React.FC<RangeRowProps> = ({ label, icon, unit, fieldKey, values, onChange, color }) => (
-  <div style={{ background: "#080f1e", borderRadius: 10, padding: "16px 18px", marginBottom: 12 }}>
+  <div style={{ background: "#080f1e", borderRadius: 10, padding: "16px 20px", marginBottom: 12 }}>
     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
       <span style={{ fontSize: 14, color: "#94a3b8", fontWeight: 600 }}>{icon} {label}</span>
       <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color }}>
@@ -52,7 +56,7 @@ const RangeRow: React.FC<RangeRowProps> = ({ label, icon, unit, fieldKey, values
               type="number"
               value={values[bound]}
               onChange={e => onChange(fieldKey, bound, Number(e.target.value))}
-              style={{ width: "100%", padding: "8px 12px", background: "#0f172a",
+              style={{ width: "20%", padding: "8px 12px", background: "#0f172a",
                 border: "1px solid #1e293b", borderRadius: 8, color: "#f1f5f9",
                 fontFamily: "'JetBrains Mono', monospace", fontSize: 14, outline: "none" }}
             />
@@ -93,6 +97,8 @@ const ThresholdSettings: React.FC<ThresholdSettingsProps> = ({ onBack }) => {
     setSaved(false);
   };
 
+  const navigate = useNavigate();
+
   const handleSave = async (): Promise<void> => {
     setSaving(true);
     // Real call: await saveThresholds(selectedRoom.id, thresholds);
@@ -105,25 +111,40 @@ const ThresholdSettings: React.FC<ThresholdSettingsProps> = ({ onBack }) => {
   return (
     <div style={{ minHeight: "100vh", background: "#020817", color: "#f1f5f9",
       fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif", padding: "28px 32px" }}>
+      <NavbarComponent/>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 28 }}>
-        <button onClick={onBack} style={{ background: "#0f172a", border: "1px solid #1e293b",
-          color: "#94a3b8", borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontSize: 14 }}>
+      <div style={{display: "flex", alignItems: "center", gap: 16, marginBottom: 28}}>
+
+
+        <button
+            onClick={() => navigate("/")}
+            style={{
+              background: "#0f172a",
+              border: "1px solid #1e293b",
+              color: "#94a3b8",
+              borderRadius: 8,
+              padding: "8px 16px",
+              cursor: "pointer",
+              fontSize: 14
+            }}
+        >
           ← Zurück
         </button>
+
         <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>Grenzwerte konfigurieren</h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#475569" }}>
+          <h1 style={{margin: 0, fontSize: 24, fontWeight: 800}}>Grenzwerte konfigurieren</h1>
+          <p style={{margin: "4px 0 0", fontSize: 13, color: "#475569"}}>
             Individuelle Alarm-Schwellenwerte je Raum
           </p>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 24, alignItems: "start" }}>
+      <div style={{display: "grid", gridTemplateColumns: "240px 1fr", gap: 24, alignItems: "start"}}>
 
         {/* Room list */}
-        <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 12, overflow: "hidden" }}>
-          <div style={{ padding: "12px 16px", fontSize: 11, color: "#475569",
+        <div style={{background: "#0f172a", border: "1px solid #1e293b", borderRadius: 12, overflow: "hidden"}}>
+          <div style={{
+            padding: "12px 16px", fontSize: 11, color: "#475569",
             textTransform: "uppercase", letterSpacing: ".08em", borderBottom: "1px solid #1e293b" }}>
             Räume
           </div>
@@ -161,6 +182,8 @@ const ThresholdSettings: React.FC<ThresholdSettingsProps> = ({ onBack }) => {
           </div>
         </div>
       </div>
+
+      <FooterComponent/>
     </div>
   );
 };
