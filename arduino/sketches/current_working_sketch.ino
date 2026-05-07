@@ -17,6 +17,7 @@
 
 #define BTN_NEXT 2
 #define BTN_MODE 3
+#define BTN_ACK  4
 
 #define RED   A0
 #define GREEN A2
@@ -76,6 +77,12 @@ struct Warning {
   char message[TEXT_SIZE];
 };
 
+struct SpecialHint {
+  WarningType type;
+  char message[TEXT_SIZE];
+  bool active;
+};
+
 struct SystemError {
   ErrorType type;
   char message[TEXT_SIZE];
@@ -106,6 +113,8 @@ Measurement lastMeasurement = {0.0f, 0.0f, 0.0f};
 Warning warnings[MAX_WARNINGS];
 int warningCount = 0;
 int warningIndex = 0;
+
+SpecialHint activeHint = {WARNING_UNKNOWN, {0}, false};
 
 // ---------------- ERRORS ----------------
 SystemError errors[MAX_ERRORS];
@@ -144,6 +153,7 @@ unsigned long lastBlink = 0;
 // ---------------- BUTTONS ----------------
 DebouncedButton btnNext = {BTN_NEXT, HIGH, HIGH, 0};
 DebouncedButton btnMode = {BTN_MODE, HIGH, HIGH, 0};
+DebouncedButton btnAck  = {BTN_ACK,  HIGH, HIGH, 0};
 
 // ---------------- BLE ----------------
 BLEService climateService("12345678-1234-1234-1234-1234567890ab");
@@ -167,6 +177,12 @@ unsigned long lastMeasurementTime = 0;
 void markDisplayDirty() {
   displayDirty = true;
 }
+
+bool hasActiveHint();
+int warningDisplaySlots();
+bool hasAnyWarningContent();
+void clearActiveHint();
+void setActiveHint(WarningType type, const char *msg);
 
 void setLED(uint8_t r, uint8_t g, uint8_t b) {
   analogWrite(RED, r);
@@ -225,12 +241,14 @@ DisplayMode nextMode(DisplayMode mode) {
 }
 
 void normalizeWarningIndex() {
-  if (warningCount <= 0) {
+  int slots = warningDisplaySlots();
+
+  if (slots <= 0) {
     warningIndex = 0;
     return;
   }
 
-  if (warningIndex < 0 || warningIndex >= warningCount) {
+  if (warningIndex < 0 || warningIndex >= slots) {
     warningIndex = 0;
   }
 }
@@ -277,6 +295,39 @@ bool sameWarning(const Warning &w, WarningType type, const char *msg) {
   return true;
 }
 
+
+bool hasActiveHint() {
+  return activeHint.active;
+}
+
+int warningDisplaySlots() {
+  return warningCount + (hasActiveHint() ? 1 : 0);
+}
+
+bool hasAnyWarningContent() {
+  return warningDisplaySlots() > 0;
+}
+
+void clearActiveHint() {
+  activeHint.active = false;
+  activeHint.type = WARNING_UNKNOWN;
+  activeHint.message[0] = '\0';
+}
+
+void setActiveHint(WarningType type, const char *msg) {
+  activeHint.type = type;
+  copyText(activeHint.message, sizeof(activeHint.message), msg);
+  activeHint.active = true;
+  warningIndex = warningCount; // virtual slot for hint
+  normalizeWarningIndex();
+
+  if (currentMode != MODE_ERROR) {
+    enterMode(MODE_WARNING);
+  } else {
+    markDisplayDirty();
+  }
+}
+
 // ---------------- ERROR MANAGEMENT ----------------
 void refreshErrors() {
   errorCount = 0;
@@ -319,7 +370,7 @@ void syncAfterErrorChange(bool activateErrorMode) {
   }
 
   if (currentMode == MODE_ERROR) {
-    if (warningCount > 0) {
+    if (hasAnyWarningContent()) {
       enterMode(MODE_WARNING);
     } else {
       enterMode(MODE_NORMAL);
@@ -330,7 +381,7 @@ void syncAfterErrorChange(bool activateErrorMode) {
 }
 
 void syncAfterWarningChange(bool activateWarningMode) {
-  if (warningCount > 0) {
+  if (hasAnyWarningContent()) {
     normalizeWarningIndex();
     if (activateWarningMode && currentMode != MODE_ERROR) {
       enterMode(MODE_WARNING);
@@ -447,6 +498,7 @@ ToggleResult toggleWarning(WarningType type, const char *msg, int &selectedIndex
 void clearWarnings() {
   warningCount = 0;
   warningIndex = 0;
+  clearActiveHint();
   syncAfterWarningChange(false);
 }
 
@@ -667,19 +719,32 @@ void composeDisplayLines(char *line1, char *line2) {
   char tmp[32];
 
   if (currentMode == MODE_WARNING) {
-    if (warningCount <= 0) {
-      makeDisplayLine(line1, "Warning");
-      makeDisplayLine(line2, "No current warn");
-      return;
+    if (warningDisplaySlots() > 0) {
+      if (warningIndex < warningCount) {
+        const Warning &w = warnings[warningIndex];
+        char warningText[32];
+        getWarningDisplayText(w, warningText, sizeof(warningText));
+
+        snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
+        makeDisplayLine(line1, tmp);
+        makeDisplayLine(line2, warningText);
+        return;
+      }
+
+      if (hasActiveHint()) {
+        if (activeHint.type == WARNING_MSG) {
+          makeDisplayLine(line1, "Hint:");
+          makeDisplayLine(line2, activeHint.message[0] ? activeHint.message : "UNKNOWN");
+        } else {
+          makeDisplayLine(line1, "Message received:");
+          makeDisplayLine(line2, activeHint.message[0] ? activeHint.message : "UNKNOWN");
+        }
+        return;
+      }
     }
 
-    const Warning &w = warnings[warningIndex];
-    char warningText[32];
-    getWarningDisplayText(w, warningText, sizeof(warningText));
-
-    snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
-    makeDisplayLine(line1, tmp);
-    makeDisplayLine(line2, warningText);
+    makeDisplayLine(line1, "Warning");
+    makeDisplayLine(line2, "No current warn");
     return;
   }
 
@@ -856,6 +921,13 @@ void handleCommand(char *cmd) {
   char msg[TEXT_SIZE] = {0};
   WarningType type = parseCommand(cmd, msg, sizeof(msg));
 
+  if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
+    setActiveHint(type, msg);
+    updateDisplay();
+    updateLED();
+    return;
+  }
+
   int selectedIndex = -1;
   ToggleResult result = toggleWarning(type, msg, selectedIndex);
 
@@ -879,8 +951,9 @@ void handleCommand(char *cmd) {
 // ---------------- UI ACTIONS ----------------
 void handleNextButton() {
   if (currentMode == MODE_WARNING) {
-    if (warningCount > 0) {
-      warningIndex = (warningIndex + 1) % warningCount;
+    int slots = warningDisplaySlots();
+    if (slots > 0) {
+      warningIndex = (warningIndex + 1) % slots;
       normalizeWarningIndex();
       ledState = true;
       lastBlink = millis();
@@ -917,12 +990,27 @@ void handleModeButton() {
   updateLED();
 }
 
+
+void handleAckButton() {
+  if (!hasActiveHint()) {
+    return;
+  }
+
+  if (activeHint.type == WARNING_MSG || activeHint.type == WARNING_UNKNOWN) {
+    clearActiveHint();
+    syncAfterWarningChange(false);
+    updateDisplay();
+    updateLED();
+  }
+}
+
 // ---------------- SETUP ----------------
 void setup() {
   Serial.begin(9600);
 
   pinMode(BTN_NEXT, INPUT_PULLUP);
   pinMode(BTN_MODE, INPUT_PULLUP);
+  pinMode(BTN_ACK, INPUT_PULLUP);
 
   btnNext.lastReading = digitalRead(BTN_NEXT);
   btnNext.stableState = btnNext.lastReading;
@@ -931,6 +1019,10 @@ void setup() {
   btnMode.lastReading = digitalRead(BTN_MODE);
   btnMode.stableState = btnMode.lastReading;
   btnMode.lastChangeTime = millis();
+
+  btnAck.lastReading = digitalRead(BTN_ACK);
+  btnAck.stableState = btnAck.lastReading;
+  btnAck.lastChangeTime = millis();
 
   pinMode(RED, OUTPUT);
   pinMode(GREEN, OUTPUT);
@@ -1015,6 +1107,10 @@ void loop() {
 
   if (pollButton(btnMode)) {
     handleModeButton();
+  }
+
+  if (pollButton(btnAck)) {
+    handleAckButton();
   }
 
   if ((millis() - lastMeasurementTime) >= MEASURE_INTERVAL) {
