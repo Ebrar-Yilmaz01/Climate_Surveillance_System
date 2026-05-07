@@ -36,6 +36,26 @@ VALUES ((SELECT ID FROM USERX WHERE USERNAME = 'elvis'), 'SYSTEM_ADMIN');
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) 
 VALUES ((SELECT ID FROM USERX WHERE USERNAME = 'elvis'), 'EMPLOYEE');
 
+-- Insert three test Rooms and their ThresholdConfig --
+DELETE FROM threshold_config;
+DELETE FROM room;
+-- Rooms
+INSERT INTO room (id, name, room_type, department_id, floor, min_occupancy)
+VALUES
+(1, 'Seminar Room A', 'OFFICE', 10, 1, 5),
+(2, 'Lobby', 'COMMON', 20, 1, 8),
+(3, 'Lounge', 'COMMON', 10, 2, 4);
+
+-- Threshold configs
+INSERT INTO threshold_config
+(id, room_id, temperature_max, temperature_min, humidity_max, humidity_min, air_quality_max, air_quality_min)
+VALUES
+(1, 1, 26.0, 18.0, 60.0, 30.0, 1000, 400),
+(2, 2, 25.0, 19.0, 55.0, 35.0, 900, 350),
+(3, 3, 24.0, 20.0, 50.0, 30.0, 800, 300);
+
+
+
 -- Update CREATE_USER_ID fields after the initial insert
 UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME = 'admin') WHERE USERNAME = 'admin';
 UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME = 'admin') WHERE USERNAME = 'user1';
