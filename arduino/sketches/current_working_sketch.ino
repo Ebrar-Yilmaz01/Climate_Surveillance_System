@@ -836,6 +836,14 @@ LedSpec getLedSpecForWarning(const Warning &w) {
   }
 }
 
+LedSpec getLedSpecForHint(const Hint &h) {
+  switch (h.type) {
+    case WARNING_MSG:      return {255, 255, 255, false};  // White
+    case WARNING_UNKNOWN:  return {255, 255, 255, true};   // White blink
+    default:               return {255, 255, 255, true};
+  }
+}
+
 LedSpec getLedSpecForError(const SystemError &e) {
   switch (e.type) {
     case ERROR_SENSOR_INIT:    return {255, 0, 0, true};
@@ -980,7 +988,7 @@ void updateLED() {
         setLED(0, 0, 0);
         return;
       }
-      spec = getLedSpecForWarning(hints[hintSlot]);
+      spec = getLedSpecForHint(hints[hintSlot]);
     }
 
     if (!spec.blink) {
