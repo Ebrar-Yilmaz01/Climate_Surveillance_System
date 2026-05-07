@@ -1,0 +1,1041 @@
+#include <ArduinoBLE.h>
+#include <Wire.h>
+#include <Adafruit_Sensor.h>
+#include <Adafruit_BME680.h>
+#include "rgb_lcd.h"
+#include <string.h>
+
+// ---------------- CONFIG ----------------
+#define STATION_ID "ClimateStation"
+
+#define MEASURE_INTERVAL 30000UL
+#define DEBOUNCE_MS 20UL
+#define BLINK_INTERVAL 500UL
+
+#define SENSOR_RETRY_INTERVAL 3000UL
+#define SENSOR_WARMUP_MS 5000UL
+
+#define BTN_NEXT 2
+#define BTN_MODE 3
+
+#define RED   A0
+#define GREEN A2
+#define BLUE  A1
+
+#define CMD_CHAR_SIZE 40
+#define DATA_CHAR_SIZE 60
+
+#define MAX_WARNINGS 10
+#define MAX_ERRORS 5
+#define DATA_BUFFER_SIZE 20
+#define TEXT_SIZE 20
+#define DISPLAY_LINE_LEN 16
+
+// ---------------- OBJECTS ----------------
+Adafruit_BME680 bme;
+rgb_lcd lcd;
+
+// ---------------- ENUMS ----------------
+enum WarningType {
+  WARNING_TEMP_OFF,
+  WARNING_HUM_OFF,
+  WARNING_AIR_OFF,
+  WARNING_WEB_DISC,
+  WARNING_MSG,
+  WARNING_TEST,
+  WARNING_UNKNOWN
+};
+
+enum ErrorType {
+  ERROR_SENSOR_INIT,
+  ERROR_SENSOR_RUNTIME,
+  ERROR_BLE_INIT,
+  ERROR_BLE_DISCONNECT
+};
+
+enum DisplayMode {
+  MODE_NORMAL,
+  MODE_WARNING,
+  MODE_ERROR
+};
+
+enum ToggleResult {
+  TOGGLE_ADDED,
+  TOGGLE_REMOVED
+};
+
+// ---------------- DATA ----------------
+struct Measurement {
+  float temp;
+  float hum;
+  float air;
+};
+
+struct Warning {
+  WarningType type;
+  char message[TEXT_SIZE];
+};
+
+struct SystemError {
+  ErrorType type;
+  char message[TEXT_SIZE];
+};
+
+struct LedSpec {
+  uint8_t r;
+  uint8_t g;
+  uint8_t b;
+  bool blink;
+};
+
+struct DebouncedButton {
+  uint8_t pin;
+  bool lastReading;
+  bool stableState;
+  unsigned long lastChangeTime;
+};
+
+struct DataPacket {
+  char payload[DATA_CHAR_SIZE];
+  unsigned long capturedAt;
+};
+
+Measurement lastMeasurement = {0.0f, 0.0f, 0.0f};
+
+// ---------------- WARNINGS ----------------
+Warning warnings[MAX_WARNINGS];
+int warningCount = 0;
+int warningIndex = 0;
+
+// ---------------- ERRORS ----------------
+SystemError errors[MAX_ERRORS];
+int errorCount = 0;
+int errorIndex = 0;
+
+// ---------------- BUFFER ----------------
+DataPacket dataBuffer[DATA_BUFFER_SIZE];
+int dataHead = 0;
+int dataTail = 0;
+int dataCount = 0;
+
+// ---------------- UI ----------------
+DisplayMode currentMode = MODE_NORMAL;
+int normalIndex = 0;
+bool displayDirty = true;
+
+// ---------------- SYSTEM FLAGS ----------------
+bool sensorInitFault = false;
+bool sensorRuntimeFault = false;
+bool bleInitFault = false;
+bool bleConnectionFault = false;
+
+bool sensorReady = false;
+bool sensorRecovering = false;
+unsigned long sensorWarmupUntil = 0;
+unsigned long sensorLastRetry = 0;
+
+bool bleReady = false;
+bool bleConnected = false;
+
+// ---------------- LED ----------------
+bool ledState = true;
+unsigned long lastBlink = 0;
+
+// ---------------- BUTTONS ----------------
+DebouncedButton btnNext = {BTN_NEXT, HIGH, HIGH, 0};
+DebouncedButton btnMode = {BTN_MODE, HIGH, HIGH, 0};
+
+// ---------------- BLE ----------------
+BLEService climateService("12345678-1234-1234-1234-1234567890ab");
+
+BLECharacteristic dataChar(
+  "12345678-1234-1234-1234-1234567890ac",
+  BLERead | BLENotify,
+  DATA_CHAR_SIZE
+);
+
+BLECharacteristic commandChar(
+  "12345678-1234-1234-1234-1234567890ad",
+  BLEWrite,
+  CMD_CHAR_SIZE
+);
+
+// ---------------- TIMING ----------------
+unsigned long lastMeasurementTime = 0;
+
+// ---------------- HELPERS ----------------
+void markDisplayDirty() {
+  displayDirty = true;
+}
+
+void setLED(uint8_t r, uint8_t g, uint8_t b) {
+  analogWrite(RED, r);
+  analogWrite(GREEN, g);
+  analogWrite(BLUE, b);
+}
+
+void copyText(char *dst, size_t dstSize, const char *src) {
+  if (dstSize == 0) return;
+  snprintf(dst, dstSize, "%s", src);
+}
+
+void makeDisplayLine(char *dst, const char *src) {
+  size_t len = strlen(src);
+  if (len > DISPLAY_LINE_LEN) len = DISPLAY_LINE_LEN;
+
+  for (size_t i = 0; i < DISPLAY_LINE_LEN; i++) {
+    dst[i] = (i < len) ? src[i] : ' ';
+  }
+  dst[DISPLAY_LINE_LEN] = '\0';
+}
+
+bool pollButton(DebouncedButton &button) {
+  bool reading = digitalRead(button.pin);
+
+  if (reading != button.lastReading) {
+    button.lastReading = reading;
+    button.lastChangeTime = millis();
+  }
+
+  if ((millis() - button.lastChangeTime) >= DEBOUNCE_MS &&
+      reading != button.stableState) {
+    button.stableState = reading;
+    if (button.stableState == LOW) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+void enterMode(DisplayMode mode) {
+  currentMode = mode;
+  ledState = true;
+  lastBlink = millis();
+  markDisplayDirty();
+}
+
+DisplayMode nextMode(DisplayMode mode) {
+  switch (mode) {
+    case MODE_NORMAL:  return MODE_WARNING;
+    case MODE_WARNING: return MODE_ERROR;
+    case MODE_ERROR:   return MODE_NORMAL;
+    default:           return MODE_NORMAL;
+  }
+}
+
+void normalizeWarningIndex() {
+  if (warningCount <= 0) {
+    warningIndex = 0;
+    return;
+  }
+
+  if (warningIndex < 0 || warningIndex >= warningCount) {
+    warningIndex = 0;
+  }
+}
+
+void normalizeErrorIndex() {
+  if (errorCount <= 0) {
+    errorIndex = 0;
+    return;
+  }
+
+  if (errorIndex < 0 || errorIndex >= errorCount) {
+    errorIndex = 0;
+  }
+}
+
+int findWarningIndex(WarningType type, const char *msg) {
+  for (int i = 0; i < warningCount; i++) {
+    if (warnings[i].type != type) continue;
+
+    if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
+      if (strcmp(warnings[i].message, msg) == 0) return i;
+    } else {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
+int findErrorIndex(ErrorType type) {
+  for (int i = 0; i < errorCount; i++) {
+    if (errors[i].type == type) return i;
+  }
+  return -1;
+}
+
+bool sameWarning(const Warning &w, WarningType type, const char *msg) {
+  if (w.type != type) return false;
+
+  if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
+    return strcmp(w.message, msg) == 0;
+  }
+
+  return true;
+}
+
+// ---------------- ERROR MANAGEMENT ----------------
+void refreshErrors() {
+  errorCount = 0;
+
+  if (sensorInitFault && errorCount < MAX_ERRORS) {
+    errors[errorCount].type = ERROR_SENSOR_INIT;
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "SENSOR_INIT_ERR");
+    errorCount++;
+  }
+
+  if (sensorRuntimeFault && errorCount < MAX_ERRORS) {
+    errors[errorCount].type = ERROR_SENSOR_RUNTIME;
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "SENSOR_ERR");
+    errorCount++;
+  }
+
+  if (bleInitFault && errorCount < MAX_ERRORS) {
+    errors[errorCount].type = ERROR_BLE_INIT;
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "BLE_INIT_ERR");
+    errorCount++;
+  }
+
+  if (bleConnectionFault && errorCount < MAX_ERRORS) {
+    errors[errorCount].type = ERROR_BLE_DISCONNECT;
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "BLE_DISC_ERR");
+    errorCount++;
+  }
+
+  normalizeErrorIndex();
+}
+
+void syncAfterErrorChange(bool activateErrorMode) {
+  if (errorCount > 0) {
+    if (activateErrorMode) {
+      enterMode(MODE_ERROR);
+    } else {
+      markDisplayDirty();
+    }
+    return;
+  }
+
+  if (currentMode == MODE_ERROR) {
+    if (warningCount > 0) {
+      enterMode(MODE_WARNING);
+    } else {
+      enterMode(MODE_NORMAL);
+    }
+  } else {
+    markDisplayDirty();
+  }
+}
+
+void syncAfterWarningChange(bool activateWarningMode) {
+  if (warningCount > 0) {
+    normalizeWarningIndex();
+    if (activateWarningMode && currentMode != MODE_ERROR) {
+      enterMode(MODE_WARNING);
+    } else {
+      markDisplayDirty();
+    }
+    return;
+  }
+
+  if (currentMode == MODE_WARNING) {
+    if (errorCount > 0) {
+      enterMode(MODE_ERROR);
+    } else {
+      enterMode(MODE_NORMAL);
+    }
+  } else {
+    markDisplayDirty();
+  }
+}
+
+void setSensorInitFault(bool fault) {
+  if (sensorInitFault == fault) return;
+  sensorInitFault = fault;
+  refreshErrors();
+  syncAfterErrorChange(fault);
+}
+
+void setSensorRuntimeFault(bool fault) {
+  if (sensorRuntimeFault == fault) return;
+  sensorRuntimeFault = fault;
+  refreshErrors();
+  syncAfterErrorChange(fault);
+}
+
+void setBleInitFault(bool fault) {
+  if (bleInitFault == fault) return;
+  bleInitFault = fault;
+  refreshErrors();
+  syncAfterErrorChange(fault);
+}
+
+void setBleConnectionFault(bool fault) {
+  if (bleConnectionFault == fault) return;
+  bleConnectionFault = fault;
+  refreshErrors();
+  syncAfterErrorChange(fault);
+}
+
+// ---------------- WARNING MANAGEMENT ----------------
+void removeWarningAt(int index) {
+  if (index < 0 || index >= warningCount) return;
+
+  if (index < warningCount - 1) {
+    memmove(
+      &warnings[index],
+      &warnings[index + 1],
+      (warningCount - index - 1) * sizeof(warnings[0])
+    );
+  }
+
+  warningCount--;
+
+  if (warningCount <= 0) {
+    warningCount = 0;
+    warningIndex = 0;
+    syncAfterWarningChange(false);
+    return;
+  }
+
+  if (warningIndex > index) {
+    warningIndex--;
+  }
+
+  normalizeWarningIndex();
+  syncAfterWarningChange(false);
+}
+
+int pushWarning(WarningType type, const char *msg) {
+  if (warningCount < MAX_WARNINGS) {
+    warnings[warningCount].type = type;
+    copyText(warnings[warningCount].message, sizeof(warnings[warningCount].message), msg);
+    warningCount++;
+    normalizeWarningIndex();
+    return warningCount - 1;
+  }
+
+  memmove(
+    &warnings[0],
+    &warnings[1],
+    (MAX_WARNINGS - 1) * sizeof(warnings[0])
+  );
+
+  warnings[MAX_WARNINGS - 1].type = type;
+  copyText(warnings[MAX_WARNINGS - 1].message, sizeof(warnings[MAX_WARNINGS - 1].message), msg);
+  warningCount = MAX_WARNINGS;
+  warningIndex = warningCount - 1;
+  return warningCount - 1;
+}
+
+ToggleResult toggleWarning(WarningType type, const char *msg, int &selectedIndex) {
+  int existing = findWarningIndex(type, msg);
+
+  if (existing >= 0) {
+    removeWarningAt(existing);
+    selectedIndex = existing;
+    return TOGGLE_REMOVED;
+  }
+
+  selectedIndex = pushWarning(type, msg);
+  syncAfterWarningChange(true);
+  return TOGGLE_ADDED;
+}
+
+void clearWarnings() {
+  warningCount = 0;
+  warningIndex = 0;
+  syncAfterWarningChange(false);
+}
+
+// ---------------- DATA BUFFER ----------------
+bool queueDataPayload(const char *payload) {
+  if (DATA_BUFFER_SIZE <= 0) return false;
+
+  if (dataCount >= DATA_BUFFER_SIZE) {
+    dataHead = (dataHead + 1) % DATA_BUFFER_SIZE;
+    dataCount--;
+  }
+
+  copyText(dataBuffer[dataTail].payload, sizeof(dataBuffer[dataTail].payload), payload);
+  dataBuffer[dataTail].capturedAt = millis();
+  dataTail = (dataTail + 1) % DATA_BUFFER_SIZE;
+  dataCount++;
+  return true;
+}
+
+bool sendPayloadNow(const char *payload) {
+  if (!bleReady || !bleConnected) return false;
+  return dataChar.writeValue(payload);
+}
+
+void flushDataBuffer() {
+  if (!bleReady || !bleConnected) return;
+
+  while (dataCount > 0) {
+    DataPacket &pkt = dataBuffer[dataHead];
+
+    if (!sendPayloadNow(pkt.payload)) {
+      break;
+    }
+
+    dataHead = (dataHead + 1) % DATA_BUFFER_SIZE;
+    dataCount--;
+  }
+}
+
+void storeAndSendMeasurement(const char *payload) {
+  queueDataPayload(payload);
+  flushDataBuffer();
+}
+
+// ---------------- COMMAND PARSER ----------------
+WarningType parseCommand(const char *cmd, char *outMsg, size_t outMsgSize) {
+  if (strcmp(cmd, "TEMP_OFF") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_OFF");
+    return WARNING_TEMP_OFF;
+  }
+
+  if (strcmp(cmd, "HUM_OFF") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_OFF");
+    return WARNING_HUM_OFF;
+  }
+
+  if (strcmp(cmd, "AIR_OFF") == 0) {
+    copyText(outMsg, outMsgSize, "AIR_OFF");
+    return WARNING_AIR_OFF;
+  }
+
+  if (strcmp(cmd, "WEB_DISC") == 0) {
+    copyText(outMsg, outMsgSize, "WEB_DISC");
+    return WARNING_WEB_DISC;
+  }
+
+  if (strcmp(cmd, "TEST") == 0) {
+    copyText(outMsg, outMsgSize, "TEST");
+    return WARNING_TEST;
+  }
+
+  if (strcmp(cmd, "RESET") == 0) {
+    copyText(outMsg, outMsgSize, "RESET");
+    return WARNING_UNKNOWN;
+  }
+
+  if (strncmp(cmd, "MSG:", 4) == 0) {
+    copyText(outMsg, outMsgSize, cmd + 4);
+    return WARNING_MSG;
+  }
+
+  copyText(outMsg, outMsgSize, cmd);
+  return WARNING_UNKNOWN;
+}
+
+// ---------------- SENSOR RECOVERY ----------------
+bool tryInitializeSensor(bool clearInitFaultOnSuccess) {
+  if (!bme.begin(0x77)) {
+    return false;
+  }
+
+  bme.setGasHeater(320, 150);
+  sensorReady = true;
+  sensorRecovering = true;
+  sensorWarmupUntil = millis() + SENSOR_WARMUP_MS;
+
+  if (clearInitFaultOnSuccess) {
+    setSensorInitFault(false);
+  }
+
+  return true;
+}
+
+void handleSensorFailure() {
+  sensorReady = false;
+  sensorRecovering = false;
+  sensorWarmupUntil = 0;
+  sensorLastRetry = millis();
+
+  setSensorRuntimeFault(true);
+}
+
+void serviceSensorRecovery() {
+  if (sensorReady) return;
+
+  if ((millis() - sensorLastRetry) < SENSOR_RETRY_INTERVAL) {
+    return;
+  }
+
+  sensorLastRetry = millis();
+
+  if (tryInitializeSensor(true)) {
+    // keep runtime fault active until a real, successful post-warmup reading exists
+    markDisplayDirty();
+  }
+}
+
+bool readSensor() {
+  if (!sensorReady) {
+    return false;
+  }
+
+  if (sensorRecovering && millis() < sensorWarmupUntil) {
+    return false;
+  }
+
+  if (!bme.performReading()) {
+    handleSensorFailure();
+    return false;
+  }
+
+  lastMeasurement.temp = bme.temperature;
+  lastMeasurement.hum = bme.humidity;
+  lastMeasurement.air = bme.gas_resistance;
+
+  if (sensorRecovering) {
+    sensorRecovering = false;
+    setSensorRuntimeFault(false);
+  } else if (sensorRuntimeFault) {
+    setSensorRuntimeFault(false);
+  }
+
+  markDisplayDirty();
+  return true;
+}
+
+// ---------------- DISPLAY TEXT ----------------
+void getWarningDisplayText(const Warning &w, char *dst, size_t dstSize) {
+  if (dstSize == 0) return;
+
+  switch (w.type) {
+    case WARNING_TEMP_OFF: copyText(dst, dstSize, "TEMP_OFF"); break;
+    case WARNING_HUM_OFF:  copyText(dst, dstSize, "HUM_OFF"); break;
+    case WARNING_AIR_OFF:  copyText(dst, dstSize, "AIR_OFF"); break;
+    case WARNING_WEB_DISC: copyText(dst, dstSize, "WEB_DISC"); break;
+    case WARNING_TEST:     copyText(dst, dstSize, "TEST"); break;
+    case WARNING_MSG: {
+      char tmp[TEXT_SIZE + 4];
+      snprintf(tmp, sizeof(tmp), "Hint:%s", w.message);
+      copyText(dst, dstSize, tmp);
+      break;
+    }
+    case WARNING_UNKNOWN:
+      copyText(dst, dstSize, (w.message[0] != '\0') ? w.message : "UNKNOWN");
+      break;
+    default:
+      copyText(dst, dstSize, "UNKNOWN");
+      break;
+  }
+}
+
+void getErrorDisplayText(const SystemError &e, char *dst, size_t dstSize) {
+  if (dstSize == 0) return;
+
+  switch (e.type) {
+    case ERROR_SENSOR_INIT:    copyText(dst, dstSize, "SENSOR_INIT_ERR"); break;
+    case ERROR_SENSOR_RUNTIME: copyText(dst, dstSize, "SENSOR_ERR"); break;
+    case ERROR_BLE_INIT:       copyText(dst, dstSize, "BLE_INIT_ERR"); break;
+    case ERROR_BLE_DISCONNECT: copyText(dst, dstSize, "BLE_DISC_ERR"); break;
+    default:                   copyText(dst, dstSize, "ERROR"); break;
+  }
+}
+
+LedSpec getLedSpecForWarning(const Warning &w) {
+  switch (w.type) {
+    case WARNING_TEMP_OFF: return {255, 150, 0, true};     // Orange
+    case WARNING_HUM_OFF:  return {255, 255, 0, true};     // Yellow
+    case WARNING_AIR_OFF:  return {255, 0, 0, true};       // Red
+    case WARNING_WEB_DISC: return {0, 0, 255, true};       // Blue
+    case WARNING_MSG:      return {255, 255, 255, false};  // White
+    case WARNING_TEST:     return {0, 255, 0, false};      // Green
+    case WARNING_UNKNOWN:  return {255, 255, 255, true};   // White blink
+    default:               return {255, 255, 255, true};
+  }
+}
+
+LedSpec getLedSpecForError(const SystemError &e) {
+  switch (e.type) {
+    case ERROR_SENSOR_INIT:    return {255, 0, 0, true};
+    case ERROR_SENSOR_RUNTIME: return {255, 0, 0, true};
+    case ERROR_BLE_INIT:       return {0, 0, 255, true};
+    case ERROR_BLE_DISCONNECT: return {0, 0, 255, true};
+    default:                   return {255, 255, 255, true};
+  }
+}
+
+void composeDisplayLines(char *line1, char *line2) {
+  char tmp[32];
+
+  if (currentMode == MODE_WARNING) {
+    if (warningCount <= 0) {
+      makeDisplayLine(line1, "Warning");
+      makeDisplayLine(line2, "No current warn");
+      return;
+    }
+
+    const Warning &w = warnings[warningIndex];
+    char warningText[32];
+    getWarningDisplayText(w, warningText, sizeof(warningText));
+
+    snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
+    makeDisplayLine(line1, tmp);
+    makeDisplayLine(line2, warningText);
+    return;
+  }
+
+  if (currentMode == MODE_ERROR) {
+    if (errorCount <= 0) {
+      makeDisplayLine(line1, "Error");
+      makeDisplayLine(line2, "No current err");
+      return;
+    }
+
+    const SystemError &e = errors[errorIndex];
+    char errorText[32];
+    getErrorDisplayText(e, errorText, sizeof(errorText));
+
+    snprintf(tmp, sizeof(tmp), "Error %d/%d", errorIndex + 1, errorCount);
+    makeDisplayLine(line1, tmp);
+    makeDisplayLine(line2, errorText);
+    return;
+  }
+
+  // MODE_NORMAL
+  if (normalIndex == 0) {
+    makeDisplayLine(line1, "Temperature");
+    snprintf(tmp, sizeof(tmp), "%.1f C", lastMeasurement.temp);
+    makeDisplayLine(line2, tmp);
+  } else if (normalIndex == 1) {
+    makeDisplayLine(line1, "Humidity");
+    snprintf(tmp, sizeof(tmp), "%.1f %%", lastMeasurement.hum);
+    makeDisplayLine(line2, tmp);
+  } else {
+    makeDisplayLine(line1, "Air Quality");
+    snprintf(tmp, sizeof(tmp), "%.0f kOhm", lastMeasurement.air / 1000.0f);
+    makeDisplayLine(line2, tmp);
+  }
+}
+
+void updateDisplay() {
+  if (!displayDirty) {
+    return;
+  }
+
+  char line1[DISPLAY_LINE_LEN + 1];
+  char line2[DISPLAY_LINE_LEN + 1];
+  static char lastLine1[DISPLAY_LINE_LEN + 1] = {0};
+  static char lastLine2[DISPLAY_LINE_LEN + 1] = {0};
+
+  composeDisplayLines(line1, line2);
+
+  bool changed = (strncmp(line1, lastLine1, DISPLAY_LINE_LEN) != 0) ||
+                 (strncmp(line2, lastLine2, DISPLAY_LINE_LEN) != 0);
+
+  if (changed) {
+    lcd.setCursor(0, 0);
+    lcd.print(line1);
+    lcd.setCursor(0, 1);
+    lcd.print(line2);
+
+    memcpy(lastLine1, line1, DISPLAY_LINE_LEN + 1);
+    memcpy(lastLine2, line2, DISPLAY_LINE_LEN + 1);
+  }
+
+  displayDirty = false;
+}
+
+// ---------------- LED ----------------
+void updateLED() {
+  if (currentMode == MODE_WARNING) {
+    if (warningCount <= 0) {
+      if (errorCount > 0) {
+        setLED(255, 0, 0);
+      } else {
+        setLED(0, 0, 0);
+      }
+      return;
+    }
+
+    const Warning &w = warnings[warningIndex];
+    LedSpec spec = getLedSpecForWarning(w);
+
+    if (!spec.blink) {
+      setLED(spec.r, spec.g, spec.b);
+      return;
+    }
+
+    if (millis() - lastBlink >= BLINK_INTERVAL) {
+      lastBlink = millis();
+      ledState = !ledState;
+    }
+
+    setLED(ledState ? spec.r : 0,
+           ledState ? spec.g : 0,
+           ledState ? spec.b : 0);
+    return;
+  }
+
+  if (currentMode == MODE_ERROR) {
+    if (errorCount <= 0) {
+      if (warningCount > 0) {
+        setLED(255, 0, 0);
+      } else {
+        setLED(0, 0, 0);
+      }
+      return;
+    }
+
+    const SystemError &e = errors[errorIndex];
+    LedSpec spec = getLedSpecForError(e);
+
+    if (!spec.blink) {
+      setLED(spec.r, spec.g, spec.b);
+      return;
+    }
+
+    if (millis() - lastBlink >= BLINK_INTERVAL) {
+      lastBlink = millis();
+      ledState = !ledState;
+    }
+
+    setLED(ledState ? spec.r : 0,
+           ledState ? spec.g : 0,
+           ledState ? spec.b : 0);
+    return;
+  }
+
+  // MODE_NORMAL
+  if (warningCount == 0 && errorCount == 0 && !sensorInitFault && !sensorRuntimeFault && !bleInitFault && !bleConnectionFault) {
+    setLED(0, 0, 0);
+  } else {
+    setLED(255, 0, 0);
+  }
+}
+
+// ---------------- BLE ----------------
+void onConnect(BLEDevice central) {
+  (void)central;
+  bleConnected = true;
+  setBleConnectionFault(false);
+  Serial.println("BLE connected");
+  markDisplayDirty();
+  flushDataBuffer();
+}
+
+void onDisconnect(BLEDevice central) {
+  (void)central;
+  bleConnected = false;
+  setBleConnectionFault(true);
+  Serial.println("BLE disconnected");
+  markDisplayDirty();
+}
+
+// ---------------- COMMAND HANDLING ----------------
+void handleCommand(char *cmd) {
+  for (int i = 0; cmd[i]; i++) {
+    if (cmd[i] == '\n' || cmd[i] == '\r') {
+      cmd[i] = '\0';
+      break;
+    }
+  }
+
+  if (cmd[0] == '\0') {
+    return;
+  }
+
+  Serial.print("CMD: ");
+  Serial.println(cmd);
+
+  if (strcmp(cmd, "RESET") == 0) {
+    clearWarnings();
+    updateDisplay();
+    updateLED();
+    return;
+  }
+
+  char msg[TEXT_SIZE] = {0};
+  WarningType type = parseCommand(cmd, msg, sizeof(msg));
+
+  int selectedIndex = -1;
+  ToggleResult result = toggleWarning(type, msg, selectedIndex);
+
+  if (result == TOGGLE_ADDED) {
+    if (currentMode != MODE_ERROR) {
+      warningIndex = selectedIndex;
+      enterMode(MODE_WARNING);
+    } else {
+      warningIndex = selectedIndex;
+      markDisplayDirty();
+    }
+  } else {
+    normalizeWarningIndex();
+    syncAfterWarningChange(false);
+  }
+
+  updateDisplay();
+  updateLED();
+}
+
+// ---------------- UI ACTIONS ----------------
+void handleNextButton() {
+  if (currentMode == MODE_WARNING) {
+    if (warningCount > 0) {
+      warningIndex = (warningIndex + 1) % warningCount;
+      normalizeWarningIndex();
+      ledState = true;
+      lastBlink = millis();
+      markDisplayDirty();
+    }
+    updateDisplay();
+    updateLED();
+    return;
+  }
+
+  if (currentMode == MODE_ERROR) {
+    if (errorCount > 0) {
+      errorIndex = (errorIndex + 1) % errorCount;
+      normalizeErrorIndex();
+      ledState = true;
+      lastBlink = millis();
+      markDisplayDirty();
+    }
+    updateDisplay();
+    updateLED();
+    return;
+  }
+
+  // MODE_NORMAL
+  normalIndex = (normalIndex + 1) % 3;
+  markDisplayDirty();
+  updateDisplay();
+  updateLED();
+}
+
+void handleModeButton() {
+  enterMode(nextMode(currentMode));
+  updateDisplay();
+  updateLED();
+}
+
+// ---------------- SETUP ----------------
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(BTN_NEXT, INPUT_PULLUP);
+  pinMode(BTN_MODE, INPUT_PULLUP);
+
+  btnNext.lastReading = digitalRead(BTN_NEXT);
+  btnNext.stableState = btnNext.lastReading;
+  btnNext.lastChangeTime = millis();
+
+  btnMode.lastReading = digitalRead(BTN_MODE);
+  btnMode.stableState = btnMode.lastReading;
+  btnMode.lastChangeTime = millis();
+
+  pinMode(RED, OUTPUT);
+  pinMode(GREEN, OUTPUT);
+  pinMode(BLUE, OUTPUT);
+
+  lcd.begin(16, 2);
+  lcd.clear();
+
+  // Sensor init
+  if (tryInitializeSensor(false)) {
+    setSensorInitFault(false);
+    sensorLastRetry = 0;
+  } else {
+    sensorReady = false;
+    sensorRecovering = false;
+    sensorWarmupUntil = 0;
+    sensorLastRetry = millis();
+    setSensorInitFault(true);
+  }
+
+  // BLE init
+  if (BLE.begin()) {
+    bleReady = true;
+
+    BLE.setLocalName(STATION_ID);
+    BLE.setAdvertisedService(climateService);
+
+    BLE.setEventHandler(BLEConnected, onConnect);
+    BLE.setEventHandler(BLEDisconnected, onDisconnect);
+
+    climateService.addCharacteristic(dataChar);
+    climateService.addCharacteristic(commandChar);
+
+    BLE.addService(climateService);
+    BLE.advertise();
+
+    setBleInitFault(false);
+
+    // No connected central at startup counts as BLE connection error.
+    setBleConnectionFault(true);
+  } else {
+    bleReady = false;
+    setBleInitFault(true);
+  }
+
+  lastMeasurementTime = millis() - MEASURE_INTERVAL;
+
+  if (errorCount > 0) {
+    enterMode(MODE_ERROR);
+  } else {
+    enterMode(MODE_NORMAL);
+  }
+
+  updateDisplay();
+  updateLED();
+}
+
+// ---------------- LOOP ----------------
+void loop() {
+  if (bleReady) {
+    BLE.poll();
+
+    if (!bleConnected && !bleConnectionFault) {
+      setBleConnectionFault(true);
+    }
+
+    if (commandChar.written()) {
+      char buf[CMD_CHAR_SIZE + 1];
+      int len = commandChar.readValue((uint8_t *)buf, CMD_CHAR_SIZE);
+      if (len > 0) {
+        buf[len] = '\0';
+        handleCommand(buf);
+      }
+    }
+  }
+
+  serviceSensorRecovery();
+
+  if (pollButton(btnNext)) {
+    handleNextButton();
+  }
+
+  if (pollButton(btnMode)) {
+    handleModeButton();
+  }
+
+  if ((millis() - lastMeasurementTime) >= MEASURE_INTERVAL) {
+    if (readSensor()) {
+      char payload[DATA_CHAR_SIZE];
+      snprintf(payload, sizeof(payload),
+               "%s|%.1f,%.1f,%.0f",
+               STATION_ID,
+               lastMeasurement.temp,
+               lastMeasurement.hum,
+               lastMeasurement.air);
+
+      storeAndSendMeasurement(payload);
+      Serial.println(payload);
+      markDisplayDirty();
+    }
+
+    lastMeasurementTime = millis();
+  }
+
+  flushDataBuffer();
+  updateLED();
+  updateDisplay();
+}
