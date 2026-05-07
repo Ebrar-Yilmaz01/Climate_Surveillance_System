@@ -4,7 +4,6 @@
 #include <Adafruit_BME680.h>
 #include "rgb_lcd.h"
 #include <string.h>
-#include <math.h>
 
 // ---------------- CONFIG ----------------
 #define STATION_ID "ClimateStation"
@@ -109,9 +108,6 @@ struct DataPacket {
 };
 
 Measurement lastMeasurement = {0.0f, 0.0f, 0.0f};
-float gasResistanceBaseline = 0.0f;
-bool gasBaselineReady = false;
-
 // ---------------- WARNINGS ----------------
 Warning warnings[MAX_WARNINGS];
 int warningCount = 0;
@@ -190,7 +186,6 @@ int warningDisplaySlots();
 bool hasAnyWarningContent();
 void clearHints();
 void addHint(WarningType type, const char *msg);
-void normalizeHintIndex();
 
 void setLED(uint8_t r, uint8_t g, uint8_t b) {
   analogWrite(RED, r);
@@ -322,17 +317,6 @@ int warningDisplaySlots() {
 
 bool hasAnyWarningContent() {
   return warningDisplaySlots() > 0;
-}
-
-void normalizeHintIndex() {
-  if (hintCount <= 0) {
-    return;
-  }
-
-  int slots = warningDisplaySlots();
-  if (warningIndex < 0 || warningIndex >= slots) {
-    warningIndex = slots - 1;
-  }
 }
 
 void clearHints() {
@@ -727,33 +711,39 @@ void serviceSensorRecovery() {
   }
 }
 
-void updateGasBaseline(float gasResistance) {
-  if (gasResistance <= 0.0f) {
-    return;
+const char* getAirQualityLabel(float gasResistance) {
+  float kOhm = gasResistance / 1000.0f;
+
+  if (kOhm < 50.0f) {
+    return "Poor";
   }
 
-  if (!gasBaselineReady) {
-    gasResistanceBaseline = gasResistance;
-    gasBaselineReady = true;
-    return;
+  if (kOhm < 100.0f) {
+    return "Bad";
   }
 
-  const float alpha = 0.005f; // slow moving baseline for display only
-  gasResistanceBaseline = (1.0f - alpha) * gasResistanceBaseline + alpha * gasResistance;
+  if (kOhm < 150.0f) {
+    return "Normal";
+  }
+
+  if (kOhm < 200.0f) {
+    return "Good";
+  }
+  return "Great";
 }
 
-float computeAirQualityPercent(float gasResistance) {
-  if (!gasBaselineReady || gasResistanceBaseline <= 0.0f || gasResistance <= 0.0f) {
-    return NAN;
+void formatAirQualityText(char *dst, size_t dstSize, float gasResistance) {
+  if (dstSize == 0) {
+    return;
   }
 
-  // Relative display only: 100% = clearly better than baseline, 0% = clearly worse.
-  float ratio = gasResistance / gasResistanceBaseline;
-  float score = 50.0f + (50.0f * (log10f(ratio) / log10f(4.0f)));
+  if (gasResistance <= 0.0f) {
+    copyText(dst, dstSize, "AQ: --");
+    return;
+  }
 
-  if (score < 0.0f) score = 0.0f;
-  if (score > 100.0f) score = 100.0f;
-  return score;
+  float kOhm = gasResistance / 1000.0f;
+  snprintf(dst, dstSize, "%s (%.0f kOhm)", getAirQualityLabel(gasResistance), kOhm);
 }
 
 bool readSensor() {
@@ -773,7 +763,6 @@ bool readSensor() {
   lastMeasurement.temp = bme.temperature;
   lastMeasurement.hum = bme.humidity;
   lastMeasurement.air = bme.gas_resistance;
-  updateGasBaseline(lastMeasurement.air);
 
   if (sensorRecovering) {
     sensorRecovering = false;
@@ -797,7 +786,7 @@ void getWarningDisplayText(const Warning &w, char *dst, size_t dstSize) {
     case WARNING_WEB_DISC: copyText(dst, dstSize, "WEB_DISC"); break;
     case WARNING_TEST:     copyText(dst, dstSize, "TEST"); break;
     case WARNING_MSG: {
-      char tmp[TEXT_SIZE + 4];
+      char tmp[TEXT_SIZE + 6];
       snprintf(tmp, sizeof(tmp), "Hint:%s", w.message);
       copyText(dst, dstSize, tmp);
       break;
@@ -871,7 +860,7 @@ void composeDisplayLines(char *line1, char *line2) {
         char warningText[32];
         getWarningDisplayText(w, warningText, sizeof(warningText));
 
-        snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
+        snprintf(tmp, sizeof(tmp), "Warning     %d/%d", warningIndex + 1, warningCount);
         makeDisplayLine(line1, tmp);
         makeDisplayLine(line2, warningText);
         return;
@@ -882,7 +871,7 @@ void composeDisplayLines(char *line1, char *line2) {
         const Hint &h = hints[hintSlot];
         char hintText[32];
 
-        snprintf(tmp, sizeof(tmp), "Page %d/%d", hintSlot + 1, hintCount);
+        snprintf(tmp, sizeof(tmp), "Page        %d/%d", hintSlot + 1, hintCount);
         makeDisplayLine(line1, tmp);
 
         if (h.type == WARNING_MSG) {
@@ -928,13 +917,8 @@ void composeDisplayLines(char *line1, char *line2) {
     makeDisplayLine(line2, tmp);
   } else {
     makeDisplayLine(line1, "Air Quality");
-    float aq = computeAirQualityPercent(lastMeasurement.air);
-    if (isnan(aq)) {
-      makeDisplayLine(line2, "AQ: --%");
-    } else {
-      snprintf(tmp, sizeof(tmp), "AQ: %.0f%%", aq);
-      makeDisplayLine(line2, tmp);
-    }
+    formatAirQualityText(tmp, sizeof(tmp), lastMeasurement.air);
+    makeDisplayLine(line2, tmp);
   }
 }
 
