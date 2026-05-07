@@ -1,5 +1,6 @@
 server:
   base_url: "http://192.168.0.20:8080"
+  upload_interval_seconds: 60
 
 raspberry_pi:
   id: "RPI-001"
@@ -10,8 +11,46 @@ database:
 
 logging:
   level: "INFO"
+  file_path: "logs/rpi.log"
 
 ble:
-  allowed_sensor_ids:
-    - "SENS-001"
+  device_name: "ClimateStation"
+  service_uuid: "12345678-1234-1234-1234-1234567890ab"
+  data_characteristic_uuid: "12345678-1234-1234-1234-1234567890ac"
+  command_characteristic_uuid: "12345678-1234-1234-1234-1234567890ad"
+  scan_timeout_seconds: 10
+  connect_timeout_seconds: 10
   scan_retry_delay_seconds: 5
+  notification_enabled: true
+  allowed_sensor_ids: []
+  station_id_prefix: "CLIMATE"
+
+  payload:
+    encoding: "utf-8"
+    format: "csv"
+    fields:
+      - "temperature"
+      - "humidity"
+      - "air_quality"
+    delimiter: ","
+    decimals: 2
+
+  aggregation:
+    measurement_interval_seconds: 30
+    buffer_window_seconds: 300
+    mode: "average"
+
+  commands:
+    led_red: "LED_RED"
+    led_green: "LED_GREEN"
+    warn_on: "WARN_ON"
+    warn_off: "WARN_OFF"
+
+thresholds:
+  temperature:
+    max: 26.0
+  humidity:
+    max: 60.0
+    min: 30.0
+  air_quality:
+    max: 150.0
