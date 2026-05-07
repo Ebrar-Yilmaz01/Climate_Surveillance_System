@@ -33,7 +33,7 @@
 #define TEXT_SIZE 20
 #define DISPLAY_LINE_LEN 16
 #define DISPLAY_SCROLL_TEXT_LEN 96
-#define DISPLAY_SCROLL_STEP_MS 700UL
+#define DISPLAY_SCROLL_STEP_MS 800UL
 #define DISPLAY_SCROLL_START_DELAY_MS 1000UL
 
 // ---------------- OBJECTS ----------------
@@ -187,9 +187,7 @@ void markDisplayDirty() {
 
 int warningDisplaySlots();
 bool hasAnyWarningContent();
-void clearHints();
 void addHint(WarningType type, const char *msg);
-void normalizeHintIndex();
 void syncAfterErrorChange(bool activateErrorMode);
 void syncAfterWarningChange(bool activateWarningMode);
 size_t boundedStringLength(const char *s, size_t maxLen);
@@ -219,21 +217,21 @@ size_t boundedStringLength(const char *s, size_t maxLen) {
 void makeScrollableDisplayLine(const char *src, size_t offset, char *dst, size_t dstSize) {
   if (dstSize == 0) return;
 
-  const size_t visible = 0;
+  const size_t visible = dstSize - 1;
   if (visible == 0) {
     dst[0] = '\0';
     return;
   }
 
-  const size_t srcLen = boundedStringLength(src, 255);
-  const size_t virtualLen = srcLen + visible;
+  const size_t srcLen = boundedStringLength(src, DISPLAY_SCROLL_TEXT_LEN);
+  const size_t virtualLen = srcLen;
 
   if (virtualLen == 0) {
     dst[0] = '\0';
     return;
   }
 
-  const size_t start = offset % virtualLen;
+  const size_t start = offset % (virtualLen + 2);
   for (size_t i = 0; i < visible; ++i) {
     const size_t pos = start + i;
     dst[i] = (pos < srcLen) ? src[pos] : ' ';
@@ -362,19 +360,7 @@ bool hasAnyWarningContent() {
   return warningDisplaySlots() > 0;
 }
 
-void normalizeHintIndex() {
-  // Legacy alias: hints share the same combined selection index as warnings.
-  normalizeWarningIndex();
-}
 
-void clearHints() {
-  hintCount = 0;
-  if (warningIndex < 0 || warningIndex >= warningDisplaySlots()) {
-    warningIndex = max(0, warningDisplaySlots() - 1);
-  }
-  normalizeWarningIndex();
-  syncAfterWarningChange(false);
-}
 
 void serviceAckNotice() {
   if (ackNoticeActive && millis() >= ackNoticeUntil) {
@@ -383,19 +369,6 @@ void serviceAckNotice() {
   }
 }
 
-int findHintIndex(WarningType type, const char *msg) {
-  for (int i = 0; i < hintCount; i++) {
-    if (hints[i].type != type) continue;
-
-    if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
-      if (strcmp(hints[i].message, msg) == 0) return i;
-    } else {
-      return i;
-    }
-  }
-
-  return -1;
-}
 
 void removeHintAt(int index) {
   if (index < 0 || index >= hintCount) return;
@@ -417,7 +390,7 @@ void removeHintAt(int index) {
   }
 
   if (warningIndex >= warningDisplaySlots()) {
-    warningIndex = max(0, warningDisplaySlots() - 1);
+    warningIndex = (warningDisplaySlots() > 0) ? (warningDisplaySlots() - 1) : 0;
   }
 
   normalizeWarningIndex();
@@ -467,25 +440,25 @@ void refreshErrors() {
 
   if (sensorInitFault && errorCount < MAX_ERRORS) {
     errors[errorCount].type = ERROR_SENSOR_INIT;
-    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "SENSOR_INIT_ERROR");
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "SENSOR_INIT_ERR");
     errorCount++;
   }
 
   if (sensorRuntimeFault && errorCount < MAX_ERRORS) {
     errors[errorCount].type = ERROR_SENSOR_RUNTIME;
-    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "SENSOR_ERROR");
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "SENSOR_ERR");
     errorCount++;
   }
 
   if (bleInitFault && errorCount < MAX_ERRORS) {
     errors[errorCount].type = ERROR_BLE_INIT;
-    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "BLE_INIT_ERROR");
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "BLE_INIT_ERR");
     errorCount++;
   }
 
   if (bleConnectionFault && errorCount < MAX_ERRORS) {
     errors[errorCount].type = ERROR_BLE_DISCONNECT;
-    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "BLE_DISC_ERROR");
+    copyText(errors[errorCount].message, sizeof(errors[errorCount].message), "BLE_DISC_ERR");
     errorCount++;
   }
 
@@ -679,27 +652,27 @@ void storeAndSendMeasurement(const char *payload) {
 // ---------------- COMMAND PARSER ----------------
 WarningType parseCommand(const char *cmd, char *outMsg, size_t outMsgSize) {
   if (strcmp(cmd, "TEMP_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "Temperature out of Threshold");
+    copyText(outMsg, outMsgSize, "TEMP_OFF");
     return WARNING_TEMP_OFF;
   }
 
   if (strcmp(cmd, "HUM_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "Humidity out of Threshold");
+    copyText(outMsg, outMsgSize, "HUM_OFF");
     return WARNING_HUM_OFF;
   }
 
   if (strcmp(cmd, "AIR_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "Airquality out of Threshold");
+    copyText(outMsg, outMsgSize, "AIR_OFF");
     return WARNING_AIR_OFF;
   }
 
   if (strcmp(cmd, "WEB_DISC") == 0) {
-    copyText(outMsg, outMsgSize, "Server Disconnected");
+    copyText(outMsg, outMsgSize, "WEB_DISC");
     return WARNING_WEB_DISC;
   }
 
   if (strcmp(cmd, "TEST") == 0) {
-    copyText(outMsg, outMsgSize, "Test-Warning");
+    copyText(outMsg, outMsgSize, "TEST");
     return WARNING_TEST;
   }
 
@@ -708,7 +681,7 @@ WarningType parseCommand(const char *cmd, char *outMsg, size_t outMsgSize) {
     return WARNING_UNKNOWN;
   }
 
-  if (strncmp(cmd, "Hint:", 4) == 0) {
+  if (strncmp(cmd, "MSG:", 4) == 0) {
     copyText(outMsg, outMsgSize, cmd + 4);
     return WARNING_MSG;
   }
@@ -767,18 +740,15 @@ const char* getAirQualityLabel(float gasResistance) {
   }
 
   if (kOhm < 100.0f) {
-    return "Improvable";
-  }
-
-  if (kOhm < 150.0f) {
-    return "Moderate";
+    return "Fair";
   }
 
   if (kOhm < 200.0f) {
     return "Good";
   }
 
-  return "Great";
+  // Shortened to fit cleanly on a 16x2 LCD line.
+  return "VGood";
 }
 
 void formatAirQualityText(char *dst, size_t dstSize, float gasResistance) {
@@ -897,7 +867,7 @@ void composeDisplayLines(char *line1, char *line2) {
 
   if (ackNoticeActive && millis() < ackNoticeUntil) {
     makeDisplayLine(line1, "Message accepted");
-    copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "Message deleted");
+    copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "OK");
     return;
   }
 
@@ -909,7 +879,7 @@ void composeDisplayLines(char *line1, char *line2) {
         char warningText[32];
         getWarningDisplayText(w, warningText, sizeof(warningText));
 
-        snprintf(tmp, sizeof(tmp), "Warning     %d/%d", warningIndex + 1, warningCount);
+        snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
         makeDisplayLine(line1, tmp);
         copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, warningText);
         return;
@@ -920,7 +890,7 @@ void composeDisplayLines(char *line1, char *line2) {
         const Hint &h = hints[hintSlot];
         char hintText[64];
 
-        snprintf(tmp, sizeof(tmp), "Page        %d/%d", hintSlot + 1, hintCount);
+        snprintf(tmp, sizeof(tmp), "Page %d/%d", hintSlot + 1, hintCount);
         makeDisplayLine(line1, tmp);
 
         if (h.type == WARNING_MSG) {
@@ -933,15 +903,15 @@ void composeDisplayLines(char *line1, char *line2) {
       }
     }
 
-    makeDisplayLine(line1, "Warning-page:");
-    copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current warning");
+    makeDisplayLine(line1, "Warning");
+    copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current warn");
     return;
   }
 
   if (currentMode == MODE_ERROR) {
     if (errorCount <= 0) {
-      makeDisplayLine(line1, "Error-page:");
-      copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current error");
+      makeDisplayLine(line1, "Error");
+      copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current err");
       return;
     }
 
@@ -949,7 +919,7 @@ void composeDisplayLines(char *line1, char *line2) {
     char errorText[32];
     getErrorDisplayText(e, errorText, sizeof(errorText));
 
-    snprintf(tmp, sizeof(tmp), "Error       %d/%d", errorIndex + 1, errorCount);
+    snprintf(tmp, sizeof(tmp), "Error %d/%d", errorIndex + 1, errorCount);
     makeDisplayLine(line1, tmp);
     copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, errorText);
     return;
@@ -972,29 +942,31 @@ void composeDisplayLines(char *line1, char *line2) {
 }
 
 void updateDisplay() {
-  static char lastLine1[DISPLAY_LINE_LEN + 1] = {0};
-  static char lastLine2[DISPLAY_SCROLL_TEXT_LEN + 1] = {0};
+  static char lastSourceLine1[DISPLAY_LINE_LEN + 1] = {0};
+  static char lastSourceLine2[DISPLAY_SCROLL_TEXT_LEN + 1] = {0};
+  static char lastShownLine1[DISPLAY_LINE_LEN + 1] = {0};
+  static char lastShownLine2[DISPLAY_LINE_LEN + 1] = {0};
   static size_t line2ScrollOffset = 0;
   static unsigned long line2NextScrollAt = 0;
 
-  char line1[DISPLAY_LINE_LEN + 1];
-  char line2[DISPLAY_SCROLL_TEXT_LEN + 1];
+  char sourceLine1[DISPLAY_LINE_LEN + 1];
+  char sourceLine2[DISPLAY_SCROLL_TEXT_LEN + 1];
   char line2Window[DISPLAY_LINE_LEN + 1];
 
-  composeDisplayLines(line1, line2);
+  composeDisplayLines(sourceLine1, sourceLine2);
 
-  bool contentChanged = (strncmp(line1, lastLine1, DISPLAY_LINE_LEN) != 0) ||
-                        (strncmp(line2, lastLine2, DISPLAY_SCROLL_TEXT_LEN) != 0);
+  const bool contentChanged = (strncmp(sourceLine1, lastSourceLine1, DISPLAY_LINE_LEN) != 0) ||
+                              (strncmp(sourceLine2, lastSourceLine2, DISPLAY_SCROLL_TEXT_LEN) != 0);
 
   if (contentChanged) {
-    memcpy(lastLine1, line1, DISPLAY_LINE_LEN + 1);
-    memcpy(lastLine2, line2, DISPLAY_SCROLL_TEXT_LEN + 1);
+    memcpy(lastSourceLine1, sourceLine1, DISPLAY_LINE_LEN + 1);
+    memcpy(lastSourceLine2, sourceLine2, DISPLAY_SCROLL_TEXT_LEN + 1);
     line2ScrollOffset = 0;
     line2NextScrollAt = millis() + DISPLAY_SCROLL_START_DELAY_MS;
     displayDirty = true;
   }
 
-  const size_t line2Len = boundedStringLength(lastLine2, DISPLAY_SCROLL_TEXT_LEN);
+  const size_t line2Len = boundedStringLength(lastSourceLine2, DISPLAY_SCROLL_TEXT_LEN);
   const bool line2NeedsScroll = line2Len > DISPLAY_LINE_LEN;
   const unsigned long now = millis();
   const bool scrollTickDue = line2NeedsScroll && !contentChanged && (now >= line2NextScrollAt);
@@ -1003,8 +975,11 @@ void updateDisplay() {
     return;
   }
 
-  lcd.setCursor(0, 0);
-  lcd.print(lastLine1);
+  if (strncmp(lastSourceLine1, lastShownLine1, DISPLAY_LINE_LEN) != 0) {
+    lcd.setCursor(0, 0);
+    lcd.print(lastSourceLine1);
+    memcpy(lastShownLine1, lastSourceLine1, DISPLAY_LINE_LEN + 1);
+  }
 
   if (line2NeedsScroll) {
     if (scrollTickDue) {
@@ -1013,13 +988,15 @@ void updateDisplay() {
       line2NextScrollAt = now + DISPLAY_SCROLL_STEP_MS;
     }
 
-    makeScrollableDisplayLine(lastLine2, line2ScrollOffset, line2Window, sizeof(line2Window));
-    lcd.setCursor(0, 1);
-    lcd.print(line2Window);
+    makeScrollableDisplayLine(lastSourceLine2, line2ScrollOffset, line2Window, sizeof(line2Window));
   } else {
-    makeDisplayLine(line2Window, lastLine2);
+    makeDisplayLine(line2Window, lastSourceLine2);
+  }
+
+  if (strncmp(line2Window, lastShownLine2, DISPLAY_LINE_LEN) != 0) { 
     lcd.setCursor(0, 1);
     lcd.print(line2Window);
+    memcpy(lastShownLine2, line2Window, DISPLAY_LINE_LEN + 1);
   }
 
   displayDirty = false;
