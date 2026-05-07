@@ -28,6 +28,7 @@
 #define DATA_CHAR_SIZE 60
 
 #define MAX_WARNINGS 10
+#define MAX_HINTS 10
 #define MAX_ERRORS 5
 #define DATA_BUFFER_SIZE 20
 #define TEXT_SIZE 20
@@ -78,10 +79,9 @@ struct Warning {
   char message[TEXT_SIZE];
 };
 
-struct SpecialHint {
+struct Hint {
   WarningType type;
   char message[TEXT_SIZE];
-  bool active;
 };
 
 struct SystemError {
@@ -109,13 +109,16 @@ struct DataPacket {
 };
 
 Measurement lastMeasurement = {0.0f, 0.0f, 0.0f};
+float gasResistanceBaseline = 0.0f;
+bool gasBaselineReady = false;
 
 // ---------------- WARNINGS ----------------
 Warning warnings[MAX_WARNINGS];
 int warningCount = 0;
 int warningIndex = 0;
 
-SpecialHint activeHint = {WARNING_UNKNOWN, {0}, false};
+Hint hints[MAX_HINTS];
+int hintCount = 0;
 
 // ---------------- ERRORS ----------------
 SystemError errors[MAX_ERRORS];
@@ -183,11 +186,11 @@ void markDisplayDirty() {
   displayDirty = true;
 }
 
-bool hasActiveHint();
 int warningDisplaySlots();
 bool hasAnyWarningContent();
-void clearActiveHint();
-void setActiveHint(WarningType type, const char *msg);
+void clearHints();
+void addHint(WarningType type, const char *msg);
+void normalizeHintIndex();
 
 void setLED(uint8_t r, uint8_t g, uint8_t b) {
   analogWrite(RED, r);
@@ -313,22 +316,32 @@ bool sameWarning(const Warning &w, WarningType type, const char *msg) {
 }
 
 
-bool hasActiveHint() {
-  return activeHint.active;
-}
-
 int warningDisplaySlots() {
-  return warningCount + (hasActiveHint() ? 1 : 0);
+  return warningCount + hintCount;
 }
 
 bool hasAnyWarningContent() {
   return warningDisplaySlots() > 0;
 }
 
-void clearActiveHint() {
-  activeHint.active = false;
-  activeHint.type = WARNING_UNKNOWN;
-  activeHint.message[0] = '\0';
+void normalizeHintIndex() {
+  if (hintCount <= 0) {
+    return;
+  }
+
+  int slots = warningDisplaySlots();
+  if (warningIndex < 0 || warningIndex >= slots) {
+    warningIndex = slots - 1;
+  }
+}
+
+void clearHints() {
+  hintCount = 0;
+  if (warningIndex < 0 || warningIndex >= warningDisplaySlots()) {
+    warningIndex = max(0, warningDisplaySlots() - 1);
+  }
+  normalizeWarningIndex();
+  syncAfterWarningChange(false);
 }
 
 void serviceAckNotice() {
@@ -338,11 +351,80 @@ void serviceAckNotice() {
   }
 }
 
-void setActiveHint(WarningType type, const char *msg) {
-  activeHint.type = type;
-  copyText(activeHint.message, sizeof(activeHint.message), msg);
-  activeHint.active = true;
-  warningIndex = warningCount; // virtual slot for hint
+int findHintIndex(WarningType type, const char *msg) {
+  for (int i = 0; i < hintCount; i++) {
+    if (hints[i].type != type) continue;
+
+    if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
+      if (strcmp(hints[i].message, msg) == 0) return i;
+    } else {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
+void removeHintAt(int index) {
+  if (index < 0 || index >= hintCount) return;
+
+  int removedCombinedIndex = warningCount + index;
+
+  if (index < hintCount - 1) {
+    memmove(
+      &hints[index],
+      &hints[index + 1],
+      (hintCount - index - 1) * sizeof(hints[0])
+    );
+  }
+
+  hintCount--;
+
+  if (warningIndex > removedCombinedIndex) {
+    warningIndex--;
+  }
+
+  if (warningIndex >= warningDisplaySlots()) {
+    warningIndex = max(0, warningDisplaySlots() - 1);
+  }
+
+  normalizeWarningIndex();
+  if (currentMode == MODE_WARNING) {
+    if (warningDisplaySlots() > 0) {
+      enterMode(MODE_WARNING);
+    } else if (errorCount > 0) {
+      enterMode(MODE_ERROR);
+    } else {
+      enterMode(MODE_NORMAL);
+    }
+  } else {
+    markDisplayDirty();
+  }
+}
+
+int pushHint(WarningType type, const char *msg) {
+  if (hintCount < MAX_HINTS) {
+    hints[hintCount].type = type;
+    copyText(hints[hintCount].message, sizeof(hints[hintCount].message), msg);
+    hintCount++;
+    return hintCount - 1;
+  }
+
+  memmove(
+    &hints[0],
+    &hints[1],
+    (MAX_HINTS - 1) * sizeof(hints[0])
+  );
+
+  hints[MAX_HINTS - 1].type = type;
+  copyText(hints[MAX_HINTS - 1].message, sizeof(hints[MAX_HINTS - 1].message), msg);
+  hintCount = MAX_HINTS;
+  return hintCount - 1;
+}
+
+void addHint(WarningType type, const char *msg) {
+  int selectedIndex = pushHint(type, msg);
+  warningIndex = warningCount + selectedIndex;
   normalizeWarningIndex();
   enterMode(MODE_WARNING);
 }
@@ -402,7 +484,7 @@ void syncAfterErrorChange(bool activateErrorMode) {
 void syncAfterWarningChange(bool activateWarningMode) {
   if (hasAnyWarningContent()) {
     normalizeWarningIndex();
-    if (activateWarningMode && currentMode != MODE_ERROR) {
+    if (activateWarningMode) {
       enterMode(MODE_WARNING);
     } else {
       markDisplayDirty();
@@ -517,7 +599,7 @@ ToggleResult toggleWarning(WarningType type, const char *msg, int &selectedIndex
 void clearWarnings() {
   warningCount = 0;
   warningIndex = 0;
-  clearActiveHint();
+  normalizeWarningIndex();
   syncAfterWarningChange(false);
 }
 
@@ -645,6 +727,35 @@ void serviceSensorRecovery() {
   }
 }
 
+void updateGasBaseline(float gasResistance) {
+  if (gasResistance <= 0.0f) {
+    return;
+  }
+
+  if (!gasBaselineReady) {
+    gasResistanceBaseline = gasResistance;
+    gasBaselineReady = true;
+    return;
+  }
+
+  const float alpha = 0.005f; // slow moving baseline for display only
+  gasResistanceBaseline = (1.0f - alpha) * gasResistanceBaseline + alpha * gasResistance;
+}
+
+float computeAirQualityPercent(float gasResistance) {
+  if (!gasBaselineReady || gasResistanceBaseline <= 0.0f || gasResistance <= 0.0f) {
+    return NAN;
+  }
+
+  // Relative display only: 100% = clearly better than baseline, 0% = clearly worse.
+  float ratio = gasResistance / gasResistanceBaseline;
+  float score = 50.0f + (50.0f * (log10f(ratio) / log10f(4.0f)));
+
+  if (score < 0.0f) score = 0.0f;
+  if (score > 100.0f) score = 100.0f;
+  return score;
+}
+
 bool readSensor() {
   if (!sensorReady) {
     return false;
@@ -662,6 +773,7 @@ bool readSensor() {
   lastMeasurement.temp = bme.temperature;
   lastMeasurement.hum = bme.humidity;
   lastMeasurement.air = bme.gas_resistance;
+  updateGasBaseline(lastMeasurement.air);
 
   if (sensorRecovering) {
     sensorRecovering = false;
@@ -744,26 +856,33 @@ void composeDisplayLines(char *line1, char *line2) {
   }
 
   if (currentMode == MODE_WARNING) {
-    if (warningDisplaySlots() > 0) {
+    int slots = warningDisplaySlots();
+    if (slots > 0) {
       if (warningIndex < warningCount) {
         const Warning &w = warnings[warningIndex];
         char warningText[32];
         getWarningDisplayText(w, warningText, sizeof(warningText));
 
-        snprintf(tmp, sizeof(tmp), "Page %d/%d", warningIndex + 1, warningDisplaySlots());
+        snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
         makeDisplayLine(line1, tmp);
         makeDisplayLine(line2, warningText);
         return;
       }
 
-      if (hasActiveHint()) {
-        if (activeHint.type == WARNING_MSG) {
-          makeDisplayLine(line1, "Hint:");
-          makeDisplayLine(line2, activeHint.message[0] ? activeHint.message : "UNKNOWN");
+      int hintSlot = warningIndex - warningCount;
+      if (hintSlot >= 0 && hintSlot < hintCount) {
+        const Hint &h = hints[hintSlot];
+        char hintText[32];
+
+        snprintf(tmp, sizeof(tmp), "Page %d/%d", hintSlot + 1, hintCount);
+        makeDisplayLine(line1, tmp);
+
+        if (h.type == WARNING_MSG) {
+          snprintf(hintText, sizeof(hintText), "Hint: %s", h.message[0] ? h.message : "UNKNOWN");
         } else {
-          makeDisplayLine(line1, "Message received:");
-          makeDisplayLine(line2, activeHint.message[0] ? activeHint.message : "UNKNOWN");
+          snprintf(hintText, sizeof(hintText), "Message recv: %s", h.message[0] ? h.message : "UNKNOWN");
         }
+        makeDisplayLine(line2, hintText);
         return;
       }
     }
@@ -801,30 +920,18 @@ void composeDisplayLines(char *line1, char *line2) {
     makeDisplayLine(line2, tmp);
   } else {
     makeDisplayLine(line1, "Air Quality");
-    float aq = 0.0f;
-    if (lastMeasurement.air > 0.0f) {
-      const float minR = 10000.0f;
-      const float maxR = 500000.0f;
-
-      if (lastMeasurement.air <= minR) {
-        aq = 0.0f;
-      } else if (lastMeasurement.air >= maxR) {
-        aq = 100.0f;
-      } else {
-        float logMin = log10f(minR);
-        float logMax = log10f(maxR);
-        float normalized = (log10f(lastMeasurement.air) - logMin) / (logMax - logMin);
-        if (normalized < 0.0f) normalized = 0.0f;
-        if (normalized > 1.0f) normalized = 1.0f;
-        aq = normalized * 100.0f;
-      }
+    float aq = computeAirQualityPercent(lastMeasurement.air);
+    if (isnan(aq)) {
+      makeDisplayLine(line2, "AQ: --%");
+    } else {
+      snprintf(tmp, sizeof(tmp), "AQ: %.0f%%", aq);
+      makeDisplayLine(line2, tmp);
     }
-    snprintf(tmp, sizeof(tmp), "AQ: %.0f%%", aq);
-    makeDisplayLine(line2, tmp);
   }
 }
 
 void updateDisplay() {
+
   if (!displayDirty) {
     return;
   }
@@ -855,7 +962,7 @@ void updateDisplay() {
 // ---------------- LED ----------------
 void updateLED() {
   if (currentMode == MODE_WARNING) {
-    if (warningCount <= 0) {
+    if (warningDisplaySlots() <= 0) {
       if (errorCount > 0) {
         setLED(255, 0, 0);
       } else {
@@ -864,8 +971,17 @@ void updateLED() {
       return;
     }
 
-    const Warning &w = warnings[warningIndex];
-    LedSpec spec = getLedSpecForWarning(w);
+    LedSpec spec;
+    if (warningIndex < warningCount) {
+      spec = getLedSpecForWarning(warnings[warningIndex]);
+    } else {
+      int hintSlot = warningIndex - warningCount;
+      if (hintSlot < 0 || hintSlot >= hintCount) {
+        setLED(0, 0, 0);
+        return;
+      }
+      spec = getLedSpecForWarning(hints[hintSlot]);
+    }
 
     if (!spec.blink) {
       setLED(spec.r, spec.g, spec.b);
@@ -885,7 +1001,7 @@ void updateLED() {
 
   if (currentMode == MODE_ERROR) {
     if (errorCount <= 0) {
-      if (warningCount > 0) {
+      if (warningDisplaySlots() > 0) {
         setLED(255, 0, 0);
       } else {
         setLED(0, 0, 0);
@@ -913,7 +1029,7 @@ void updateLED() {
   }
 
   // MODE_NORMAL
-  if (warningCount == 0 && errorCount == 0 && !sensorInitFault && !sensorRuntimeFault && !bleInitFault && !bleConnectionFault) {
+  if (warningDisplaySlots() == 0 && errorCount == 0 && !sensorInitFault && !sensorRuntimeFault && !bleInitFault && !bleConnectionFault) {
     setLED(0, 0, 0);
   } else {
     setLED(255, 0, 0);
@@ -978,7 +1094,7 @@ void handleCommand(char *cmd) {
   WarningType type = parseCommand(cmd, msg, sizeof(msg));
 
   if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
-    setActiveHint(type, msg);
+    addHint(type, msg);
     updateDisplay();
     updateLED();
     return;
@@ -988,13 +1104,8 @@ void handleCommand(char *cmd) {
   ToggleResult result = toggleWarning(type, msg, selectedIndex);
 
   if (result == TOGGLE_ADDED) {
-    if (currentMode != MODE_ERROR) {
-      warningIndex = selectedIndex;
-      enterMode(MODE_WARNING);
-    } else {
-      warningIndex = selectedIndex;
-      markDisplayDirty();
-    }
+    warningIndex = selectedIndex;
+    enterMode(MODE_WARNING);
   } else {
     normalizeWarningIndex();
     syncAfterWarningChange(false);
@@ -1048,19 +1159,26 @@ void handleModeButton() {
 
 
 void handleAckButton() {
-  if (!hasActiveHint()) {
+  if (currentMode != MODE_WARNING) {
     return;
   }
 
-  if (activeHint.type == WARNING_MSG || activeHint.type == WARNING_UNKNOWN) {
-    clearActiveHint();
-    currentMode = resolveBaseMode();
-    ackNoticeActive = true;
-    ackNoticeUntil = millis() + 5000UL;
-    markDisplayDirty();
-    updateDisplay();
-    updateLED();
+  if (warningIndex < warningCount) {
+    return; // only hints can be acknowledged locally
   }
+
+  int hintSlot = warningIndex - warningCount;
+  if (hintSlot < 0 || hintSlot >= hintCount) {
+    return;
+  }
+
+  removeHintAt(hintSlot);
+  currentMode = resolveBaseMode();
+  ackNoticeActive = true;
+  ackNoticeUntil = millis() + 5000UL;
+  markDisplayDirty();
+  updateDisplay();
+  updateLED();
 }
 
 // ---------------- SETUP ----------------
