@@ -4,6 +4,7 @@
 #include <Adafruit_BME680.h>
 #include "rgb_lcd.h"
 #include <string.h>
+#include <math.h>
 
 // ---------------- CONFIG ----------------
 #define STATION_ID "ClimateStation"
@@ -145,6 +146,10 @@ unsigned long sensorLastRetry = 0;
 
 bool bleReady = false;
 bool bleConnected = false;
+bool bleEverConnected = false;
+
+bool ackNoticeActive = false;
+unsigned long ackNoticeUntil = 0;
 
 // ---------------- LED ----------------
 bool ledState = true;
@@ -240,6 +245,18 @@ DisplayMode nextMode(DisplayMode mode) {
   }
 }
 
+DisplayMode resolveBaseMode() {
+  if (hasAnyWarningContent()) {
+    return MODE_WARNING;
+  }
+
+  if (errorCount > 0) {
+    return MODE_ERROR;
+  }
+
+  return MODE_NORMAL;
+}
+
 void normalizeWarningIndex() {
   int slots = warningDisplaySlots();
 
@@ -314,18 +331,20 @@ void clearActiveHint() {
   activeHint.message[0] = '\0';
 }
 
+void serviceAckNotice() {
+  if (ackNoticeActive && millis() >= ackNoticeUntil) {
+    ackNoticeActive = false;
+    markDisplayDirty();
+  }
+}
+
 void setActiveHint(WarningType type, const char *msg) {
   activeHint.type = type;
   copyText(activeHint.message, sizeof(activeHint.message), msg);
   activeHint.active = true;
   warningIndex = warningCount; // virtual slot for hint
   normalizeWarningIndex();
-
-  if (currentMode != MODE_ERROR) {
-    enterMode(MODE_WARNING);
-  } else {
-    markDisplayDirty();
-  }
+  enterMode(MODE_WARNING);
 }
 
 // ---------------- ERROR MANAGEMENT ----------------
@@ -718,6 +737,12 @@ LedSpec getLedSpecForError(const SystemError &e) {
 void composeDisplayLines(char *line1, char *line2) {
   char tmp[32];
 
+  if (ackNoticeActive && millis() < ackNoticeUntil) {
+    makeDisplayLine(line1, "Message accepted");
+    makeDisplayLine(line2, "OK");
+    return;
+  }
+
   if (currentMode == MODE_WARNING) {
     if (warningDisplaySlots() > 0) {
       if (warningIndex < warningCount) {
@@ -725,7 +750,7 @@ void composeDisplayLines(char *line1, char *line2) {
         char warningText[32];
         getWarningDisplayText(w, warningText, sizeof(warningText));
 
-        snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
+        snprintf(tmp, sizeof(tmp), "Page %d/%d", warningIndex + 1, warningDisplaySlots());
         makeDisplayLine(line1, tmp);
         makeDisplayLine(line2, warningText);
         return;
@@ -776,7 +801,25 @@ void composeDisplayLines(char *line1, char *line2) {
     makeDisplayLine(line2, tmp);
   } else {
     makeDisplayLine(line1, "Air Quality");
-    snprintf(tmp, sizeof(tmp), "%.0f kOhm", lastMeasurement.air / 1000.0f);
+    float aq = 0.0f;
+    if (lastMeasurement.air > 0.0f) {
+      const float minR = 10000.0f;
+      const float maxR = 500000.0f;
+
+      if (lastMeasurement.air <= minR) {
+        aq = 0.0f;
+      } else if (lastMeasurement.air >= maxR) {
+        aq = 100.0f;
+      } else {
+        float logMin = log10f(minR);
+        float logMax = log10f(maxR);
+        float normalized = (log10f(lastMeasurement.air) - logMin) / (logMax - logMin);
+        if (normalized < 0.0f) normalized = 0.0f;
+        if (normalized > 1.0f) normalized = 1.0f;
+        aq = normalized * 100.0f;
+      }
+    }
+    snprintf(tmp, sizeof(tmp), "AQ: %.0f%%", aq);
     makeDisplayLine(line2, tmp);
   }
 }
@@ -881,7 +924,16 @@ void updateLED() {
 void onConnect(BLEDevice central) {
   (void)central;
   bleConnected = true;
-  setBleConnectionFault(false);
+  bleEverConnected = true;
+
+  if (bleInitFault) {
+    setBleInitFault(false);
+  }
+
+  if (bleConnectionFault) {
+    setBleConnectionFault(false);
+  }
+
   Serial.println("BLE connected");
   markDisplayDirty();
   flushDataBuffer();
@@ -890,7 +942,11 @@ void onConnect(BLEDevice central) {
 void onDisconnect(BLEDevice central) {
   (void)central;
   bleConnected = false;
-  setBleConnectionFault(true);
+
+  if (bleEverConnected) {
+    setBleConnectionFault(true);
+  }
+
   Serial.println("BLE disconnected");
   markDisplayDirty();
 }
@@ -998,7 +1054,10 @@ void handleAckButton() {
 
   if (activeHint.type == WARNING_MSG || activeHint.type == WARNING_UNKNOWN) {
     clearActiveHint();
-    syncAfterWarningChange(false);
+    currentMode = resolveBaseMode();
+    ackNoticeActive = true;
+    ackNoticeUntil = millis() + 5000UL;
+    markDisplayDirty();
     updateDisplay();
     updateLED();
   }
@@ -1046,6 +1105,7 @@ void setup() {
   // BLE init
   if (BLE.begin()) {
     bleReady = true;
+    bleEverConnected = false;
 
     BLE.setLocalName(STATION_ID);
     BLE.setAdvertisedService(climateService);
@@ -1059,10 +1119,9 @@ void setup() {
     BLE.addService(climateService);
     BLE.advertise();
 
-    setBleInitFault(false);
-
-    // No connected central at startup counts as BLE connection error.
-    setBleConnectionFault(true);
+    // Start in BLE init/error state until the first successful connection.
+    setBleConnectionFault(false);
+    setBleInitFault(true);
   } else {
     bleReady = false;
     setBleInitFault(true);
@@ -1085,7 +1144,7 @@ void loop() {
   if (bleReady) {
     BLE.poll();
 
-    if (!bleConnected && !bleConnectionFault) {
+    if (bleEverConnected && !bleConnected && !bleConnectionFault) {
       setBleConnectionFault(true);
     }
 
@@ -1100,6 +1159,7 @@ void loop() {
   }
 
   serviceSensorRecovery();
+  serviceAckNotice();
 
   if (pollButton(btnNext)) {
     handleNextButton();
