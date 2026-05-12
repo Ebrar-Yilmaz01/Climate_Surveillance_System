@@ -30,11 +30,11 @@
 #define MAX_HINTS 10
 #define MAX_ERRORS 5
 #define DATA_BUFFER_SIZE 20
-#define TEXT_SIZE 20
+#define TEXT_SIZE 64
 #define DISPLAY_LINE_LEN 16
 #define DISPLAY_SCROLL_TEXT_LEN 96
 #define DISPLAY_SCROLL_STEP_MS 800UL
-#define DISPLAY_SCROLL_START_DELAY_MS 1000UL
+#define DISPLAY_SCROLL_START_DELAY_MS 1200UL
 
 // ---------------- OBJECTS ----------------
 Adafruit_BME680 bme;
@@ -42,8 +42,10 @@ rgb_lcd lcd;
 
 // ---------------- ENUMS ----------------
 enum WarningType {
-  WARNING_TEMP_OFF,
-  WARNING_HUM_OFF,
+  WARNING_TEMP_HIGH,
+  WARNING_TEMP_LOW,
+  WARNING_HUM_HIGH,
+  WARNING_HUM_LOW,
   WARNING_AIR_OFF,
   WARNING_WEB_DISC,
   WARNING_MSG,
@@ -651,14 +653,24 @@ void storeAndSendMeasurement(const char *payload) {
 
 // ---------------- COMMAND PARSER ----------------
 WarningType parseCommand(const char *cmd, char *outMsg, size_t outMsgSize) {
-  if (strcmp(cmd, "TEMP_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "TEMP_OFF");
-    return WARNING_TEMP_OFF;
+  if (strcmp(cmd, "TEMP_HIGH") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_HIGH");
+    return WARNING_TEMP_HIGH;
   }
 
-  if (strcmp(cmd, "HUM_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "HUM_OFF");
-    return WARNING_HUM_OFF;
+  if (strcmp(cmd, "TEMP_LOW") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_LOW");
+    return WARNING_TEMP_LOW;
+  }
+
+  if (strcmp(cmd, "HUM_HIGH") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_HIGH");
+    return WARNING_HUM_HIGH;
+  }
+
+  if (strcmp(cmd, "HUM_LOW") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_LOW");
+    return WARNING_HUM_LOW;
   }
 
   if (strcmp(cmd, "AIR_OFF") == 0) {
@@ -740,15 +752,18 @@ const char* getAirQualityLabel(float gasResistance) {
   }
 
   if (kOhm < 100.0f) {
-    return "Fair";
+    return "Moderate";
+  }
+
+  if (kOhm < 150.0f) {
+    return "Normal";
   }
 
   if (kOhm < 200.0f) {
     return "Good";
   }
-
-  // Shortened to fit cleanly on a 16x2 LCD line.
-  return "VGood";
+  
+  return "Great";
 }
 
 void formatAirQualityText(char *dst, size_t dstSize, float gasResistance) {
@@ -799,11 +814,13 @@ void getWarningDisplayText(const Warning &w, char *dst, size_t dstSize) {
   if (dstSize == 0) return;
 
   switch (w.type) {
-    case WARNING_TEMP_OFF: copyText(dst, dstSize, "TEMP_OFF"); break;
-    case WARNING_HUM_OFF:  copyText(dst, dstSize, "HUM_OFF"); break;
-    case WARNING_AIR_OFF:  copyText(dst, dstSize, "AIR_OFF"); break;
-    case WARNING_WEB_DISC: copyText(dst, dstSize, "WEB_DISC"); break;
-    case WARNING_TEST:     copyText(dst, dstSize, "TEST"); break;
+    case WARNING_TEMP_HIGH: copyText(dst, dstSize, "Temperature too high"); break;
+    case WARNING_TEMP_LOW: copyText(dst, dstSize, "Temperature too low"); break;
+    case WARNING_HUM_HIGH:  copyText(dst, dstSize, "Humidity too high"); break;
+    case WARNING_HUM_LOW:  copyText(dst, dstSize, "Humidity too low"); break;
+    case WARNING_AIR_OFF:  copyText(dst, dstSize, "Bad Airquality :("); break;
+    case WARNING_WEB_DISC: copyText(dst, dstSize, "Server disconnected"); break;
+    case WARNING_TEST:     copyText(dst, dstSize, "Test-Warning"); break;
     case WARNING_MSG: {
       char tmp[TEXT_SIZE + 4];
       snprintf(tmp, sizeof(tmp), "Hint:%s", w.message);
@@ -823,18 +840,20 @@ void getErrorDisplayText(const SystemError &e, char *dst, size_t dstSize) {
   if (dstSize == 0) return;
 
   switch (e.type) {
-    case ERROR_SENSOR_INIT:    copyText(dst, dstSize, "SENSOR_INIT_ERR"); break;
-    case ERROR_SENSOR_RUNTIME: copyText(dst, dstSize, "SENSOR_ERR"); break;
-    case ERROR_BLE_INIT:       copyText(dst, dstSize, "BLE_INIT_ERR"); break;
-    case ERROR_BLE_DISCONNECT: copyText(dst, dstSize, "BLE_DISC_ERR"); break;
-    default:                   copyText(dst, dstSize, "ERROR"); break;
+    case ERROR_SENSOR_INIT:    copyText(dst, dstSize, "No Sensor available"); break;
+    case ERROR_SENSOR_RUNTIME: copyText(dst, dstSize, "Sensor disconnected"); break;
+    case ERROR_BLE_INIT:       copyText(dst, dstSize, "Initial BLE connection missing. Waiting for connection..."); break;
+    case ERROR_BLE_DISCONNECT: copyText(dst, dstSize, "BLE device disconnected. Reconnecting..."); break;
+    default:                   copyText(dst, dstSize, "Unexpected error"); break;
   }
 }
 
 LedSpec getLedSpecForWarning(const Warning &w) {
   switch (w.type) {
-    case WARNING_TEMP_OFF: return {255, 150, 0, true};     // Orange
-    case WARNING_HUM_OFF:  return {255, 255, 0, true};     // Yellow
+    case WARNING_TEMP_HIGH: return {255, 150, 0, true};     // Orange
+    case WARNING_TEMP_LOW: return {255, 150, 0, true};      //Orange
+    case WARNING_HUM_HIGH:  return {255, 255, 0, true};     // Yellow
+    case WARNING_HUM_LOW:  return {255, 255, 0, true};     // Yellow
     case WARNING_AIR_OFF:  return {255, 0, 0, true};       // Red
     case WARNING_WEB_DISC: return {0, 0, 255, true};       // Blue
     case WARNING_MSG:      return {255, 255, 255, false};  // White
@@ -863,7 +882,7 @@ LedSpec getLedSpecForError(const SystemError &e) {
 }
 
 void composeDisplayLines(char *line1, char *line2) {
-  char tmp[32];
+  char tmp[64];
 
   if (ackNoticeActive && millis() < ackNoticeUntil) {
     makeDisplayLine(line1, "Message accepted");
@@ -876,7 +895,7 @@ void composeDisplayLines(char *line1, char *line2) {
     if (slots > 0) {
       if (warningIndex < warningCount) {
         const Warning &w = warnings[warningIndex];
-        char warningText[32];
+        char warningText[64];
         getWarningDisplayText(w, warningText, sizeof(warningText));
 
         snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
@@ -916,7 +935,7 @@ void composeDisplayLines(char *line1, char *line2) {
     }
 
     const SystemError &e = errors[errorIndex];
-    char errorText[32];
+    char errorText[64];
     getErrorDisplayText(e, errorText, sizeof(errorText));
 
     snprintf(tmp, sizeof(tmp), "Error %d/%d", errorIndex + 1, errorCount);
