@@ -20,6 +20,11 @@ def create_notify_app(sync_service: SyncService) -> FastAPI:
         sync_service.request_occupancy_sync()
         return {"status": "accepted"}
 
+    @app.post("/notify/sensor-stations", status_code=status.HTTP_202_ACCEPTED)
+    async def notify_sensor_stations() -> dict[str, str]:
+        sync_service.request_sensor_station_assignment_sync()
+        return {"status": "accepted"}
+
     @app.post("/notify/config", status_code=status.HTTP_202_ACCEPTED)
     async def notify_config() -> dict[str, str]:
         sync_service.request_config_sync()
