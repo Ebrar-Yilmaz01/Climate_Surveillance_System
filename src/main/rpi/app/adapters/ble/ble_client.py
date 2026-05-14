@@ -11,11 +11,13 @@ from app.adapters.ble.payload_decoder import (
     decode_measurement_payload,
 )
 from app.config.settings import Settings
-from app.domain.models import BleDeviceInfo, Measurement, HintMessage
+from app.domain.models import BleDeviceInfo, Measurement
 
 logger = logging.getLogger(__name__)
 
 MeasurementHandler = Callable[[Measurement], Awaitable[None]]
+
+ARDUINO_COMMAND_CHAR_LIMIT = 40
 
 
 class BleClimateClient:
@@ -42,7 +44,6 @@ class BleClimateClient:
             ble_device,
             timeout=self.settings.ble_connect_timeout_seconds,
         )
-
         await client.connect()
 
         services = client.services
@@ -102,42 +103,24 @@ class BleClimateClient:
         if self.client is None:
             raise RuntimeError("BLE client is not connected")
 
-        payload = command.encode(self.settings.payload_encoding)
+        normalized_command = self._normalize_command(command)
+        payload = normalized_command.encode(self.settings.payload_encoding)
+
         await self.client.write_gatt_char(
             self.settings.ble_command_characteristic_uuid,
             payload,
             response=True,
         )
-        logger.info("Sent BLE command: %s", command)
+        logger.info("Sent BLE command: %s", normalized_command)
 
-    async def send_hint(self, hint: HintMessage) -> None:
-        if self.client is None:
-            raise RuntimeError("BLE client is not connected")
+    async def send_hint_message(self, text: str) -> bool:
+        command = self._build_msg_command(text)
+        if command is None:
+            return False
 
-        expires_at = hint.expires_at.isoformat() if hint.expires_at else ""
-        sensor_id = hint.sensor_id or ""
-        room_id = hint.room_id or ""
-        severity = hint.severity or ""
-
-        command = (
-            f"HINT|{sensor_id}|{room_id}|{hint.code}|{severity}|"
-            f"{expires_at}|{hint.text}"
-        )
-
-        payload = command.encode(self.settings.payload_encoding)
-        await self.client.write_gatt_char(
-            self.settings.ble_command_characteristic_uuid,
-            payload,
-            response=True,
-        )
-
-        logger.info(
-            "Sent BLE hint: sensor_id=%s room_id=%s code=%s severity=%s",
-            hint.sensor_id,
-            hint.room_id,
-            hint.code,
-            hint.severity,
-        )
+        await self.send_command(command)
+        logger.info("Sent BLE hint message: %s", command)
+        return True
 
     async def disconnect(self) -> None:
         if self.client is not None:
@@ -171,3 +154,40 @@ class BleClimateClient:
         )
 
         await self.on_measurement(measurement)
+
+    def _normalize_command(self, command: str) -> str:
+        normalized = " ".join(command.strip().split())
+        if not normalized:
+            raise ValueError("BLE command must not be empty")
+
+        encoded = normalized.encode(self.settings.payload_encoding)
+        if len(encoded) > ARDUINO_COMMAND_CHAR_LIMIT:
+            raise ValueError(
+                f"BLE command exceeds Arduino limit of {ARDUINO_COMMAND_CHAR_LIMIT} bytes: "
+                f"{normalized!r}"
+            )
+
+        return normalized
+
+    def _build_msg_command(self, text: str) -> str | None:
+        sanitized = " ".join(text.strip().split())
+        if not sanitized:
+            return None
+
+        prefix = "MSG: "
+        max_text_bytes = ARDUINO_COMMAND_CHAR_LIMIT - len(
+            prefix.encode(self.settings.payload_encoding)
+        )
+
+        encoded_text = sanitized.encode(self.settings.payload_encoding)
+        if len(encoded_text) <= max_text_bytes:
+            return f"{prefix}{sanitized}"
+
+        truncated = encoded_text[:max_text_bytes].decode(
+            self.settings.payload_encoding,
+            errors="ignore",
+        ).rstrip()
+        if not truncated:
+            return None
+
+        return f"{prefix}{truncated}"

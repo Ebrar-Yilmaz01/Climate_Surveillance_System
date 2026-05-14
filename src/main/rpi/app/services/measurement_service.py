@@ -5,7 +5,7 @@ import logging
 from app.adapters.db.measurement_repo import MeasurementRepository
 from app.adapters.db.occupancy_repo import OccupancyRepository
 from app.domain.models import Measurement, TransientMeasurementBuffer
-from app.services.arduino_alert_service import ArduinoAlertService
+from main.rpi.app.services.alerts.arduino_alert_service import ArduinoAlertService
 from app.services.thresholds.threshold_service import ThresholdService
 
 logger = logging.getLogger(__name__)

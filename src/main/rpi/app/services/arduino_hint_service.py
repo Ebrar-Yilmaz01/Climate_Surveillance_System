@@ -12,7 +12,7 @@ class ArduinoHintService:
     def __init__(self, ble_client: BleClimateClient) -> None:
         self.ble_client = ble_client
 
-    async def send_hint(self, hint: HintMessage) -> None:
+    async def send_hint(self, hint: HintMessage) -> bool:
         logger.info(
             "Sending hint to Arduino: sensor_id=%s room_id=%s code=%s",
             hint.sensor_id,
@@ -20,11 +20,4 @@ class ArduinoHintService:
             hint.code,
         )
 
-        await self.ble_client.send_hint(
-            sensor_id=hint.sensor_id,
-            room_id=hint.room_id,
-            code=hint.code,
-            text=hint.text,
-            severity=hint.severity,
-            expires_at=hint.expires_at,
-        )
+        return await self.ble_client.send_hint_message(hint.text)
