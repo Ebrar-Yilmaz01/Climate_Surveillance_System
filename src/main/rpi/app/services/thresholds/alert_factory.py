@@ -5,6 +5,7 @@ from datetime import datetime
 from app.domain.models import ActiveAlert, WarningType
 from .threshold_evaluator import ThresholdEvaluation
 
+
 class AlertFactory:
     def create_alert(
         self,
@@ -20,6 +21,7 @@ class AlertFactory:
             threshold=evaluation.threshold,
             actual_value=evaluation.actual_value,
             severity=self._build_severity(evaluation),
+            direction=evaluation.direction,
             start_time=existing_alert.start_time if existing_alert is not None else measured_at,
             end_time=None,
             tip_id=None,
@@ -45,8 +47,14 @@ class AlertFactory:
 
     def _build_message(self, evaluation: ThresholdEvaluation) -> str:
         label = self._label_for_warning_type(evaluation.warning_type)
-        relation = "über" if evaluation.direction == "high" else "unter"
 
+        if evaluation.warning_type == WarningType.AIR_QUALITY:
+            return (
+                f"{label} ist unter dem Grenzwert "
+                f"({evaluation.actual_value:.2f} bei Grenzwert {evaluation.threshold:.2f})."
+            )
+
+        relation = "über" if evaluation.direction == "high" else "unter"
         return (
             f"{label} ist {relation} dem Grenzwert "
             f"({evaluation.actual_value:.2f} bei Grenzwert {evaluation.threshold:.2f})."
@@ -64,7 +72,7 @@ class AlertFactory:
             return "Luftfeuchtigkeit erhöhen, z.B. durch Befeuchter oder Pflanzen."
 
         if evaluation.warning_type == WarningType.AIR_QUALITY:
-            return "Stoßlüften empfohlen, um die Luftqualität zu verbessern."
+            return "Stoßlüften empfohlen. Der Air-Quality-Wert liegt unter dem Grenzwert."
 
         return "Raumklima prüfen."
 

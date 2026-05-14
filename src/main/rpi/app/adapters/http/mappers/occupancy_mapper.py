@@ -5,7 +5,7 @@ from app.domain.models import RoomOccupancy
 
 class OccupancyMapper:
     @staticmethod
-    def room_occupancy_dto_to_domain(dto: RoomOccupancyDTO) -> RoomOccupancy:
+    def from_dto(dto: RoomOccupancyDTO) -> RoomOccupancy:
         return RoomOccupancy(
             room_id=str(dto.room_id),
             min_occupancy_required=dto.min_occupancy_required,
@@ -14,7 +14,7 @@ class OccupancyMapper:
         )
 
     @staticmethod
-    def room_occupancy_domain_to_dto(domain: RoomOccupancy) -> RoomOccupancyDTO:
+    def to_dto(domain: RoomOccupancy) -> RoomOccupancyDTO:
         return RoomOccupancyDTO(
             room_id=int(domain.room_id),
             min_occupancy_required=domain.min_occupancy_required,
