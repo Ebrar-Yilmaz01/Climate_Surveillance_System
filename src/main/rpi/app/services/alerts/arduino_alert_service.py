@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from app.adapters.ble.arduino_warning_mapper import ArduinoWarningMapper
+from main.rpi.app.adapters.ble.command_builder import CommandBuilder
 from main.rpi.app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.domain.models import ActiveAlert, WarningType
@@ -14,11 +14,11 @@ class ArduinoAlertService:
     def __init__(
         self,
         ble_client: BleClimateClient,
-        mapper: ArduinoWarningMapper | None = None,
+        mapper: CommandBuilder | None = None,
         alert_state_repository: AlertStateRepository | None = None,
     ) -> None:
         self.ble_client = ble_client
-        self.mapper = mapper or ArduinoWarningMapper()
+        self.mapper = mapper or CommandBuilder()
         self.alert_state_repository = alert_state_repository
 
     async def sync_active_alerts(self, alerts: list[ActiveAlert]) -> list[str]:

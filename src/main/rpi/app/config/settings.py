@@ -66,7 +66,7 @@ from .constants import (
 @dataclass(slots=True)
 class Settings:
     # Server
-    server_base_url: str
+    backend_base_url: str
     server_upload_interval_seconds: int
 
     # Raspberry Pi
@@ -122,7 +122,7 @@ def load_settings(config_path: str | None = None) -> Settings:
 
     return Settings(
         # Server
-        server_base_url=_get(config, os.getenv("WEBSERVER_BASE_URL"), ["server", "base_url"], DEFAULT_SERVER_BASE_URL),
+        backend_base_url=_get(config, os.getenv("WEBSERVER_BASE_URL"), ["server", "base_url"], DEFAULT_SERVER_BASE_URL),
         server_upload_interval_seconds=int(_get(config, os.getenv("SERVER_UPLOAD_INTERVAL_SECONDS"), ["server", "upload_interval_seconds"], DEFAULT_SERVER_UPLOAD_INTERVAL_SECONDS)),
 
         # Raspberry Pi

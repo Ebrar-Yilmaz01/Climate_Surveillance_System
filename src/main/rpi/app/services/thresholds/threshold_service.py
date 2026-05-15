@@ -12,6 +12,7 @@ from app.domain.models import (
     TransientMeasurementBuffer,
     WarningType,
 )
+from app.services.alerts.backend_alert_service import BackendAlertService
 from app.services.thresholds.alert_factory import AlertFactory
 from app.services.thresholds.threshold_evaluator import (
     ThresholdEvaluation,
@@ -30,6 +31,7 @@ class ThresholdService:
         transient_measurement_buffer: TransientMeasurementBuffer,
         evaluator: ThresholdEvaluator | None = None,
         alert_factory: AlertFactory | None = None,
+        backend_alert_service: BackendAlertService | None = None,
         median_window_size: int = 5,
     ) -> None:
         self.threshold_repository = threshold_repository
@@ -38,6 +40,7 @@ class ThresholdService:
         self.transient_measurement_buffer = transient_measurement_buffer
         self.evaluator = evaluator or ThresholdEvaluator()
         self.alert_factory = alert_factory or AlertFactory()
+        self.backend_alert_service = backend_alert_service
         self.median_window_size = median_window_size
 
     async def evaluate_measurement(
@@ -63,7 +66,6 @@ class ThresholdService:
             room_id=room_id,
             privacy_active=privacy_active,
         )
-
         if not recent_measurements:
             logger.debug("No recent measurements found for room=%s", room_id)
             return self.get_active_alerts(room_id)
@@ -73,8 +75,20 @@ class ThresholdService:
             recent_measurements=recent_measurements,
         )
 
-        evaluations = self.evaluator.evaluate(aggregated_measurement, threshold_config)
-        self._apply_alert_updates(aggregated_measurement, evaluations)
+        logger.debug(
+            "Evaluating median measurement for room=%s: temp=%.2f humidity=%.2f air_quality=%.2f",
+            room_id,
+            aggregated_measurement.temperature,
+            aggregated_measurement.humidity,
+            aggregated_measurement.air_quality,
+        )
+
+        evaluations = self.evaluator.evaluate(
+            aggregated_measurement,
+            threshold_config,
+        )
+
+        await self._apply_alert_updates(aggregated_measurement, evaluations)
         return self.get_active_alerts(room_id)
 
     def get_active_alerts(self, room_id: str) -> list[ActiveAlert]:
@@ -103,7 +117,7 @@ class ThresholdService:
                 room_id,
                 len(measurements),
             )
-            return measurements[-self.median_window_size :]
+            return measurements[-self.median_window_size:]
 
         measurements = self.measurement_repository.get_recent_measurements(
             room_id=room_id,
@@ -130,7 +144,7 @@ class ThresholdService:
             received_at=current_measurement.received_at,
         )
 
-    def _apply_alert_updates(
+    async def _apply_alert_updates(
         self,
         measurement: Measurement,
         evaluations: list[ThresholdEvaluation],
@@ -161,18 +175,28 @@ class ThresholdService:
                 )
                 self.alert_state_repository.save_alert(alert)
 
+                if self.backend_alert_service is not None:
+                    await self.backend_alert_service.report_alert(alert)
+
                 logger.info(
-                    "Active threshold violation in room=%s type=%s median=%s threshold=%s direction=%s",
+                    "Active threshold violation in room=%s type=%s median=%s threshold=%s direction=%s severity=%s",
                     room_id,
                     warning_type.value,
                     evaluation.actual_value,
                     evaluation.threshold,
                     evaluation.direction,
+                    alert.severity,
                 )
                 continue
 
             if existing_alert is not None:
+                existing_alert.end_time = measurement.received_at
+
+                if self.backend_alert_service is not None:
+                    await self.backend_alert_service.report_alert(existing_alert)
+
                 self.alert_state_repository.clear_alert(room_id, warning_type)
+
                 logger.info(
                     "Cleared threshold alert in room=%s type=%s median back in range",
                     room_id,
