@@ -97,6 +97,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/authentication/**").permitAll()
                 .requestMatchers("/raspberry/api/**").permitAll()
+                .requestMatchers("/api/raspberry/**").permitAll()
                 .requestMatchers("/api/health", "/api-docs/**", "/swagger-ui/**", "/h2-console/**").permitAll()
                 .requestMatchers("/api/user/**", "/api/users/**").hasAnyAuthority(
                     "EMPLOYEE", "DEPARTMENT_HEAD", "MANAGEMENT", "BUILDING_ADMIN", "SYSTEM_ADMIN"
