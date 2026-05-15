@@ -4,6 +4,7 @@ import at.qe.skeleton.model.Alert;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository for managing {@link Alert} entities.
@@ -42,4 +43,13 @@ public interface AlertRepository extends AbstractRepository<Alert, Long> {
      * @return number of matching alerts
      */
     long countByRoomIdInAndStartTimeBetween(List<Long> roomIds, LocalDateTime from, LocalDateTime to);
+
+    /**
+     * Returns the active alert for a room and measurement type.
+     *
+     * @param roomId room identifier
+     * @param measurementType measurement type identifier
+     * @return active alert for the room and measurement type, if present
+     */
+    Optional<Alert> findByRoomIdAndMeasurementTypeAndEndTimeIsNull(Long roomId, String measurementType);
 }

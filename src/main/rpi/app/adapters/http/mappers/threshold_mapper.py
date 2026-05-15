@@ -5,7 +5,7 @@ from app.domain.models import ThresholdConfig
 
 class ThresholdMapper:
     @staticmethod
-    def threshold_config_dto_to_domain(dto: ThresholdConfigDTO) -> ThresholdConfig:
+    def from_dto(dto: ThresholdConfigDTO) -> ThresholdConfig:
         return ThresholdConfig(
             room_id=str(dto.room_id),
             temperature_max=dto.temperature_max,
@@ -17,7 +17,7 @@ class ThresholdMapper:
         )
 
     @staticmethod
-    def threshold_config_domain_to_dto(domain: ThresholdConfig) -> ThresholdConfigDTO:
+    def to_dto(domain: ThresholdConfig) -> ThresholdConfigDTO:
         return ThresholdConfigDTO(
             room_id=int(domain.room_id),
             temperature_max=domain.temperature_max,

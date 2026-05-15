@@ -25,7 +25,6 @@ class ThresholdConfig:
     temperature_min: float | None = None
     humidity_max: float | None = None
     humidity_min: float | None = None
-    air_quality_max: float | None = None
     air_quality_min: float | None = None
 
 
@@ -44,6 +43,7 @@ class ActiveAlert:
     threshold: float
     actual_value: float
     severity: str
+    direction: str
     start_time: datetime
     end_time: datetime | None = None
     tip_id: int | None = None

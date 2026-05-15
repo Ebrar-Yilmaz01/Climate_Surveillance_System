@@ -5,7 +5,7 @@ from app.domain.models import ActiveAlert
 
 class AlertMapper:
     @staticmethod
-    def active_alert_domain_to_dto(domain: ActiveAlert) -> AlertReportDTO:
+    def to_dto(domain: ActiveAlert) -> AlertReportDTO:
         return AlertReportDTO(
         room_id=int(domain.room_id),
         message=domain.message,

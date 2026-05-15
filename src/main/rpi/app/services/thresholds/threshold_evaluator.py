@@ -28,6 +28,7 @@ class ThresholdEvaluator:
             min_threshold=threshold_config.temperature_min,
             max_threshold=threshold_config.temperature_max,
         )
+
         self._append_if_triggered(
             evaluations=evaluations,
             warning_type=WarningType.HUMIDITY,
@@ -35,12 +36,12 @@ class ThresholdEvaluator:
             min_threshold=threshold_config.humidity_min,
             max_threshold=threshold_config.humidity_max,
         )
-        self._append_if_triggered(
+
+        self._append_if_below_min(
             evaluations=evaluations,
             warning_type=WarningType.AIR_QUALITY,
             actual_value=measurement.air_quality,
             min_threshold=threshold_config.air_quality_min,
-            max_threshold=threshold_config.air_quality_max,
         )
 
         return evaluations
@@ -65,6 +66,26 @@ class ThresholdEvaluator:
             return
 
         if min_threshold is not None and actual_value < min_threshold:
+            evaluations.append(
+                ThresholdEvaluation(
+                    warning_type=warning_type,
+                    actual_value=actual_value,
+                    threshold=min_threshold,
+                    direction="low",
+                )
+            )
+
+    def _append_if_below_min(
+        self,
+        evaluations: list[ThresholdEvaluation],
+        warning_type: WarningType,
+        actual_value: float,
+        min_threshold: float | None,
+    ) -> None:
+        if min_threshold is None:
+            return
+
+        if actual_value < min_threshold:
             evaluations.append(
                 ThresholdEvaluation(
                     warning_type=warning_type,

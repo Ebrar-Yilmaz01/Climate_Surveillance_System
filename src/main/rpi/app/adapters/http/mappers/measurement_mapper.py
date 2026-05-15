@@ -5,7 +5,7 @@ from app.domain.models import Measurement
 
 class MeasurementMapper:
     @staticmethod
-    def measurement_domain_to_dto(domain: Measurement) -> SensorMeasurementDTO:
+    def to_dto(domain: Measurement) -> SensorMeasurementDTO:
         if domain.room_id is None:
              raise ValueError("Measurement.room_id must not be None for upload.")
 
@@ -19,7 +19,7 @@ class MeasurementMapper:
          )
 
     @staticmethod
-    def measurements_domain_to_batch_dto(raspberry_id: int,measurements: list[Measurement],) -> SensorDataBatchDTO:
+    def to_batch_dto(raspberry_id: int,measurements: list[Measurement],) -> SensorDataBatchDTO:
         return SensorDataBatchDTO(
              raspberry_id=raspberry_id,
              measurements=[MeasurementMapper.measurement_domain_to_dto(m) for m in measurements],
