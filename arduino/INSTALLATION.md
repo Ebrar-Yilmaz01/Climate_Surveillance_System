@@ -21,14 +21,14 @@
 
 ## 2. Wiring
 
-Please check the corresponding circuit-plans in g2t4/docs/arduino.
+Please check the corresponding circuit-plans in [g2t4/docs/arduino](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/tree/6dd190b9c96456d82a92c678cc154e3bbeaf37b2/docs/Arduino).
 
 ## 3. Arduino IDE setup
 
 1. Open Arduino IDE.
 2. Install the required board support for the Nano 33 BLE if it is not already available.
 3. Install the libraries listed above via the Library Manager.
-4. Open the sketch file `current_working_sketch.ino`.
+4. Open the sketch file [current_working_sketch.ino](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/blob/6dd190b9c96456d82a92c678cc154e3bbeaf37b2/arduino/sketches/current_working_sketch.ino).
 5. Check the pin definitions and the `STATION_ID`.
 6. Select the correct board and port.
 7. Upload the sketch.
