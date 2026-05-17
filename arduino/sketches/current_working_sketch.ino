@@ -6,19 +6,26 @@
 #include <string.h>
 
 // ---------------- CONFIG ----------------
+
 #define STATION_ID "ClimateStation"
+
+/*
+  Key configuration values for measurement interval, debouncing, BLE buffer, LCD behavior among many others.
+*/
 
 #define MEASURE_INTERVAL 30000UL
 #define DEBOUNCE_MS 20UL
 #define BLINK_INTERVAL 500UL
 
-#define SENSOR_RETRY_INTERVAL 3000UL
+#define SENSOR_RETRY_INTERVAL 2500UL
 #define SENSOR_WARMUP_MS 5000UL
 
+// Hardware pins for button operation.
 #define BTN_NEXT 2
 #define BTN_MODE 3
 #define BTN_ACK  4
 
+// Hardware pins for LED color allocation.
 #define RED   A0
 #define GREEN A2
 #define BLUE  A1
@@ -26,25 +33,40 @@
 #define CMD_CHAR_SIZE 40
 #define DATA_CHAR_SIZE 60
 
+// LCD display values
 #define MAX_WARNINGS 10
 #define MAX_HINTS 10
 #define MAX_ERRORS 5
 #define DATA_BUFFER_SIZE 20
-#define TEXT_SIZE 20
+#define TEXT_SIZE 64
 #define DISPLAY_LINE_LEN 16
 #define DISPLAY_SCROLL_TEXT_LEN 96
 #define DISPLAY_SCROLL_STEP_MS 800UL
-#define DISPLAY_SCROLL_START_DELAY_MS 1000UL
+#define DISPLAY_SCROLL_START_DELAY_MS 1200UL
+
 
 // ---------------- OBJECTS ----------------
 Adafruit_BME680 bme;
 rgb_lcd lcd;
 
+
 // ---------------- ENUMS ----------------
 enum WarningType {
-  WARNING_TEMP_OFF,
-  WARNING_HUM_OFF,
-  WARNING_AIR_OFF,
+  WARNING_TEMP_HIGH1,
+  WARNING_TEMP_HIGH2,
+  WARNING_TEMP_HIGH3,
+  WARNING_TEMP_LOW1,
+  WARNING_TEMP_LOW2,
+  WARNING_TEMP_LOW3,
+  WARNING_HUM_HIGH1,
+  WARNING_HUM_HIGH2,
+  WARNING_HUM_HIGH3,
+  WARNING_HUM_LOW1,
+  WARNING_HUM_LOW2,
+  WARNING_HUM_LOW3,
+  WARNING_AIR_OFF1,
+  WARNING_AIR_OFF2,
+  WARNING_AIR_OFF3,
   WARNING_WEB_DISC,
   WARNING_MSG,
   WARNING_TEST,
@@ -68,6 +90,7 @@ enum ToggleResult {
   TOGGLE_ADDED,
   TOGGLE_REMOVED
 };
+
 
 // ---------------- DATA ----------------
 struct Measurement {
@@ -110,32 +133,51 @@ struct DataPacket {
   unsigned long capturedAt;
 };
 
+// Cached value for the latest successful sensor measurement.
 Measurement lastMeasurement = {0.0f, 0.0f, 0.0f};
+
+
 // ---------------- WARNINGS ----------------
+
+// Active warnings shown and stored in warning mode.
 Warning warnings[MAX_WARNINGS];
 int warningCount = 0;
 int warningIndex = 0;
 
+// Active shints shown and stored in warning mode.
 Hint hints[MAX_HINTS];
 int hintCount = 0;
 
+
 // ---------------- ERRORS ----------------
+
+// Technical errors derived from sensor and BLE fault flags. Also shown in error mode.
 SystemError errors[MAX_ERRORS];
 int errorCount = 0;
 int errorIndex = 0;
 
+
 // ---------------- BUFFER ----------------
+
+// Ring buffer for outgoing measurements during short connection interruptions with predefined size.
 DataPacket dataBuffer[DATA_BUFFER_SIZE];
 int dataHead = 0;
 int dataTail = 0;
 int dataCount = 0;
 
+
 // ---------------- UI ----------------
+
+// Current display mode and paging state for the LCD.
 DisplayMode currentMode = MODE_NORMAL;
 int normalIndex = 0;
 bool displayDirty = true;
 
+
 // ---------------- SYSTEM FLAGS ----------------
+
+// Fault and connection flags used to drive the UI and recovery logic.
+
 bool sensorInitFault = false;
 bool sensorRuntimeFault = false;
 bool bleInitFault = false;
@@ -153,16 +195,25 @@ bool bleEverConnected = false;
 bool ackNoticeActive = false;
 unsigned long ackNoticeUntil = 0;
 
+
 // ---------------- LED ----------------
+
+// Tracks the on/off phase for blinking indicators.
 bool ledState = true;
 unsigned long lastBlink = 0;
 
+
 // ---------------- BUTTONS ----------------
+
+// Button state containers used by the debounce logic.
 DebouncedButton btnNext = {BTN_NEXT, HIGH, HIGH, 0};
 DebouncedButton btnMode = {BTN_MODE, HIGH, HIGH, 0};
 DebouncedButton btnAck  = {BTN_ACK,  HIGH, HIGH, 0};
 
+
 // ---------------- BLE ----------------
+
+// Custom BLE service used to publish measurements and receive commands. Can be adapted manually before flashing the arduino.
 BLEService climateService("12345678-1234-1234-1234-1234567890ab");
 
 BLECharacteristic dataChar(
@@ -177,10 +228,16 @@ BLECharacteristic commandChar(
   CMD_CHAR_SIZE
 );
 
+
 // ---------------- TIMING ----------------
+
+// Timestamp of the last sensor measurement.
 unsigned long lastMeasurementTime = 0;
 
+
 // ---------------- HELPERS ----------------
+
+// Marks the LCD content as stale so the next UI refresh redraws the screen.
 void markDisplayDirty() {
   displayDirty = true;
 }
@@ -193,17 +250,20 @@ void syncAfterWarningChange(bool activateWarningMode);
 size_t boundedStringLength(const char *s, size_t maxLen);
 void makeScrollableDisplayLine(const char *src, size_t offset, char *dst, size_t dstSize);
 
+// Writes the current RGB value directly to the LED pins.
 void setLED(uint8_t r, uint8_t g, uint8_t b) {
   analogWrite(RED, r);
   analogWrite(GREEN, g);
   analogWrite(BLUE, b);
 }
 
+// Safe string copy helper for fixed-size buffers used throughout the station.
 void copyText(char *dst, size_t dstSize, const char *src) {
   if (dstSize == 0) return;
   snprintf(dst, dstSize, "%s", src);
 }
 
+// Measures string length without reading beyond the configured maximum.
 size_t boundedStringLength(const char *s, size_t maxLen) {
   if (s == nullptr) return 0;
 
@@ -223,6 +283,7 @@ void makeScrollableDisplayLine(const char *src, size_t offset, char *dst, size_t
     return;
   }
 
+// Creates one visible window of a longer text so it can scroll across the 16x2 LCD.
   const size_t srcLen = boundedStringLength(src, DISPLAY_SCROLL_TEXT_LEN);
   const size_t virtualLen = srcLen;
 
@@ -239,6 +300,7 @@ void makeScrollableDisplayLine(const char *src, size_t offset, char *dst, size_t
   dst[visible] = '\0';
 }
 
+// Pads or truncates a string so it fits exactly into one LCD line.
 void makeDisplayLine(char *dst, const char *src) {
   size_t len = strlen(src);
   if (len > DISPLAY_LINE_LEN) len = DISPLAY_LINE_LEN;
@@ -249,6 +311,7 @@ void makeDisplayLine(char *dst, const char *src) {
   dst[DISPLAY_LINE_LEN] = '\0';
 }
 
+// Debounces one hardware button and returns true only on a stable press edge.
 bool pollButton(DebouncedButton &button) {
   bool reading = digitalRead(button.pin);
 
@@ -268,6 +331,7 @@ bool pollButton(DebouncedButton &button) {
   return false;
 }
 
+// Switches the active UI mode and forces the display to refresh.
 void enterMode(DisplayMode mode) {
   currentMode = mode;
   ledState = true;
@@ -275,6 +339,7 @@ void enterMode(DisplayMode mode) {
   markDisplayDirty();
 }
 
+// Cycles through the top-level display states: normal, warning, and error.
 DisplayMode nextMode(DisplayMode mode) {
   switch (mode) {
     case MODE_NORMAL:  return MODE_WARNING;
@@ -284,6 +349,7 @@ DisplayMode nextMode(DisplayMode mode) {
   }
 }
 
+// Chooses the default mode based on the current system state.
 DisplayMode resolveBaseMode() {
   if (hasAnyWarningContent()) {
     return MODE_WARNING;
@@ -296,6 +362,7 @@ DisplayMode resolveBaseMode() {
   return MODE_NORMAL;
 }
 
+// Keeps the warning/hint index within the valid range after list updates.
 void normalizeWarningIndex() {
   int slots = warningDisplaySlots();
 
@@ -309,6 +376,7 @@ void normalizeWarningIndex() {
   }
 }
 
+// Keeps the error index within the valid range after list updates.
 void normalizeErrorIndex() {
   if (errorCount <= 0) {
     errorIndex = 0;
@@ -320,6 +388,7 @@ void normalizeErrorIndex() {
   }
 }
 
+// Searches for an existing warning so identical entries are not duplicated and can be removed if return value is >= 0 later on.
 int findWarningIndex(WarningType type, const char *msg) {
   for (int i = 0; i < warningCount; i++) {
     if (warnings[i].type != type) continue;
@@ -334,34 +403,17 @@ int findWarningIndex(WarningType type, const char *msg) {
   return -1;
 }
 
-int findErrorIndex(ErrorType type) {
-  for (int i = 0; i < errorCount; i++) {
-    if (errors[i].type == type) return i;
-  }
-  return -1;
-}
-
-bool sameWarning(const Warning &w, WarningType type, const char *msg) {
-  if (w.type != type) return false;
-
-  if (type == WARNING_MSG || type == WARNING_UNKNOWN) {
-    return strcmp(w.message, msg) == 0;
-  }
-
-  return true;
-}
-
-
+// Warning mode pages consist of active warnings plus locally stored hints.
 int warningDisplaySlots() {
   return warningCount + hintCount;
 }
 
+// Returns true if warning mode has at least one page to show.
 bool hasAnyWarningContent() {
   return warningDisplaySlots() > 0;
 }
 
-
-
+// Clears the temporary "acknowledged" banner after its timeout expires.
 void serviceAckNotice() {
   if (ackNoticeActive && millis() >= ackNoticeUntil) {
     ackNoticeActive = false;
@@ -369,7 +421,7 @@ void serviceAckNotice() {
   }
 }
 
-
+// Removes one hint and compacts the list so the remaining pages stay contiguous.
 void removeHintAt(int index) {
   if (index < 0 || index >= hintCount) return;
 
@@ -407,6 +459,7 @@ void removeHintAt(int index) {
   }
 }
 
+// Appends a new hint; if the hint buffer is full, the oldest entry is dropped.
 int pushHint(WarningType type, const char *msg) {
   if (hintCount < MAX_HINTS) {
     hints[hintCount].type = type;
@@ -427,6 +480,8 @@ int pushHint(WarningType type, const char *msg) {
   return hintCount - 1;
 }
 
+
+// Stores a received message as a local hint and immediately opens warning mode.
 void addHint(WarningType type, const char *msg) {
   int selectedIndex = pushHint(type, msg);
   warningIndex = warningCount + selectedIndex;
@@ -434,7 +489,10 @@ void addHint(WarningType type, const char *msg) {
   enterMode(MODE_WARNING);
 }
 
+
 // ---------------- ERROR MANAGEMENT ----------------
+
+// Rebuilds the visible error list from the current fault flags.
 void refreshErrors() {
   errorCount = 0;
 
@@ -465,6 +523,7 @@ void refreshErrors() {
   normalizeErrorIndex();
 }
 
+// Keeps the UI consistent after an error flag changes.
 void syncAfterErrorChange(bool activateErrorMode) {
   if (errorCount > 0) {
     if (activateErrorMode) {
@@ -486,6 +545,7 @@ void syncAfterErrorChange(bool activateErrorMode) {
   }
 }
 
+// Keeps the UI consistent after the warning list changes.
 void syncAfterWarningChange(bool activateWarningMode) {
   if (hasAnyWarningContent()) {
     normalizeWarningIndex();
@@ -508,6 +568,7 @@ void syncAfterWarningChange(bool activateWarningMode) {
   }
 }
 
+// Updates the sensor initialization fault flag and refreshes the error list.
 void setSensorInitFault(bool fault) {
   if (sensorInitFault == fault) return;
   sensorInitFault = fault;
@@ -515,6 +576,7 @@ void setSensorInitFault(bool fault) {
   syncAfterErrorChange(fault);
 }
 
+// Updates the runtime sensor fault flag and refreshes the error list.
 void setSensorRuntimeFault(bool fault) {
   if (sensorRuntimeFault == fault) return;
   sensorRuntimeFault = fault;
@@ -522,6 +584,7 @@ void setSensorRuntimeFault(bool fault) {
   syncAfterErrorChange(fault);
 }
 
+// Updates the BLE initialization fault flag and refreshes the error list.
 void setBleInitFault(bool fault) {
   if (bleInitFault == fault) return;
   bleInitFault = fault;
@@ -529,6 +592,7 @@ void setBleInitFault(bool fault) {
   syncAfterErrorChange(fault);
 }
 
+// Updates the BLE disconnection fault flag and refreshes the error list.
 void setBleConnectionFault(bool fault) {
   if (bleConnectionFault == fault) return;
   bleConnectionFault = fault;
@@ -536,7 +600,10 @@ void setBleConnectionFault(bool fault) {
   syncAfterErrorChange(fault);
 }
 
+
 // ---------------- WARNING MANAGEMENT ----------------
+
+// Removes a warning from the list and shifts later entries forward.
 void removeWarningAt(int index) {
   if (index < 0 || index >= warningCount) return;
 
@@ -565,6 +632,7 @@ void removeWarningAt(int index) {
   syncAfterWarningChange(false);
 }
 
+// Appends a new warning; if the buffer is full, the oldest warning is discarded.
 int pushWarning(WarningType type, const char *msg) {
   if (warningCount < MAX_WARNINGS) {
     warnings[warningCount].type = type;
@@ -587,6 +655,7 @@ int pushWarning(WarningType type, const char *msg) {
   return warningCount - 1;
 }
 
+// Toggles one warning on or off depending on whether it already exists.
 ToggleResult toggleWarning(WarningType type, const char *msg, int &selectedIndex) {
   int existing = findWarningIndex(type, msg);
 
@@ -601,6 +670,7 @@ ToggleResult toggleWarning(WarningType type, const char *msg, int &selectedIndex
   return TOGGLE_ADDED;
 }
 
+// Clears all active warnings and returns the station to its base state.
 void clearWarnings() {
   warningCount = 0;
   warningIndex = 0;
@@ -608,7 +678,10 @@ void clearWarnings() {
   syncAfterWarningChange(false);
 }
 
+
 // ---------------- DATA BUFFER ----------------
+
+// Stores outgoing measurements locally so short BLE outages do not lose data.
 bool queueDataPayload(const char *payload) {
   if (DATA_BUFFER_SIZE <= 0) return false;
 
@@ -624,11 +697,13 @@ bool queueDataPayload(const char *payload) {
   return true;
 }
 
+// Sends one measurement immediately, but only while a BLE connection is active.
 bool sendPayloadNow(const char *payload) {
   if (!bleReady || !bleConnected) return false;
   return dataChar.writeValue(payload);
 }
 
+// Tries to send all buffered measurements in FIFO order.
 void flushDataBuffer() {
   if (!bleReady || !bleConnected) return;
 
@@ -644,26 +719,90 @@ void flushDataBuffer() {
   }
 }
 
+// Queues the new measurement first and then tries to transmit everything currently buffered.
 void storeAndSendMeasurement(const char *payload) {
   queueDataPayload(payload);
   flushDataBuffer();
 }
 
+
 // ---------------- COMMAND PARSER ----------------
+
+// Translates incoming BLE commands into internal warning or hint types.
 WarningType parseCommand(const char *cmd, char *outMsg, size_t outMsgSize) {
-  if (strcmp(cmd, "TEMP_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "TEMP_OFF");
-    return WARNING_TEMP_OFF;
+  if (strcmp(cmd, "TEMP_HIGH1") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_HIGH");
+    return WARNING_TEMP_HIGH1;
   }
 
-  if (strcmp(cmd, "HUM_OFF") == 0) {
-    copyText(outMsg, outMsgSize, "HUM_OFF");
-    return WARNING_HUM_OFF;
+  if (strcmp(cmd, "TEMP_HIGH2") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_HIGH");
+    return WARNING_TEMP_HIGH2;
   }
 
-  if (strcmp(cmd, "AIR_OFF") == 0) {
+  if (strcmp(cmd, "TEMP_HIGH3") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_HIGH");
+    return WARNING_TEMP_HIGH3;
+  }
+
+  if (strcmp(cmd, "TEMP_LOW1") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_LOW");
+    return WARNING_TEMP_LOW1;
+  }
+
+  if (strcmp(cmd, "TEMP_LOW2") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_LOW");
+    return WARNING_TEMP_LOW2;
+  }
+
+  if (strcmp(cmd, "TEMP_LOW3") == 0) {
+    copyText(outMsg, outMsgSize, "TEMP_LOW");
+    return WARNING_TEMP_LOW3;
+  }
+
+  if (strcmp(cmd, "HUM_HIGH1") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_HIGH");
+    return WARNING_HUM_HIGH1;
+  }
+
+  if (strcmp(cmd, "HUM_HIGH2") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_HIGH");
+    return WARNING_HUM_HIGH2;
+  }
+
+  if (strcmp(cmd, "HUM_HIGH3") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_HIGH");
+    return WARNING_HUM_HIGH3;
+  }
+
+  if (strcmp(cmd, "HUM_LOW1") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_LOW");
+    return WARNING_HUM_LOW1;
+  }
+
+  if (strcmp(cmd, "HUM_LOW2") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_LOW");
+    return WARNING_HUM_LOW2;
+  }
+
+  if (strcmp(cmd, "HUM_LOW3") == 0) {
+    copyText(outMsg, outMsgSize, "HUM_LOW");
+    return WARNING_HUM_LOW3;
+  }
+
+  if (strcmp(cmd, "AIR_OFF1") == 0) {
     copyText(outMsg, outMsgSize, "AIR_OFF");
-    return WARNING_AIR_OFF;
+    return WARNING_AIR_OFF1;
+  }
+
+  if (strcmp(cmd, "AIR_OFF2") == 0) {
+    copyText(outMsg, outMsgSize, "AIR_OFF");
+    return WARNING_AIR_OFF2;
+  }
+
+  if (strcmp(cmd, "AIR_OFF3") == 0) {
+    copyText(outMsg, outMsgSize, "AIR_OFF");
+    return WARNING_AIR_OFF3;
   }
 
   if (strcmp(cmd, "WEB_DISC") == 0) {
@@ -690,7 +829,10 @@ WarningType parseCommand(const char *cmd, char *outMsg, size_t outMsgSize) {
   return WARNING_UNKNOWN;
 }
 
+
 // ---------------- SENSOR RECOVERY ----------------
+
+// Tries to initialize the BME680 and starts a warm-up phase after success.
 bool tryInitializeSensor(bool clearInitFaultOnSuccess) {
   if (!bme.begin(0x77)) {
     return false;
@@ -708,6 +850,7 @@ bool tryInitializeSensor(bool clearInitFaultOnSuccess) {
   return true;
 }
 
+// Marks the sensor as failed so recovery can restart from a clean state.
 void handleSensorFailure() {
   sensorReady = false;
   sensorRecovering = false;
@@ -717,6 +860,7 @@ void handleSensorFailure() {
   setSensorRuntimeFault(true);
 }
 
+// Periodically retries sensor initialization until the hardware becomes available again.
 void serviceSensorRecovery() {
   if (sensorReady) return;
 
@@ -732,6 +876,7 @@ void serviceSensorRecovery() {
   }
 }
 
+// Converts raw gas resistance into a coarse human-readable air-quality label.
 const char* getAirQualityLabel(float gasResistance) {
   float kOhm = gasResistance / 1000.0f;
 
@@ -740,17 +885,21 @@ const char* getAirQualityLabel(float gasResistance) {
   }
 
   if (kOhm < 100.0f) {
-    return "Fair";
+    return "Modest";
+  }
+
+  if (kOhm < 150.0f) {
+    return "Normal";
   }
 
   if (kOhm < 200.0f) {
     return "Good";
   }
-
-  // Shortened to fit cleanly on a 16x2 LCD line.
-  return "VGood";
+  
+  return "Great";
 }
 
+// Formats the air-quality line for the LCD, including a helpful unit display.
 void formatAirQualityText(char *dst, size_t dstSize, float gasResistance) {
   if (dstSize == 0) {
     return;
@@ -765,6 +914,7 @@ void formatAirQualityText(char *dst, size_t dstSize, float gasResistance) {
   snprintf(dst, dstSize, "%s (%.0f kOhm)", getAirQualityLabel(gasResistance), kOhm);
 }
 
+// Performs one sensor read and updates the cached measurement values.
 bool readSensor() {
   if (!sensorReady) {
     return false;
@@ -794,16 +944,31 @@ bool readSensor() {
   return true;
 }
 
+
 // ---------------- DISPLAY TEXT ----------------
+
+// Maps internal warning objects to short user-facing display messages.
 void getWarningDisplayText(const Warning &w, char *dst, size_t dstSize) {
   if (dstSize == 0) return;
 
   switch (w.type) {
-    case WARNING_TEMP_OFF: copyText(dst, dstSize, "TEMP_OFF"); break;
-    case WARNING_HUM_OFF:  copyText(dst, dstSize, "HUM_OFF"); break;
-    case WARNING_AIR_OFF:  copyText(dst, dstSize, "AIR_OFF"); break;
-    case WARNING_WEB_DISC: copyText(dst, dstSize, "WEB_DISC"); break;
-    case WARNING_TEST:     copyText(dst, dstSize, "TEST"); break;
+    case WARNING_TEMP_HIGH1: copyText(dst, dstSize, "Temperature a bit too high"); break;
+    case WARNING_TEMP_HIGH2: copyText(dst, dstSize, "Temperature too high"); break;
+    case WARNING_TEMP_HIGH3: copyText(dst, dstSize, "Temperature way too high"); break;
+    case WARNING_TEMP_LOW1: copyText(dst, dstSize, "Temperature a bit too low"); break;
+    case WARNING_TEMP_LOW2: copyText(dst, dstSize, "Temperature too low"); break;
+    case WARNING_TEMP_LOW3: copyText(dst, dstSize, "Temperature way too low"); break;
+    case WARNING_HUM_HIGH1:  copyText(dst, dstSize, "Humidity a bit too high"); break;
+    case WARNING_HUM_HIGH2:  copyText(dst, dstSize, "Humidity too high"); break;
+    case WARNING_HUM_HIGH3:  copyText(dst, dstSize, "Humidity way too high"); break;
+    case WARNING_HUM_LOW1:  copyText(dst, dstSize, "Humidity a bit too low"); break;
+    case WARNING_HUM_LOW2:  copyText(dst, dstSize, "Humidity too low"); break;
+    case WARNING_HUM_LOW3:  copyText(dst, dstSize, "Humidity way too low"); break;
+    case WARNING_AIR_OFF1:  copyText(dst, dstSize, "Airquality not the best"); break;
+    case WARNING_AIR_OFF2:  copyText(dst, dstSize, "Bad Airquality"); break;
+    case WARNING_AIR_OFF3:  copyText(dst, dstSize, "Very Bad Airquality"); break;
+    case WARNING_WEB_DISC: copyText(dst, dstSize, "Server disconnected"); break;
+    case WARNING_TEST:     copyText(dst, dstSize, "Test-Warning"); break;
     case WARNING_MSG: {
       char tmp[TEXT_SIZE + 4];
       snprintf(tmp, sizeof(tmp), "Hint:%s", w.message);
@@ -819,51 +984,77 @@ void getWarningDisplayText(const Warning &w, char *dst, size_t dstSize) {
   }
 }
 
+// Maps internal error objects to short user-facing display messages.
 void getErrorDisplayText(const SystemError &e, char *dst, size_t dstSize) {
   if (dstSize == 0) return;
 
   switch (e.type) {
-    case ERROR_SENSOR_INIT:    copyText(dst, dstSize, "SENSOR_INIT_ERR"); break;
-    case ERROR_SENSOR_RUNTIME: copyText(dst, dstSize, "SENSOR_ERR"); break;
-    case ERROR_BLE_INIT:       copyText(dst, dstSize, "BLE_INIT_ERR"); break;
-    case ERROR_BLE_DISCONNECT: copyText(dst, dstSize, "BLE_DISC_ERR"); break;
-    default:                   copyText(dst, dstSize, "ERROR"); break;
+    case ERROR_SENSOR_INIT:    copyText(dst, dstSize, " No Sensor available"); break;
+    case ERROR_SENSOR_RUNTIME: copyText(dst, dstSize, " Sensor disconnected"); break;
+    case ERROR_BLE_INIT:       copyText(dst, dstSize, " Initial BLE connection missing. Waiting for connection..."); break;
+    case ERROR_BLE_DISCONNECT: copyText(dst, dstSize, " BLE device disconnected. Reconnecting..."); break;
+    default:                   copyText(dst, dstSize, "Unexpected error"); break;
   }
 }
 
+// Maps warning types to LED colors and blink behavior.
 LedSpec getLedSpecForWarning(const Warning &w) {
   switch (w.type) {
-    case WARNING_TEMP_OFF: return {255, 150, 0, true};     // Orange
-    case WARNING_HUM_OFF:  return {255, 255, 0, true};     // Yellow
-    case WARNING_AIR_OFF:  return {255, 0, 0, true};       // Red
-    case WARNING_WEB_DISC: return {0, 0, 255, true};       // Blue
-    case WARNING_MSG:      return {255, 255, 255, false};  // White
-    case WARNING_TEST:     return {0, 255, 0, false};      // Green
-    case WARNING_UNKNOWN:  return {255, 255, 255, true};   // White blink
-    default:               return {255, 255, 255, true};
+    case WARNING_TEMP_HIGH1:
+    case WARNING_TEMP_HIGH2:
+    case WARNING_TEMP_HIGH3:
+    case WARNING_TEMP_LOW1:
+    case WARNING_TEMP_LOW2:
+    case WARNING_TEMP_LOW3:
+      return {255, 150, 0, true}; // Orange
+
+    case WARNING_HUM_HIGH1:
+    case WARNING_HUM_HIGH2:
+    case WARNING_HUM_HIGH3:
+    case WARNING_HUM_LOW1:
+    case WARNING_HUM_LOW2:
+    case WARNING_HUM_LOW3:
+      return {255, 255, 0, true}; // Yellow
+
+    case WARNING_AIR_OFF1:
+    case WARNING_AIR_OFF2:
+    case WARNING_AIR_OFF3:
+      return {255, 0, 0, true}; // Red
+
+    case WARNING_WEB_DISC:
+      return {0, 0, 255, true}; // Blue
+
+    case WARNING_TEST:
+      return {0, 255, 0, false}; // Green
+
+    default:
+      return {255, 255, 255, true}; // White
   }
 }
 
+// Hints use a simple LED scheme because they are informational rather than critical.
 LedSpec getLedSpecForHint(const Hint &h) {
   switch (h.type) {
     case WARNING_MSG:      return {255, 255, 255, false};  // White
     case WARNING_UNKNOWN:  return {255, 255, 255, true};   // White blink
-    default:               return {255, 255, 255, true};
+    default:               return {255, 255, 255, true};   // White
   }
 }
 
+// Maps technical errors to a distinct LED pattern.
 LedSpec getLedSpecForError(const SystemError &e) {
   switch (e.type) {
-    case ERROR_SENSOR_INIT:    return {255, 0, 0, true};
-    case ERROR_SENSOR_RUNTIME: return {255, 0, 0, true};
-    case ERROR_BLE_INIT:       return {0, 0, 255, true};
-    case ERROR_BLE_DISCONNECT: return {0, 0, 255, true};
-    default:                   return {255, 255, 255, true};
+    case ERROR_SENSOR_INIT:    return {255, 0, 0, true};     // Red
+    case ERROR_SENSOR_RUNTIME: return {255, 0, 0, true};     // Red
+    case ERROR_BLE_INIT:       return {0, 0, 255, true};     // Blue
+    case ERROR_BLE_DISCONNECT: return {0, 0, 255, true};     // Blue
+    default:                   return {255, 255, 255, true}; // White
   }
 }
 
+// Composes both LCD lines based on the current UI state and the active content.
 void composeDisplayLines(char *line1, char *line2) {
-  char tmp[32];
+  char tmp[64];
 
   if (ackNoticeActive && millis() < ackNoticeUntil) {
     makeDisplayLine(line1, "Message accepted");
@@ -876,7 +1067,7 @@ void composeDisplayLines(char *line1, char *line2) {
     if (slots > 0) {
       if (warningIndex < warningCount) {
         const Warning &w = warnings[warningIndex];
-        char warningText[32];
+        char warningText[64];
         getWarningDisplayText(w, warningText, sizeof(warningText));
 
         snprintf(tmp, sizeof(tmp), "Warning %d/%d", warningIndex + 1, warningCount);
@@ -894,9 +1085,9 @@ void composeDisplayLines(char *line1, char *line2) {
         makeDisplayLine(line1, tmp);
 
         if (h.type == WARNING_MSG) {
-          snprintf(hintText, sizeof(hintText), "Hint: %s", h.message[0] ? h.message : "UNKNOWN");
+          snprintf(hintText, sizeof(hintText), " Hint: %s", h.message[0] ? h.message : "UNKNOWN");
         } else {
-          snprintf(hintText, sizeof(hintText), "Message received: %s", h.message[0] ? h.message : "UNKNOWN");
+          snprintf(hintText, sizeof(hintText), " Message received: %s", h.message[0] ? h.message : "UNKNOWN");
         }
         copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, hintText);
         return;
@@ -904,19 +1095,19 @@ void composeDisplayLines(char *line1, char *line2) {
     }
 
     makeDisplayLine(line1, "Warning");
-    copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current warn");
+    copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current warning");
     return;
   }
 
   if (currentMode == MODE_ERROR) {
     if (errorCount <= 0) {
       makeDisplayLine(line1, "Error");
-      copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current err");
+      copyText(line2, DISPLAY_SCROLL_TEXT_LEN + 1, "No current error");
       return;
     }
 
     const SystemError &e = errors[errorIndex];
-    char errorText[32];
+    char errorText[64];
     getErrorDisplayText(e, errorText, sizeof(errorText));
 
     snprintf(tmp, sizeof(tmp), "Error %d/%d", errorIndex + 1, errorCount);
@@ -941,6 +1132,7 @@ void composeDisplayLines(char *line1, char *line2) {
   }
 }
 
+// Redraws the LCD only when content changes or the scroll position advances.
 void updateDisplay() {
   static char lastSourceLine1[DISPLAY_LINE_LEN + 1] = {0};
   static char lastSourceLine2[DISPLAY_SCROLL_TEXT_LEN + 1] = {0};
@@ -1002,7 +1194,10 @@ void updateDisplay() {
   displayDirty = false;
 }
 
+
 // ---------------- LED ----------------
+
+// Mirrors the current warning/error state on the RGB LED.
 void updateLED() {
   if (currentMode == MODE_WARNING) {
     if (warningDisplaySlots() <= 0) {
@@ -1079,7 +1274,10 @@ void updateLED() {
   }
 }
 
+
 // ---------------- BLE ----------------
+
+// Called when BLE connection is established.
 void onConnect(BLEDevice central) {
   (void)central;
   bleConnected = true;
@@ -1098,6 +1296,7 @@ void onConnect(BLEDevice central) {
   flushDataBuffer();
 }
 
+// Called when the BLE connection drops.
 void onDisconnect(BLEDevice central) {
   (void)central;
   bleConnected = false;
@@ -1110,7 +1309,10 @@ void onDisconnect(BLEDevice central) {
   markDisplayDirty();
 }
 
+
 // ---------------- COMMAND HANDLING ----------------
+
+// Processes a command received from the BLE device.
 void handleCommand(char *cmd) {
   for (int i = 0; cmd[i]; i++) {
     if (cmd[i] == '\n' || cmd[i] == '\r') {
@@ -1158,7 +1360,10 @@ void handleCommand(char *cmd) {
   updateLED();
 }
 
+
 // ---------------- UI ACTIONS ----------------
+
+// Advances the currently visible page depending on the active mode.
 void handleNextButton() {
   if (currentMode == MODE_WARNING) {
     int slots = warningDisplaySlots();
@@ -1194,13 +1399,14 @@ void handleNextButton() {
   updateLED();
 }
 
+// Switches to the next top-level display mode.
 void handleModeButton() {
   enterMode(nextMode(currentMode));
   updateDisplay();
   updateLED();
 }
 
-
+// Acknowledges a local hint; actual warnings remain visible until cleared remotely.
 void handleAckButton() {
   if (currentMode != MODE_WARNING) {
     return;
@@ -1224,7 +1430,10 @@ void handleAckButton() {
   updateLED();
 }
 
+
 // ---------------- SETUP ----------------
+
+// Initializes hardware, sensor state, BLE service, and the initial UI.
 void setup() {
   Serial.begin(9600);
 
@@ -1300,7 +1509,10 @@ void setup() {
   updateLED();
 }
 
+
 // ---------------- LOOP ----------------
+
+// Main event loop: service BLE, recover sensors, handle input, and refresh outputs.
 void loop() {
   if (bleReady) {
     BLE.poll();
