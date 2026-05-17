@@ -72,15 +72,14 @@ export function UserProvider({children}: { children: React.ReactNode }) {
      * @param loginDto the login data
      */
     const login = async (loginDto: LoginRequestDTO): Promise<void> => {
-        const {bearerToken} = await AuthApi.login(loginDto);
-        if (!bearerToken || bearerToken.length < 10) {
+        const { token } = await AuthApi.login(loginDto);
+        if (!token || token.length < 10) {
             setError(new Error('Missing or invalid bearer token in response!'));
-            console.log('Error: missing or invalid bearer token in response');
             return;
         }
 
-        localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, bearerToken);
-        setToken(bearerToken); // trigger re-render
+        localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
+        setToken(token);
         setError(null);
     };
 
