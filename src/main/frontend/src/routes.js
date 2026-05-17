@@ -14,6 +14,7 @@ import ThresholdSettings from "./views/ThresholdSettings";
 import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
+import SystemAdminDashboard from "./views/SystemAdminDashboard";
 /**
  * Define the routes of the application.
  */
@@ -65,4 +66,9 @@ export const CompanyDashboardRoute = {
 export const BuildingAdminDashboardRoute = {
     url: "/buildingadmindashboard",
     component: BuildingAdminDashboard
+}
+
+export const SystemAdminDashboardRoute = {
+    url: "/systemadmindashboard",
+    component: SystemAdminDashboard
 }

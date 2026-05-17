@@ -11,6 +11,7 @@ import {ROUTES} from "./utilities/routes.paths";
 import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
+import SystemAdminDashboard from "./views/SystemAdminDashboard";
 
 
 /**
@@ -48,4 +49,9 @@ export const CompanyDashboardRoute = {
 export const BuildingAdminDashboardRoute = {
     url: "buildingadmindashboard",
     component: BuildingAdminDashboard
+}
+
+export const SystemAdminDashboardRoute = {
+    url: "systemadmindashboard",
+    component: SystemAdminDashboard
 }
