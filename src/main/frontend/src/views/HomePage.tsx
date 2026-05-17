@@ -113,6 +113,10 @@ const HomePage: React.FC = () => {
                         <Widget title={"Company Dashboard"} route={"/companydashboard"}/>
                     )}
 
+                    {showThreshold && (
+                        <Widget title={"Building Admin Dashboard"} route={"/buildingadmindashboard"}/>
+                    )}
+
                 </div>
 
                 <div style={{marginTop: 40, display: "flex", justifyContent: "center"}}>

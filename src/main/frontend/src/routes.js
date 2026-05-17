@@ -13,6 +13,7 @@ import RoomDetail        from "./views/RoomDetail";
 import ThresholdSettings from "./views/ThresholdSettings";
 import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
+import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
 /**
  * Define the routes of the application.
  */
@@ -59,4 +60,9 @@ export const EmployeeDashboardRoute = {
 export const CompanyDashboardRoute = {
     url: "/companydashboard",
     component: CompanyDashboard,
+}
+
+export const BuildingAdminDashboardRoute = {
+    url: "/buildingadmindashboard",
+    component: BuildingAdminDashboard
 }
