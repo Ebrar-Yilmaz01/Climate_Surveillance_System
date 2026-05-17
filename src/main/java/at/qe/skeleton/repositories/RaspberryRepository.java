@@ -2,6 +2,7 @@ package at.qe.skeleton.repositories;
 
 import at.qe.skeleton.model.Raspberry;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,4 +17,12 @@ public interface RaspberryRepository extends AbstractRepository<Raspberry, Long>
      * @return optional raspberry matching the given device id.
      */
     Optional<Raspberry> findByDeviceId(String deviceId);
+
+    /**
+     * Returns all raspberries assigned to the given room.
+     *
+     * @param roomId room identifier
+     * @return matching raspberry devices
+     */
+    List<Raspberry> findByRoomId(Long roomId);
 }
