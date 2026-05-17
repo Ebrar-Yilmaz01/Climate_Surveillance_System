@@ -72,11 +72,11 @@ Long line 2 texts scroll horizontally without blocking the rest of the system.
 
 ## Files
 
-- `current_working_sketch.ino` – main Arduino sketch
-- `README.md` – project overview
-- `INSTALLATION.md` – setup and flashing instructions
-- `Raspberry_arduino_Message_lookup_table.xlsx` - warning, hint, messages and error lookup table for LCD and LED configuration
-- `Manual_test_matrix.xlsx` - documentation of overview of manual tests
+- [current_working_sketch.ino](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/blob/6dd190b9c96456d82a92c678cc154e3bbeaf37b2/arduino/sketches/current_working_sketch.ino) – main Arduino sketch
+- [README.md](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/blob/6471a91ec941d39015e72465851ffebfcdf5829d/arduino/README.md) – project overview
+- [INSTALLATION.md](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/blob/6471a91ec941d39015e72465851ffebfcdf5829d/arduino/INSTALLATION.md) – setup and flashing instructions
+- [Raspberry_arduino_Message_lookup_table.xlsx](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/blob/6471a91ec941d39015e72465851ffebfcdf5829d/docs/Arduino/Raspberry_Arduino_Message_lookup_table.xlsx) - warning, hint, messages and error lookup table for LCD and LED configuration
+- [Manual_test_matrix.xlsx](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/blob/6471a91ec941d39015e72465851ffebfcdf5829d/docs/Arduino/Manual_Test_Matrix.xlsx) - documentation of overview of manual tests
 
 ## Notes
 
