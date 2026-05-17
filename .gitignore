@@ -316,3 +316,24 @@ sketch
 
 # openapi generated files
 src/main/frontend/src/generated-skeleton-api/
+src/main/rpi/app/adapters/ble/__pycache__/client.cpython-310.pyc
+src/main/rpi/app/adapters/ble/__pycache__/payload_decoder.cpython-310.pyc
+src/main/rpi/app/config/__pycache__/constants.cpython-310.pyc
+src/main/rpi/app/adapters/ble/__pycache__/scanner.cpython-310.pyc
+src/main/rpi/app/domain/__pycache__/models.cpython-310.pyc
+src/main/rpi/app/config/__pycache__/settings.cpython-310.pyc
+src/main/rpi/app/adapters/ble/__pycache__/arduino_warning_mapper.cpython-310.pyc
+src/main/rpi/app/adapters/db/__pycache__/alert_state_repo.cpython-310.pyc
+src/main/rpi/app/adapters/db/__pycache__/database.cpython-310.pyc
+src/main/rpi/app/adapters/db/__pycache__/measurement_repo.cpython-310.pyc
+src/main/rpi/app/adapters/db/__pycache__/occupancy_repo.cpython-310.pyc
+src/main/rpi/app/adapters/db/__pycache__/threshold_repo.cpython-310.pyc
+src/main/rpi/app/entrypoints/__pycache__/main.cpython-310.pyc
+src/main/rpi/app/services/__pycache__/arduino_alert_service.cpython-310.pyc
+src/main/rpi/app/services/__pycache__/measurement_service.cpython-310.pyc
+src/main/rpi/app/services/thresholds/__pycache__/alert_factory.cpython-310.pyc
+src/main/rpi/app/services/thresholds/__pycache__/threshold_evaluator.cpython-310.pyc
+src/main/rpi/app/services/thresholds/__pycache__/threshold_service.cpython-310.pyc
+
+#Python Virtual Environment
+.venv/

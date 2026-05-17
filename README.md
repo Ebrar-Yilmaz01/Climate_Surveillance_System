@@ -12,13 +12,13 @@ All further documentation is available in our [wiki-page](https://git.uibk.ac.at
 - ✅ Done: [Milestone 1 - Softwareconcept V1](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/1#tab-issues)
 - ✅ Done: [Milestone 2 - Softwareconcept V2](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/2#tab-issues)
 - ✅ Done: [Milestone 3 - Walking skeleton](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/3#tab-issues)
-- 🚧 Work in progress: [Milestone 4 - Basic Component Development](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/9#tab-issues)
-- ⌛ Not yet started: [Milestone 5 - Advanced Features & Stability](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/10#tab-issues)
-- ⌛ Not yet started: [Milestone 6 - Finalization](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/11#tab-issues)
+- ✅ Work in progress: [Milestone 4 - Basic Component Development](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/9#tab-issues)
+- ✅ Not yet started: [Milestone 5 - Advanced Features & Stability](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/10#tab-issues)
+- 🚧 Not yet started: [Milestone 6 - Finalization](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/11#tab-issues)
 - ⌛ Not yet started: [Milestone 7 - Cleanup & Polishing](https://git.uibk.ac.at/informatik/qe/swa_swe/swe/swess26/group2/g2t4/-/milestones/12#tab-issues)
 
 
-Summary: [✅✅✅🚧⌛⌛⌛] => Progress: 3 / 7 milestones completed
+Summary: [✅✅✅✅✅🚧⌛] => Progress: 3 / 7 milestones completed
 
 ## Technologies
 

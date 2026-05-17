@@ -2,7 +2,7 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Engineering" offered by Innsbruck University.
  */
-import {useState} from "react";
+import React, {useState} from "react";
 
 import {Button} from "primereact/button";
 import {FloatLabel} from 'primereact/floatlabel';
@@ -73,7 +73,8 @@ const Login = () => {
     return (
         <div className="login-container">
             <div className="login-card">
-                <h2>Login</h2>
+                <h2 style={{color: "#000000"}}>Login</h2>
+
                 <form onSubmit={handleLogin}>
                     <FloatLabel style={{marginTop: 50}}>
                         <InputText

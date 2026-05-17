@@ -1,0 +1,150 @@
+.dashboard {
+    background: #020817;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 30px;
+}
+
+/* ── TITLE ── */
+.title {
+    font-size: 26px;
+    margin-bottom: 20px;
+}
+
+/* ── STATS ── */
+.stats-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    flex: 1;
+    background: #0f172a;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #1e293b;
+    font-size: 14px;
+}
+
+.stat-card span {
+    display: block;
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 5px;
+}
+
+.stat-card.warning { color: #f59e0b; }
+.stat-card.critical { color: #ef4444; }
+
+/* ── GRID ── */
+.main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+/* ── CARDS ── */
+.card {
+    background: #0f172a;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #1e293b;
+}
+
+/* ── STATUS ── */
+.status-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 30px;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.bar {
+    height: 10px;
+    background: #1e293b;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.bar-ok {
+    background: #22c55e;
+    height: 100%;
+}
+
+.bar-warning {
+    background: #f59e0b;
+    height: 100%;
+}
+
+.bar-critical {
+    background: #ef4444;
+    height: 100%;
+}
+
+/* ── ALERTS ── */
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.alert-item {
+    display: flex;
+    justify-content: space-between;
+    background: #1e293b;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.alert-0 { border-left: 3px solid #3b82f6; }
+.alert-1 { border-left: 3px solid #f59e0b; }
+
+.close {
+    background: none;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.time {
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* ── TABLE ── */
+.room-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.room-table th {
+    text-align: left;
+    font-size: 12px;
+    color: #64748b;
+    padding-bottom: 8px;
+}
+
+.room-table td {
+    padding: 10px 0;
+    border-top: 1px solid #1e293b;
+}
+
+.status-ok { color: #22c55e; }
+.status-warning { color: #f59e0b; }
+.status-critical { color: #ef4444; }

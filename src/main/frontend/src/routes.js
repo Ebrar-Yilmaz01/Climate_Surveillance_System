@@ -9,7 +9,7 @@ import Login from "./views/Login";
 import Logout from "./views/Logout";
 
 import Dashboard         from "./views/Dashboard";
-import RoomDetail        from "./views/RoomDetail";
+import RoomDetail        from "./views/Roomdetail";
 import ThresholdSettings from "./views/ThresholdSettings";
 /**
  * Define the routes of the application.
