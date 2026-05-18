@@ -1,5 +1,119 @@
 package at.qe.skeleton.tests.controllers;
+/*
+Abgedeckte Endpoints:
+        POST /api/raspberry/register mit neuem Raspberry.
 
+        POST /api/raspberry/register mit bestehendem Raspberry.
+
+        POST /api/raspberry/heartbeat erfolgreich.
+
+        POST /api/raspberry/heartbeat mit nicht gefundenem Raspberry.
+
+        POST /api/raspberry/sensordata erfolgreich.
+
+        POST /api/raspberry/sensordata mit aktivem Privacy-Modus.
+
+        POST /api/raspberry/sensordata mit roomId = null in der Messung.
+
+        POST /api/raspberry/sensordata mit nicht gefundenem Raspberry.
+
+        POST /api/raspberry/alerts mit bestehendem tipId.
+
+        POST /api/raspberry/alerts mit eigenem tipText.
+
+        POST /api/raspberry/alerts mit ungültigem Measurement-Typ.
+
+        POST /api/raspberry/status erfolgreich.
+
+        POST /api/raspberry/status mit nicht gefundenem Raspberry.
+
+        POST /api/raspberry/logs erfolgreich.
+
+        POST /api/raspberry/logs mit nicht gefundenem Raspberry.
+
+Branches in register(...)
+Getestet wird:
+
+        neuer Raspberry wird via findByDeviceId(...)=Optional.empty() neu angelegt.
+
+        existierender Raspberry wird wiederverwendet.
+
+        roomId wird gesetzt, wenn sie mitgegeben wird.
+
+        status wird beim neuen Raspberry auf ONLINE gesetzt.
+
+        raspberryConfigService.buildConfig(...) wird aufgerufen und im Response zurückgegeben.
+
+Branches in submitHeartbeat(...)
+Getestet wird:
+
+        vorhandener Raspberry bekommt neues lastHeartbeat.
+
+        vorhandener Raspberry bekommt neue status.
+
+        fehlender Raspberry führt zu 404 über EntityNotFoundException.
+
+Branches in submitSensorData(...)
+Getestet wird:
+
+        mehrere Messungen im Batch.
+
+        Speicherung bei deaktiviertem Privacy-Modus.
+
+        kein Speichern bei aktiviertem Privacy-Modus.
+
+        Fallback von measurement.roomId() auf raspberry.getRoomId().
+
+        Threshold-Prüfung pro Messung.
+
+        Sammeln der gespeicherten IDs.
+
+        Sammeln und Deduplizieren der Alerts über die LinkedHashMap.
+
+Branches in submitAlert(...)
+Getestet wird:
+
+        vorhandener tipId wird direkt verwendet.
+
+        wenn kein tipId da ist, aber tipText vorhanden ist, wird ein neuer Tip gespeichert.
+
+        invalid measurementType führt zu 400.
+
+        der Alert wird mit Default-severity "low" gebaut, wenn keine Severity gesendet wird.
+
+Branches in submitStatus(...)
+Getestet wird:
+
+        Status und lastHeartbeat werden gesetzt.
+
+        fehlender Raspberry führt zu 404.
+
+        die record-Komponente details ist aktuell zwar im DTO vorhanden, aber in der Testklasse noch nicht explizit geprüft.
+
+Branches in submitLogs(...)
+Getestet wird:
+
+        202 Accepted bei vorhandenem Raspberry.
+
+        lastHeartbeat wird aktualisiert.
+
+        fehlender Raspberry führt zu 404.
+
+Was noch nicht drin ist
+Nicht abgedeckt sind noch:
+
+        submitSensorData(...) mit kompletter roomId = null und ohne Raspberry-Room als Fallback.
+
+        submitSensorData(...) mit zwei Alerts derselben ID und expliziter Prüfung, dass im Response nur einer bleibt.
+
+        submitAlert(...) mit tipId = null, tipText = null, damit der Fallback über alertService.getTipForAlert(...) geprüft wird.
+
+        submitStatus(...) mit gefülltem details-Feld.
+
+        register(...) mit roomId = null.
+
+        ein expliziter Test, dass submitAlert(...) bei measurementType = air_quality die Enum korrekt normalisiert.
+ */
 import at.qe.skeleton.controllers.RaspberryIngestionController;
 import at.qe.skeleton.dtos.AlertDTO;
 import at.qe.skeleton.dtos.AlertReportDTO;
