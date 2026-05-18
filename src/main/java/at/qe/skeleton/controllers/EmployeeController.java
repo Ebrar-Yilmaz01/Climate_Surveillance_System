@@ -3,6 +3,8 @@ package at.qe.skeleton.controllers;
 import at.qe.skeleton.dtos.ClimateDataDTO;
 import at.qe.skeleton.dtos.ClimateDataPointDTO;
 import at.qe.skeleton.dtos.ClimateHistoryDTO;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.PrivacyViolationException;
 import at.qe.skeleton.model.Alert;
 import at.qe.skeleton.model.ClimateDataPoint;
 import at.qe.skeleton.model.Room;
@@ -86,11 +88,11 @@ public class EmployeeController {
         Room office = loadOwnOfficeOrThrow(user);
 
         if (occupancyService.isPrivacyActive(office.getId())) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Privacy mode active for this office");
+            throw new PrivacyViolationException("Privacy mode active for this office");
         }
 
         ClimateDataPoint latest = climateDataPointRepository.findTopByRoomIdOrderByTimestampDesc(office.getId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No climate data found for office"));
+            .orElseThrow(() -> new EntityNotFoundException("No climate data found for office"));
 
         return ResponseEntity.ok(mapClimateData(office, latest));
     }
@@ -122,7 +124,7 @@ public class EmployeeController {
         Room office = loadOwnOfficeOrThrow(user);
 
         if (occupancyService.isPrivacyActive(office.getId())) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Privacy mode active for this office");
+            throw new PrivacyViolationException("Privacy mode active for this office");
         }
 
         List<ClimateDataPoint> points = climateDataPointRepository.findByRoomIdAndTimestampBetweenOrderByTimestampAsc(
@@ -155,7 +157,7 @@ public class EmployeeController {
         Userx user = loadAuthenticatedUserOrThrow();
         Long departmentId = user.getDepartmentId();
         if (departmentId == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User has no department assigned");
+            throw new EntityNotFoundException("User has no department assigned");
         }
 
         List<ClimateDataDTO> response = roomRepository.findByDepartmentIdAndRoomType(departmentId, RoomType.COMMON).stream()
@@ -204,14 +206,14 @@ public class EmployeeController {
     private Room loadOwnOfficeOrThrow(Userx user) {
         Long roomId = user.getRoomId();
         if (roomId == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User has no office assigned");
+            throw new EntityNotFoundException("User has no office assigned");
         }
 
         Room room = roomRepository.findById(roomId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assigned room not found"));
+            .orElseThrow(() -> new EntityNotFoundException("Assigned room not found"));
 
         if (room.getRoomType() != RoomType.OFFICE) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Assigned room is not an office");
+            throw new EntityNotFoundException("Assigned room is not an office");
         }
 
         return room;

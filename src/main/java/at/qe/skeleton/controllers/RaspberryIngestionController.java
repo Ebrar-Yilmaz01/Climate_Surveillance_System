@@ -11,6 +11,7 @@ import at.qe.skeleton.dtos.SensorDataBatchDTO;
 import at.qe.skeleton.dtos.SensorDataUploadResponseDTO;
 import at.qe.skeleton.dtos.SensorMeasurementDTO;
 import at.qe.skeleton.dtos.StatusUpdateDTO;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.Alert;
 import at.qe.skeleton.model.ClimateDataPoint;
 import at.qe.skeleton.model.MeasurementType;
@@ -126,7 +127,7 @@ public class RaspberryIngestionController {
     @PostMapping("/heartbeat")
     public ResponseEntity<Void> submitHeartbeat(@Valid @RequestBody HeartbeatDTO heartbeatDTO) {
         Raspberry raspberry = raspberryRepository.findById(heartbeatDTO.raspberryId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Raspberry not found"));
+            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
         raspberry.setLastHeartbeat(heartbeatDTO.timestamp() != null ? heartbeatDTO.timestamp() : LocalDateTime.now());
         if (heartbeatDTO.status() != null) {
             raspberry.setStatus(heartbeatDTO.status());
@@ -147,7 +148,7 @@ public class RaspberryIngestionController {
     @PostMapping("/sensordata")
     public ResponseEntity<SensorDataUploadResponseDTO> submitSensorData(@Valid @RequestBody SensorDataBatchDTO batch) {
         Raspberry raspberry = raspberryRepository.findById(batch.raspberryId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Raspberry not found"));
+            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
 
         List<Long> uploadedIds = new ArrayList<>();
         Map<Long, AlertDTO> activeAlerts = new LinkedHashMap<>();
@@ -226,7 +227,7 @@ public class RaspberryIngestionController {
     @PostMapping("/status")
     public ResponseEntity<Void> submitStatus(@Valid @RequestBody StatusUpdateDTO statusUpdateDTO) {
         Raspberry raspberry = raspberryRepository.findById(statusUpdateDTO.raspberryId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Raspberry not found"));
+            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
         raspberry.setStatus(statusUpdateDTO.status());
         raspberry.setLastHeartbeat(statusUpdateDTO.timestamp() != null ? statusUpdateDTO.timestamp() : LocalDateTime.now());
         raspberryRepository.save(raspberry);
@@ -244,7 +245,7 @@ public class RaspberryIngestionController {
     @PostMapping("/logs")
     public ResponseEntity<Void> submitLogs(@Valid @RequestBody LogBatchDTO logBatchDTO) {
         Raspberry raspberry = raspberryRepository.findById(logBatchDTO.raspberryId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Raspberry not found"));
+            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
         raspberry.setLastHeartbeat(logBatchDTO.timestamp() != null ? logBatchDTO.timestamp() : LocalDateTime.now());
         raspberryRepository.save(raspberry);
         return ResponseEntity.accepted().build();
