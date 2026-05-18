@@ -16,6 +16,7 @@ import at.qe.skeleton.repositories.SensorStationRepository;
 import at.qe.skeleton.repositories.ThresholdConfigRepository;
 import at.qe.skeleton.services.OccupancyService;
 import at.qe.skeleton.services.RaspberryConfigService;
+import at.qe.skeleton.services.RaspberryUpdateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,6 +48,7 @@ public class RaspberryConfigController {
     private final RoomRepository roomRepository;
     private final OccupancyService occupancyService;
     private final RaspberryConfigService raspberryConfigService;
+    private final RaspberryUpdateService raspberryUpdateService;
 
     /**
      * Creates a new raspberry configuration controller.
@@ -57,19 +59,22 @@ public class RaspberryConfigController {
      * @param roomRepository repository used to load room metadata
      * @param occupancyService service used to compute room occupancy and privacy status
      * @param raspberryConfigService service used to assemble configuration bundles
+     * @param raspberryUpdateService service used to record raspberry update notifications
      */
     public RaspberryConfigController(RaspberryRepository raspberryRepository,
                                      SensorStationRepository sensorStationRepository,
                                      ThresholdConfigRepository thresholdConfigRepository,
                                      RoomRepository roomRepository,
                                      OccupancyService occupancyService,
-                                     RaspberryConfigService raspberryConfigService) {
+                                     RaspberryConfigService raspberryConfigService,
+                                     RaspberryUpdateService raspberryUpdateService) {
         this.raspberryRepository = raspberryRepository;
         this.sensorStationRepository = sensorStationRepository;
         this.thresholdConfigRepository = thresholdConfigRepository;
         this.roomRepository = roomRepository;
         this.occupancyService = occupancyService;
         this.raspberryConfigService = raspberryConfigService;
+        this.raspberryUpdateService = raspberryUpdateService;
     }
 
     /**
@@ -83,7 +88,8 @@ public class RaspberryConfigController {
     @ApiResponse(responseCode = "404", description = "Raspberry not found.")
     @PostMapping("/notify/update")
     public ResponseEntity<Void> notifyUpdate(@Valid @RequestBody NotificationDTO notificationDTO) {
-        loadRaspberryOrThrow(notificationDTO.raspberryDeviceId(), null);
+        Raspberry raspberry = loadRaspberryOrThrow(notificationDTO.raspberryDeviceId(), null);
+        raspberryUpdateService.recordUpdate(raspberry, notificationDTO.updatedAt());
         return ResponseEntity.accepted().build();
     }
 

@@ -1,5 +1,6 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.dtos.RoomOccupancyDTO;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.model.RoomType;
 import at.qe.skeleton.repositories.AbsenceRepository;
@@ -8,6 +9,7 @@ import at.qe.skeleton.repositories.UserxRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Service for computing room occupancy and privacy status.
@@ -98,5 +100,29 @@ public class OccupancyService {
 
         int minOccupancy = room.getMinOccupancy() > 0 ? room.getMinOccupancy() : DEFAULT_MIN_OCCUPANCY;
         return calculateCurrentOccupancy(roomId, timestamp) < minOccupancy;
+    }
+
+    /**
+     * Returns the current occupancy snapshot for all rooms.
+     *
+     * @return list of room occupancy DTOs
+     */
+    public List<RoomOccupancyDTO> getCurrentOccupancyForAllRooms() {
+        return roomRepository.findAll().stream()
+            .map(this::buildRoomOccupancy)
+            .toList();
+    }
+
+    /**
+     * Builds the occupancy DTO for a single room.
+     *
+     * @param room room entity
+     * @return occupancy DTO including privacy status
+     */
+    private RoomOccupancyDTO buildRoomOccupancy(Room room) {
+        int currentOccupancy = calculateCurrentOccupancy(room.getId());
+        int minOccupancy = room.getMinOccupancy() > 0 ? room.getMinOccupancy() : DEFAULT_MIN_OCCUPANCY;
+        boolean privacyActive = room.getRoomType() != RoomType.COMMON && currentOccupancy < minOccupancy;
+        return new RoomOccupancyDTO(room.getId(), room.getMinOccupancy(), currentOccupancy, privacyActive);
     }
 }

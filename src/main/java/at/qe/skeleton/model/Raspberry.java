@@ -38,6 +38,7 @@ public class Raspberry implements Persistable<Long>, Serializable {
     private DeviceStatus status;
 
     private LocalDateTime lastHeartbeat;
+    private LocalDateTime lastConfigUpdate;
 
     /**
      * Creates an empty raspberry device instance.
@@ -149,6 +150,24 @@ public class Raspberry implements Persistable<Long>, Serializable {
         this.lastHeartbeat = lastHeartbeat;
     }
 
+    /**
+     * Returns the timestamp of the most recent configuration update notification.
+     *
+     * @return last configuration update timestamp
+     */
+    public LocalDateTime getLastConfigUpdate() {
+        return lastConfigUpdate;
+    }
+
+    /**
+     * Sets the timestamp of the most recent configuration update notification.
+     *
+     * @param lastConfigUpdate last configuration update timestamp
+     */
+    public void setLastConfigUpdate(LocalDateTime lastConfigUpdate) {
+        this.lastConfigUpdate = lastConfigUpdate;
+    }
+
     @Override
     public boolean isNew() {
         return id == null;
@@ -167,4 +186,3 @@ public class Raspberry implements Persistable<Long>, Serializable {
         return Objects.hashCode(id);
     }
 }
-
