@@ -337,3 +337,5 @@ src/main/rpi/app/services/thresholds/__pycache__/threshold_service.cpython-310.p
 
 #Python Virtual Environment
 .venv/
+__pycache__/
+.pytest_cache/
