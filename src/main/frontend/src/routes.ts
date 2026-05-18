@@ -8,6 +8,11 @@ import ManageUsers from "./views/ManageUsers";
 import Login from "./views/Login";
 import Logout from "./views/Logout";
 import {ROUTES} from "./utilities/routes.paths";
+import EmployeeDashboard from "./views/EmployeeDashboard";
+import CompanyDashboard from "./views/CompanyDashboard";
+import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
+import SystemAdminDashboard from "./views/SystemAdminDashboard";
+
 
 /**
  * Define the routes of the application.
@@ -31,3 +36,22 @@ export const LogoutsRoute = {
     component: Logout
 }
 
+export const EmployeeDashboardRoute = {
+    url: "/employeedashboard",
+    component: EmployeeDashboard
+};
+
+export const CompanyDashboardRoute = {
+    url: "companydasboard",
+    component: CompanyDashboard
+}
+
+export const BuildingAdminDashboardRoute = {
+    url: "buildingadmindashboard",
+    component: BuildingAdminDashboard
+}
+
+export const SystemAdminDashboardRoute = {
+    url: "systemadmindashboard",
+    component: SystemAdminDashboard
+}
