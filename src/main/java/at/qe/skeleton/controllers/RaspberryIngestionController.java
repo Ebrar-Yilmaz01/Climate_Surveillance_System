@@ -30,6 +30,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,10 +47,13 @@ import java.util.Map;
 
 /**
  * REST controller accepting ingestion data from raspberry devices.
+ *
+ * Logs key ingestion events for monitoring.
  */
 @Tag(name = "Raspberry Data Controller")
 @RestController
 @RequestMapping("/api/raspberry")
+@Slf4j
 public class RaspberryIngestionController {
 
     private final RaspberryRepository raspberryRepository;
@@ -102,6 +106,7 @@ public class RaspberryIngestionController {
     @PostMapping("/register")
     public ResponseEntity<RaspberryRegistrationResponseDTO> register(@Valid @RequestBody RaspberryRegistrationDTO registrationDTO) {
         Raspberry raspberry = raspberryRepository.findByDeviceId(registrationDTO.deviceId()).orElseGet(Raspberry::new);
+        boolean isNew = raspberry.getId() == null;
         raspberry.setDeviceId(registrationDTO.deviceId());
         if (registrationDTO.roomId() != null) {
             raspberry.setRoomId(registrationDTO.roomId());
@@ -111,6 +116,9 @@ public class RaspberryIngestionController {
             raspberry.setStatus(at.qe.skeleton.model.DeviceStatus.ONLINE);
         }
         Raspberry saved = raspberryRepository.save(raspberry);
+        if (isNew) {
+            log.info("Raspberry registered via ingestion: id={} deviceId={}", saved.getId(), saved.getDeviceId());
+        }
         RaspberryConfigDTO config = raspberryConfigService.buildConfig(saved);
         return ResponseEntity.ok(new RaspberryRegistrationResponseDTO(saved.getId(), config));
     }
@@ -212,6 +220,11 @@ public class RaspberryIngestionController {
         alert.setTipId(tipId);
 
         Alert saved = alertRepository.save(alert);
+        log.info("Threshold violation reported: roomId={} measurementType={} actualValue={} threshold={}",
+            saved.getRoomId(),
+            saved.getMeasurementType(),
+            saved.getActualValue(),
+            saved.getThreshold());
         return ResponseEntity.status(HttpStatus.CREATED).body(alertService.toDto(saved));
     }
 
@@ -282,5 +295,4 @@ public class RaspberryIngestionController {
         return alertService.getTipForAlert(measurementType, condition).getId();
     }
 }
-
 

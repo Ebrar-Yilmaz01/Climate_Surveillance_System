@@ -4,6 +4,7 @@ import at.qe.skeleton.dtos.AlertDTO;
 import at.qe.skeleton.model.MeasurementType;
 import at.qe.skeleton.model.ThresholdConfig;
 import at.qe.skeleton.repositories.ThresholdConfigRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,8 +14,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Service for evaluating thresholds and maintaining alert state based on consecutive measurements.
+ *
+ * Logs threshold violations once an alert is raised.
  */
 @Service
+@Slf4j
 public class ThresholdService {
 
     private static final int REQUIRED_CONSECUTIVE = 3;
@@ -83,6 +87,11 @@ public class ThresholdService {
             state.registerViolation();
             if (state.getViolationCount() >= REQUIRED_CONSECUTIVE) {
                 alertService.createOrUpdateAlert(roomId, measurementType, value, evaluation.threshold());
+                log.info("Threshold violation detected: roomId={} measurementType={} value={} threshold={}",
+                    roomId,
+                    measurementType,
+                    value,
+                    evaluation.threshold());
             }
             return;
         }
@@ -142,4 +151,3 @@ public class ThresholdService {
     private record ThresholdEvaluation(double threshold) {
     }
 }
-
