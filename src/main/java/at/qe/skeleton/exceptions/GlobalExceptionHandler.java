@@ -2,6 +2,8 @@ package at.qe.skeleton.exceptions;
 
 import at.qe.skeleton.dtos.ErrorResponseDTO;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,8 +21,11 @@ import java.util.stream.Collectors;
 
 /**
  * Global exception handler that produces consistent JSON error responses.
+ *
+ * Logs database errors for operational visibility.
  */
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     /**
@@ -133,6 +138,22 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles database access errors.
+     *
+     * @param ex database access exception
+     * @param request HTTP request information
+     * @return error response with status {@code 500}
+     */
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponseDTO> handleDataAccessException(
+        DataAccessException ex,
+        HttpServletRequest request
+    ) {
+        log.error("Database error on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+        return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Database error occurred", request.getRequestURI());
+    }
+
+    /**
      * Handles unexpected exceptions.
      *
      * @param ex unexpected exception
@@ -141,6 +162,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDTO> handleGenericException(Exception ex, HttpServletRequest request) {
+        log.error("Unexpected error on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
         return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error occurred", request.getRequestURI());
     }
 
@@ -170,4 +192,3 @@ public class GlobalExceptionHandler {
         return "Validation failed: " + errors.stream().collect(Collectors.joining("; "));
     }
 }
-

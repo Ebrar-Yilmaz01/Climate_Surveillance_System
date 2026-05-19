@@ -21,6 +21,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,10 +37,13 @@ import java.util.List;
 
 /**
  * REST controller exposing configuration endpoints for Raspberry Pi clients.
+ *
+ * Logs configuration update notifications for monitoring.
  */
 @Tag(name = "Raspberry Config Controller")
 @RestController
 @RequestMapping("/raspberry/api")
+@Slf4j
 public class RaspberryConfigController {
 
     private final RaspberryRepository raspberryRepository;
@@ -90,6 +94,10 @@ public class RaspberryConfigController {
     public ResponseEntity<Void> notifyUpdate(@Valid @RequestBody NotificationDTO notificationDTO) {
         Raspberry raspberry = loadRaspberryOrThrow(notificationDTO.raspberryDeviceId(), null);
         raspberryUpdateService.recordUpdate(raspberry, notificationDTO.updatedAt());
+        log.info("Config update sent to raspberry: id={} deviceId={} updatedAt={}",
+            raspberry.getId(),
+            raspberry.getDeviceId(),
+            notificationDTO.updatedAt());
         return ResponseEntity.accepted().build();
     }
 
@@ -259,4 +267,3 @@ public class RaspberryConfigController {
         );
     }
 }
-

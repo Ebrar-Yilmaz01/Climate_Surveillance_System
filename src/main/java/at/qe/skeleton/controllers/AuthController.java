@@ -8,6 +8,7 @@ import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.AuthenticationService;
 import at.qe.skeleton.services.AuthenticatedUserService;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,9 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * REST endpoints for JWT-based authentication.
+ *
+ * Includes audit logging for login and logout events.
  */
 @RestController
 @RequestMapping("/api/auth")
+@Slf4j
 public class AuthController {
 
     private final AuthenticationService authenticationService;
@@ -57,6 +61,7 @@ public class AuthController {
             loginRequest.password()
         );
         String token = authenticationService.generateToken(authentication);
+        log.info("User login: username={}", loginRequest.username());
         return ResponseEntity.ok(new LoginResponseDTO(token));
     }
 
@@ -84,9 +89,13 @@ public class AuthController {
      */
     @PostMapping("/logout")
     public ResponseEntity<String> logout() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getName() != null) {
+            log.info("User logout: username={}", authentication.getName());
+        } else {
+            log.info("User logout: anonymous");
+        }
         SecurityContextHolder.clearContext();
         return ResponseEntity.ok("Logged out");
     }
 }
-
-
