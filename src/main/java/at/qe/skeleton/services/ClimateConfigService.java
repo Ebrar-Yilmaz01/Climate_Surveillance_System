@@ -27,6 +27,7 @@ public class ClimateConfigService {
     private final RoomRepository roomRepository;
     private final ThresholdConfigRepository thresholdConfigRepository;
     private final TipRepository tipRepository;
+    private final RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     /**
      * Creates a new climate configuration service.
@@ -37,10 +38,12 @@ public class ClimateConfigService {
      */
     public ClimateConfigService(RoomRepository roomRepository,
                                 ThresholdConfigRepository thresholdConfigRepository,
-                                TipRepository tipRepository) {
+                                TipRepository tipRepository,
+                                RaspberryChangeNotifyService raspberryChangeNotifyService) {
         this.roomRepository = roomRepository;
         this.thresholdConfigRepository = thresholdConfigRepository;
         this.tipRepository = tipRepository;
+        this.raspberryChangeNotifyService = raspberryChangeNotifyService;
     }
 
     /**
@@ -76,7 +79,10 @@ public class ClimateConfigService {
         thresholdConfig.setAirQualityMax(thresholdConfigDTO.airQualityMax());
         thresholdConfig.setAirQualityMin(thresholdConfigDTO.airQualityMin());
 
-        return mapThreshold(thresholdConfigRepository.save(thresholdConfig));
+        ThresholdConfig saved = thresholdConfigRepository.save(thresholdConfig);
+        raspberryChangeNotifyService.notifyThresholdsForRoom(roomId);
+        raspberryChangeNotifyService.notifyConfigForRoom(roomId);
+        return mapThreshold(saved);
     }
 
     /**

@@ -13,6 +13,7 @@ import at.qe.skeleton.model.TipCondition;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.repositories.ThresholdConfigRepository;
 import at.qe.skeleton.repositories.TipRepository;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -43,6 +44,9 @@ class ClimateConfigServiceTest {
 
     @Mock
     private TipRepository tipRepository;
+
+    @Mock
+    private RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     @InjectMocks
     private ClimateConfigService climateConfigService;

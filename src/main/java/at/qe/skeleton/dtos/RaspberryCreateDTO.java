@@ -8,11 +8,13 @@ import jakarta.validation.constraints.NotBlank;
  *
  * @param name human-readable device name.
  * @param status optional initial device status, default is {@code OFFLINE} when omitted.
+ * @param notifyBaseUrl optional base URL used to push notifications to the Raspberry.
  */
 public record RaspberryCreateDTO(
     @NotBlank
     String name,
-    DeviceStatus status
+    DeviceStatus status,
+    String notifyBaseUrl
 ) {
 }
 

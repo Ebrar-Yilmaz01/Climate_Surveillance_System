@@ -10,6 +10,7 @@ import at.qe.skeleton.repositories.AbsenceRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.AbsenceService;
 import at.qe.skeleton.services.OccupancyService;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -41,6 +42,9 @@ class AbsenceServiceTest {
 
     @Mock
     private OccupancyService occupancyService;
+
+    @Mock
+    private RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     @InjectMocks
     private AbsenceService absenceService;

@@ -45,7 +45,7 @@ import java.util.Objects;
 @Tag(name = "Department Controller")
 @RestController
 @RequestMapping("/api/department")
-@PreAuthorize("hasAnyAuthority('DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN','SYSTEM_ADMIN')")
+@PreAuthorize("hasAnyAuthority('DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN')")
 public class DepartmentController {
 
     private final AuthenticatedUserService authenticatedUserService;

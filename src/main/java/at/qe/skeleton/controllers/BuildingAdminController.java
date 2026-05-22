@@ -12,9 +12,11 @@ import at.qe.skeleton.dtos.RoomUpdateDTO;
 import at.qe.skeleton.model.Building;
 import at.qe.skeleton.model.Department;
 import at.qe.skeleton.model.Room;
+import at.qe.skeleton.model.RoomType;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.DepartmentRepository;
 import at.qe.skeleton.repositories.RoomRepository;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,6 +51,7 @@ public class BuildingAdminController {
     private final BuildingRepository buildingRepository;
     private final DepartmentRepository departmentRepository;
     private final RoomRepository roomRepository;
+    private final RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     /**
      * Creates a new building admin controller.
@@ -59,10 +62,12 @@ public class BuildingAdminController {
      */
     public BuildingAdminController(BuildingRepository buildingRepository,
                                    DepartmentRepository departmentRepository,
-                                   RoomRepository roomRepository) {
+                                   RoomRepository roomRepository,
+                                   RaspberryChangeNotifyService raspberryChangeNotifyService) {
         this.buildingRepository = buildingRepository;
         this.departmentRepository = departmentRepository;
         this.roomRepository = roomRepository;
+        this.raspberryChangeNotifyService = raspberryChangeNotifyService;
     }
 
     /**
@@ -183,6 +188,8 @@ public class BuildingAdminController {
     public ResponseEntity<RoomDTO> createRoom(@Valid @RequestBody RoomCreateDTO roomCreateDTO) {
         loadExistingDepartmentWithBuildingOrThrow(roomCreateDTO.departmentId());
 
+        enforceMinOccupancy(roomCreateDTO.roomType(), roomCreateDTO.minOccupancy());
+
         Room room = new Room();
         room.setName(roomCreateDTO.name());
         room.setRoomType(roomCreateDTO.roomType());
@@ -206,6 +213,8 @@ public class BuildingAdminController {
     @ApiResponse(responseCode = "404", description = "Room, department or building not found.")
     @PutMapping("/rooms/{id}")
     public ResponseEntity<RoomDTO> updateRoom(@PathVariable Long id, @Valid @RequestBody RoomUpdateDTO roomUpdateDTO) {
+        enforceMinOccupancy(roomUpdateDTO.roomType(), roomUpdateDTO.minOccupancy());
+
         Room existingRoom = loadExistingRoomOrThrow(id);
         loadExistingDepartmentWithBuildingOrThrow(roomUpdateDTO.departmentId());
 
@@ -216,6 +225,7 @@ public class BuildingAdminController {
         existingRoom.setMinOccupancy(roomUpdateDTO.minOccupancy());
 
         Room savedRoom = roomRepository.save(existingRoom);
+        raspberryChangeNotifyService.notifyOccupancyForRoom(savedRoom.getId());
         return ResponseEntity.ok(mapRoom(savedRoom));
     }
 
@@ -232,9 +242,11 @@ public class BuildingAdminController {
     @PatchMapping("/rooms/{id}/type")
     public ResponseEntity<RoomDTO> updateRoomType(@PathVariable Long id, @Valid @RequestBody RoomTypeDTO roomTypeDTO) {
         Room existingRoom = loadExistingRoomOrThrow(id);
+        enforceMinOccupancy(roomTypeDTO.roomType(), existingRoom.getMinOccupancy());
         existingRoom.setRoomType(roomTypeDTO.roomType());
 
         Room savedRoom = roomRepository.save(existingRoom);
+        raspberryChangeNotifyService.notifyOccupancyForRoom(savedRoom.getId());
         return ResponseEntity.ok(mapRoom(savedRoom));
     }
 
@@ -312,6 +324,12 @@ public class BuildingAdminController {
     private Room loadExistingRoomOrThrow(Long id) {
         return roomRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found"));
+    }
+
+    private void enforceMinOccupancy(RoomType roomType, int minOccupancy) {
+        if (roomType == RoomType.OFFICE && minOccupancy < 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Office rooms require minOccupancy >= 5");
+        }
     }
 }
 
