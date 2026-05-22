@@ -1,0 +1,16 @@
+[Unit]
+Description=ClimateCanary Raspberry Service
+After=network-online.target docker.service bluetooth.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/climatecanary-rpi
+ExecStart=/usr/bin/docker compose -f /opt/climatecanary-rpi/docker.rpi.yml up -d --build
+ExecStop=/usr/bin/docker compose -f /opt/climatecanary-rpi/docker.rpi.yml down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target
