@@ -12,17 +12,19 @@ from app.config.settings import Settings
 
 async def scan_for_climate_station(
     settings: Settings,
+    allowed_sensor_ids: set[str] | None = None,
     timeout_seconds: float | None = None,
     logger: logging.Logger | None = None,
 ) -> BLEDevice | None:
-    """Scans for the configured ClimateStation and returns the matching BLE device."""
-    target_name = settings.ble_device_name
+    """Scan for an allowed ClimateStation and return the matching BLE device."""
     logger = logger or logging.getLogger(__name__)
     scan_timeout = timeout_seconds or settings.ble_scan_timeout_seconds
+    allowed_ids = {sensor_id.strip() for sensor_id in (allowed_sensor_ids or set()) if sensor_id and sensor_id.strip()}
+    expected_service_uuid = settings.ble_service_uuid.lower()
 
     logger.info(
-        "Scanning for BLE device '%s' (timeout=%s seconds)...",
-        target_name,
+        "Scanning for allowed BLE sensor stations %s (timeout=%s seconds)...",
+        sorted(allowed_ids) if allowed_ids else "ANY",
         scan_timeout,
     )
 
@@ -32,15 +34,34 @@ async def scan_for_climate_station(
     def detection_callback(device: BLEDevice, advertisement_data: AdvertisementData) -> None:
         nonlocal found_device
 
-        if device.name == target_name:
-            found_device = device
-            logger.info(
-                "ClimateStation found: %s (%s, RSSI=%s)",
-                device.name,
+        device_name = (device.name or "").strip()
+        advertised_service_uuids = {
+            str(uuid).lower() for uuid in (advertisement_data.service_uuids or [])
+        }
+
+        if expected_service_uuid not in advertised_service_uuids:
+            return
+
+        if not device_name:
+            return
+
+        if allowed_ids and device_name not in allowed_ids:
+            logger.debug(
+                "Ignoring BLE device %s (%s): not in allowed sensor IDs %s",
+                device_name,
                 device.address,
-                advertisement_data.rssi,
+                sorted(allowed_ids),
             )
-            stop_event.set()
+            return
+
+        found_device = device
+        logger.info(
+            "Allowed ClimateStation found: %s (%s, RSSI=%s)",
+            device_name,
+            device.address,
+            advertisement_data.rssi,
+        )
+        stop_event.set()
 
     scanner = BleakScanner(detection_callback)
 
@@ -49,7 +70,11 @@ async def scan_for_climate_station(
         await asyncio.wait_for(stop_event.wait(), timeout=scan_timeout)
         return found_device
     except asyncio.TimeoutError:
-        logger.warning("No ClimateStation found within %s seconds", scan_timeout)
+        logger.warning(
+            "No allowed ClimateStation found within %s seconds (allowed=%s)",
+            scan_timeout,
+            sorted(allowed_ids) if allowed_ids else "ANY",
+        )
         return None
     finally:
         await scanner.stop()

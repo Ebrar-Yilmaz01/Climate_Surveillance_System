@@ -7,19 +7,18 @@ from dataclasses import dataclass
 from app.adapters.db.config_repo import ConfigRepository
 from app.adapters.db.measurement_repo import MeasurementRepository
 from app.adapters.db.occupancy_repo import OccupancyRepository
-from app.adapters.db.sensor_station_assignment_repo import (
-    SensorStationAssignmentRepository,
-)
+from app.adapters.db.sensor_station_assignment_repo import SensorStationAssignmentRepository
 from app.adapters.db.threshold_repo import ThresholdRepository
 from app.adapters.http.backend_client import BackendClient
 from app.adapters.http.mappers.config_mapper import ConfigMapper
-from app.adapters.http.mappers.occupancy_mapper import OccupancyMapper
 from app.adapters.http.mappers.measurement_mapper import MeasurementMapper
+from app.adapters.http.mappers.occupancy_mapper import OccupancyMapper
 from app.adapters.http.mappers.sensor_station_assignment_mapper import (
     SensorStationAssignmentMapper,
 )
 from app.adapters.http.mappers.threshold_mapper import ThresholdMapper
 from app.domain.models import HintMessage, RaspberryConfig
+
 from .arduino_hint_service import ArduinoHintService
 
 logger = logging.getLogger(__name__)
@@ -55,12 +54,28 @@ class SyncService:
         self.pending_updates = PendingUpdates()
         self.hint_queue: asyncio.Queue[HintMessage] = asyncio.Queue()
 
-    async def upload_pending_measurements(self, raspberry_id: str) -> int:
-        measurements = self.measurement_repository.get_unsynced_measurements()
-        if not measurements:
+    async def upload_pending_measurements(self, raspberry_id: int) -> int:
+        pending = self.measurement_repository.get_pending_measurements(limit=100)
+        pending_count = self.measurement_repository.count_pending_measurements()
+
+        if not pending:
+            logger.debug(
+                "No pending measurements to upload for raspberry=%s pending_count=%s",
+                raspberry_id,
+                pending_count,
+            )
             return 0
 
-        measurement_dtos = [MeasurementMapper.to_dto(m) for m in measurements]
+        measurement_ids = [measurement_id for measurement_id, _ in pending]
+        measurements = [measurement for _, measurement in pending]
+        measurement_dtos = [MeasurementMapper.to_dto(measurement) for measurement in measurements]
+
+        logger.info(
+            "Starting upload of %s pending measurements for raspberry=%s pending_total=%s",
+            len(measurements),
+            raspberry_id,
+            pending_count,
+        )
 
         try:
             uploaded_ids = await self.backend_client.upload_measurements(
@@ -68,36 +83,85 @@ class SyncService:
                 measurements=measurement_dtos,
             )
         except Exception:
-            logger.exception("Failed to upload pending measurements")
+            logger.exception(
+                "Failed to upload pending measurements for raspberry=%s",
+                raspberry_id,
+            )
             return 0
 
-        if uploaded_ids:
-            self.measurement_repository.mark_as_synced(uploaded_ids)
+        if not uploaded_ids:
+            logger.warning(
+                "Backend returned no uploaded ids for raspberry=%s after sending %s measurements",
+                raspberry_id,
+                len(measurements),
+            )
+            return 0
 
-        logger.info("Uploaded %s measurements", len(uploaded_ids))
-        return len(uploaded_ids)
+        uploaded_id_set = set(uploaded_ids)
+        known_uploaded_ids = [measurement_id for measurement_id in measurement_ids if measurement_id in uploaded_id_set]
 
-    async def sync_thresholds(self, raspberry_id: str) -> None:
+        if not known_uploaded_ids:
+            logger.warning(
+                "Backend returned uploaded ids not matching local pending ids for raspberry=%s returned_ids=%s",
+                raspberry_id,
+                uploaded_ids,
+            )
+            return 0
+
+        self.measurement_repository.mark_measurements_uploaded(known_uploaded_ids)
+
+        remaining_count = self.measurement_repository.count_pending_measurements()
+        logger.info(
+            "Uploaded %s of %s pending measurements for raspberry=%s remaining_pending=%s",
+            len(known_uploaded_ids),
+            len(measurements),
+            raspberry_id,
+            remaining_count,
+        )
+
+        if len(known_uploaded_ids) < len(measurements):
+            logger.warning(
+                "Partial measurement upload for raspberry=%s uploaded=%s batch_size=%s remaining_pending=%s",
+                raspberry_id,
+                len(known_uploaded_ids),
+                len(measurements),
+                remaining_count,
+            )
+
+        return len(known_uploaded_ids)
+
+    async def sync_thresholds(self, raspberry_id: int) -> None:
+        logger.info("Starting threshold sync for raspberry=%s", raspberry_id)
         try:
             threshold_dtos = await self.backend_client.fetch_thresholds(raspberry_id)
             thresholds = [ThresholdMapper.from_dto(dto) for dto in threshold_dtos]
             self.threshold_repository.replace_all(thresholds)
             self.pending_updates.thresholds = False
-            logger.info("Threshold sync completed with %s entries", len(thresholds))
+            logger.info(
+                "Threshold sync completed for raspberry=%s with %s entries",
+                raspberry_id,
+                len(thresholds),
+            )
         except Exception:
-            logger.exception("Threshold sync failed")
+            logger.exception("Threshold sync failed for raspberry=%s", raspberry_id)
 
-    async def sync_occupancy(self, raspberry_id: str) -> None:
+    async def sync_occupancy(self, raspberry_id: int) -> None:
+        logger.info("Starting occupancy sync for raspberry=%s", raspberry_id)
         try:
             occupancy_dtos = await self.backend_client.fetch_occupancies(raspberry_id)
             occupancies = [OccupancyMapper.from_dto(dto) for dto in occupancy_dtos]
             self.occupancy_repository.replace_all(occupancies)
             self.pending_updates.occupancy = False
-            logger.info("Occupancy sync completed with %s entries", len(occupancies))
+            logger.info(
+                "Occupancy sync completed for raspberry=%s with %s entries",
+                raspberry_id,
+                len(occupancies),
+            )
         except Exception:
-            logger.exception("Occupancy sync failed")
+            logger.exception("Occupancy sync failed for raspberry=%s", raspberry_id)
 
-    async def sync_sensor_station_assignments(self, raspberry_id: str) -> None:
+    async def sync_sensor_station_assignments(self, raspberry_id: int) -> None:
+        logger.info("Starting sensor station assignment sync for raspberry=%s", raspberry_id)
         try:
             assignment_dtos = await self.backend_client.fetch_sensor_station_assignments(
                 raspberry_id
@@ -109,32 +173,39 @@ class SyncService:
             self.sensor_station_assignment_repository.save_all(assignments)
             self.pending_updates.sensor_station_assignments = False
             logger.info(
-                "Sensor station assignment sync completed with %s entries",
+                "Sensor station assignment sync completed for raspberry=%s with %s entries",
+                raspberry_id,
                 len(assignments),
             )
         except Exception:
-            logger.exception("Sensor station assignment sync failed")
+            logger.exception(
+                "Sensor station assignment sync failed for raspberry=%s",
+                raspberry_id,
+            )
 
-    async def sync_config(self, raspberry_id: str) -> None:
+    async def sync_config(self, raspberry_id: int) -> None:
+        logger.info("Starting config sync for raspberry=%s", raspberry_id)
         try:
             config_dto = await self.backend_client.fetch_config(raspberry_id)
             config = ConfigMapper.from_dto(config_dto)
             await self.save_full_config(config)
             self.pending_updates.config = False
-            logger.info("Config sync completed")
+            logger.info("Config sync completed for raspberry=%s", raspberry_id)
         except Exception:
-            logger.exception("Config sync failed")
+            logger.exception("Config sync failed for raspberry=%s", raspberry_id)
 
     async def save_full_config(self, config: RaspberryConfig) -> None:
         logger.info("Saving full Raspberry config for room_id=%s", config.room_id)
 
         self.config_repository.save(config)
 
-        if getattr(config, "thresholds", None) is not None:
-            self.threshold_repository.replace_all(config.thresholds)
+        thresholds = getattr(config, "thresholds", None)
+        if thresholds is not None:
+            self.threshold_repository.replace_all(thresholds)
 
-        if getattr(config, "occupancy", None) is not None:
-            self.occupancy_repository.replace_all(config.occupancy)
+        occupancy = getattr(config, "occupancy", None)
+        if occupancy is not None:
+            self.occupancy_repository.replace_all(occupancy)
 
         assignments = getattr(config, "sensor_station_assignments", None)
         if assignments is not None:
@@ -143,13 +214,19 @@ class SyncService:
                 assignments,
             )
 
+        logger.info("Saved full Raspberry config for room_id=%s", config.room_id)
+
+    async def run_pending_syncs(self, raspberry_id: int) -> None:
+        if not any(vars(self.pending_updates).values()):
+            logger.debug("No pending sync requests for raspberry=%s", raspberry_id)
+            return
+
         logger.info(
-            "Saved full Raspberry config for room_id=%s with %d sensor station assignments",
-            config.room_id,
-            len(assignments or []),
+            "Running pending syncs for raspberry=%s flags=%s",
+            raspberry_id,
+            self.pending_updates,
         )
 
-    async def run_pending_syncs(self, raspberry_id: str) -> None:
         if self.pending_updates.full_sync or self.pending_updates.config:
             await self.sync_config(raspberry_id)
 
@@ -163,15 +240,29 @@ class SyncService:
             await self.sync_sensor_station_assignments(raspberry_id)
 
         self.pending_updates.full_sync = False
+        logger.info("Finished pending sync run for raspberry=%s", raspberry_id)
 
     async def enqueue_hint(self, hint: HintMessage) -> None:
         await self.hint_queue.put(hint)
+        logger.info(
+            "Queued hint for Arduino room=%s queue_size=%s",
+            getattr(hint, "room_id", None),
+            self.hint_queue.qsize(),
+        )
 
     async def hint_worker(self) -> None:
         while True:
             hint = await self.hint_queue.get()
             try:
+                logger.info(
+                    "Forwarding hint to Arduino room=%s",
+                    getattr(hint, "room_id", None),
+                )
                 await self.arduino_hint_service.send_hint(hint)
+                logger.info(
+                    "Successfully forwarded hint to Arduino room=%s",
+                    getattr(hint, "room_id", None),
+                )
             except Exception:
                 logger.exception("Failed to forward hint to Arduino")
             finally:
@@ -179,15 +270,20 @@ class SyncService:
 
     def request_threshold_sync(self) -> None:
         self.pending_updates.thresholds = True
+        logger.info("Threshold sync requested")
 
     def request_occupancy_sync(self) -> None:
         self.pending_updates.occupancy = True
+        logger.info("Occupancy sync requested")
 
     def request_config_sync(self) -> None:
         self.pending_updates.config = True
+        logger.info("Config sync requested")
 
     def request_sensor_station_assignment_sync(self) -> None:
         self.pending_updates.sensor_station_assignments = True
+        logger.info("Sensor station assignment sync requested")
 
     def request_full_sync(self) -> None:
         self.pending_updates.full_sync = True
+        logger.info("Full sync requested")

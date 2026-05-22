@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -19,6 +20,8 @@ from app.adapters.http.dto.sensor_station_assignment_dto import (
 )
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 
+logger = logging.getLogger(__name__)
+
 
 class BackendClient:
     def __init__(
@@ -37,28 +40,74 @@ class BackendClient:
         path: str,
         params: dict[str, Any] | None = None,
     ) -> requests.Response:
-        response = self.session.get(
-            f"{self.base_url}{path}",
-            params=params,
-            timeout=self.timeout_seconds,
+        url = f"{self.base_url}{path}"
+        logger.info(
+            "HTTP GET start url=%s device_id=%s params=%s timeout=%s",
+            url,
+            self.device_id,
+            params,
+            self.timeout_seconds,
         )
-        response.raise_for_status()
-        return response
+
+        try:
+            response = self.session.get(
+                url,
+                params=params,
+                timeout=self.timeout_seconds,
+            )
+            logger.info(
+                "HTTP GET response url=%s status=%s",
+                url,
+                response.status_code,
+            )
+            response.raise_for_status()
+            return response
+        except requests.RequestException:
+            logger.exception(
+                "HTTP GET failed url=%s device_id=%s params=%s",
+                url,
+                self.device_id,
+                params,
+            )
+            raise
 
     def _post(self, path: str, payload: dict[str, Any]) -> requests.Response:
-        response = self.session.post(
-            f"{self.base_url}{path}",
-            json=payload,
-            timeout=self.timeout_seconds,
+        url = f"{self.base_url}{path}"
+        logger.info(
+            "HTTP POST start url=%s device_id=%s timeout=%s",
+            url,
+            self.device_id,
+            self.timeout_seconds,
         )
-        response.raise_for_status()
-        return response
+
+        try:
+            response = self.session.post(
+                url,
+                json=payload,
+                timeout=self.timeout_seconds,
+            )
+            logger.info(
+                "HTTP POST response url=%s status=%s",
+                url,
+                response.status_code,
+            )
+            response.raise_for_status()
+            return response
+        except requests.RequestException:
+            logger.exception(
+                "HTTP POST failed url=%s device_id=%s",
+                url,
+                self.device_id,
+            )
+            raise
 
     async def register_raspberry(
         self,
         dto: RaspberryRegistrationDTO,
     ) -> RegistrationResponseDTO:
+        logger.info("Registering raspberry device_id=%s", self.device_id)
         response = self._post("/api/raspberry/register", dto.to_dict())
+        logger.info("Raspberry registration completed device_id=%s", self.device_id)
         return RegistrationResponseDTO.from_dict(response.json())
 
     async def upload_measurements(
@@ -66,64 +115,112 @@ class BackendClient:
         raspberry_id: str,
         measurements: list[SensorDataDTO],
     ) -> list[int]:
+        logger.info(
+            "Uploading measurement batch raspberry_id=%s count=%s",
+            raspberry_id,
+            len(measurements),
+        )
+
         batch_dto = SensorDataBatchDTO(
             raspberry_id=raspberry_id,
             measurements=measurements,
         )
+
         response = self._post("/api/raspberry/sensordata", batch_dto.to_dict())
 
         if not response.content:
+            logger.warning(
+                "Measurement upload returned empty response raspberry_id=%s",
+                raspberry_id,
+            )
             return []
 
         body = response.json()
         uploaded_ids = body.get("uploaded_ids", [])
+        logger.info(
+            "Measurement upload completed raspberry_id=%s uploaded_ids_count=%s",
+            raspberry_id,
+            len(uploaded_ids),
+        )
         return [int(item) for item in uploaded_ids]
 
     async def fetch_config(self, raspberry_id: str) -> RaspberryConfigDTO:
+        logger.info("Fetching config raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/config",
             params={"raspberryId": raspberry_id},
         )
+        logger.info("Fetched config raspberry_id=%s", raspberry_id)
         return RaspberryConfigDTO.from_dict(response.json())
 
     async def fetch_thresholds(self, raspberry_id: str) -> list[ThresholdConfigDTO]:
+        logger.info("Fetching thresholds raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/thresholds",
             params={"raspberryId": raspberry_id},
         )
         data = response.json()
+        logger.info(
+            "Fetched thresholds raspberry_id=%s count=%s",
+            raspberry_id,
+            len(data),
+        )
         return [ThresholdConfigDTO.from_dict(item) for item in data]
 
     async def fetch_occupancies(self, raspberry_id: str) -> list[RoomOccupancyDTO]:
+        logger.info("Fetching occupancies raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/occupancy",
             params={"raspberryId": raspberry_id},
         )
         data = response.json()
+        logger.info(
+            "Fetched occupancies raspberry_id=%s count=%s",
+            raspberry_id,
+            len(data),
+        )
         return [RoomOccupancyDTO.from_dict(item) for item in data]
 
     async def fetch_sensor_station_assignments(
         self,
         raspberry_id: str,
     ) -> list[SensorStationAssignmentDTO]:
+        logger.info("Fetching sensor station assignments raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/sensor-stations",
             params={"raspberryId": raspberry_id},
         )
         data = response.json()
+        logger.info(
+            "Fetched sensor station assignments raspberry_id=%s count=%s",
+            raspberry_id,
+            len(data),
+        )
         return [SensorStationAssignmentDTO.from_dict(item) for item in data]
 
     async def send_alert(self, alert_dto: AlertReportDTO) -> None:
+        logger.info("Sending alert to backend device_id=%s", self.device_id)
         self._post("/api/raspberry/alerts", alert_dto.to_dict())
+        logger.info("Sent alert to backend device_id=%s", self.device_id)
 
     async def send_heartbeat(
         self,
         raspberry_id: int,
         status: str = "ONLINE",
     ) -> None:
+        logger.info(
+            "Sending heartbeat raspberry_id=%s status=%s",
+            raspberry_id,
+            status,
+        )
         heartbeat_dto = HeartbeatDTO(
             raspberry_id=raspberry_id,
             timestamp=datetime.now(timezone.utc),
             status=status,
         )
         self._post("/api/raspberry/heartbeat", heartbeat_dto.to_dict())
+        logger.info(
+            "Sent heartbeat raspberry_id=%s status=%s",
+            raspberry_id,
+            status,
+        )

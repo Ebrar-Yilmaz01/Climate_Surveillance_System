@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import suppress
+from typing import Any, Callable
 
 import uvicorn
 
@@ -27,43 +28,134 @@ from main.rpi.app.services.sync_service import SyncService
 from app.services.thresholds.alert_factory import AlertFactory
 from app.services.thresholds.threshold_evaluator import ThresholdEvaluator
 from app.services.thresholds.threshold_service import ThresholdService
+from app.config.logging_config import configure_logging
 
 logger = logging.getLogger(__name__)
 
+RuntimeState = dict[str, Any]
 
-def configure_logging(log_level: str) -> None:
-    logging.basicConfig(
-        level=log_level,
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
+
+def _compute_backoff_seconds(
+    attempt: int,
+    *,
+    base_seconds: float,
+    max_seconds: float,
+) -> float:
+    normalized_attempt = max(1, attempt)
+    return min(max_seconds, base_seconds * (2 ** (normalized_attempt - 1)))
+
+
+def _mark_backend_available(runtime_state: RuntimeState) -> None:
+    if not runtime_state["backend_ok"]:
+        logger.info("Backend connectivity recovered")
+    runtime_state["backend_ok"] = True
+
+
+def _mark_backend_unavailable(runtime_state: RuntimeState) -> None:
+    if runtime_state["backend_ok"]:
+        logger.warning("Backend connectivity degraded")
+    runtime_state["backend_ok"] = False
+
+
+def _current_status(runtime_state: RuntimeState) -> str:
+    if runtime_state["ble_connected"] and runtime_state["backend_ok"]:
+        return "ONLINE"
+    if not runtime_state["ble_connected"] and not runtime_state["backend_ok"]:
+        return "DEGRADED_BLE_BACKEND"
+    if not runtime_state["ble_connected"]:
+        return "DEGRADED_BLE"
+    return "DEGRADED_BACKEND"
+
+
+async def _periodic_heartbeat(
+    backend_client: BackendClient,
+    raspberry_id: int,
+    interval_seconds: float,
+    runtime_state: RuntimeState,
+) -> None:
+    while True:
+        status = _current_status(runtime_state)
+
+        try:
+            await backend_client.send_heartbeat(
+                raspberry_id=raspberry_id,
+                status=status,
+            )
+            logger.debug(
+                "Heartbeat sent raspberry_id=%s status=%s",
+                raspberry_id,
+                status,
+            )
+            _mark_backend_available(runtime_state)
+        except Exception:
+            logger.exception(
+                "Heartbeat failed raspberry_id=%s status=%s",
+                raspberry_id,
+                status,
+            )
+            _mark_backend_unavailable(runtime_state)
+
+        await asyncio.sleep(interval_seconds)
 
 
 async def _periodic_measurement_upload(
     sync_service: SyncService,
-    raspberry_id: str,
+    raspberry_id: int,
     interval_seconds: float,
+    runtime_state: RuntimeState,
+    backoff_max_seconds: float,
 ) -> None:
+    failure_count = 0
+
     while True:
         try:
             await sync_service.upload_pending_measurements(raspberry_id)
+            _mark_backend_available(runtime_state)
+            failure_count = 0
+            await asyncio.sleep(interval_seconds)
         except Exception:
-            logger.exception("Unexpected error during periodic measurement upload")
-
-        await asyncio.sleep(interval_seconds)
+            failure_count += 1
+            _mark_backend_unavailable(runtime_state)
+            delay = _compute_backoff_seconds(
+                failure_count,
+                base_seconds=interval_seconds,
+                max_seconds=backoff_max_seconds,
+            )
+            logger.exception(
+                "Unexpected error during periodic measurement upload. Retrying in %.1f seconds.",
+                delay,
+            )
+            await asyncio.sleep(delay)
 
 
 async def _periodic_pending_syncs(
     sync_service: SyncService,
-    raspberry_id: str,
+    raspberry_id: int,
     interval_seconds: float,
+    runtime_state: RuntimeState,
+    backoff_max_seconds: float,
 ) -> None:
+    failure_count = 0
+
     while True:
         try:
             await sync_service.run_pending_syncs(raspberry_id)
+            _mark_backend_available(runtime_state)
+            failure_count = 0
+            await asyncio.sleep(interval_seconds)
         except Exception:
-            logger.exception("Unexpected error during periodic pending sync run")
-
-        await asyncio.sleep(interval_seconds)
+            failure_count += 1
+            _mark_backend_unavailable(runtime_state)
+            delay = _compute_backoff_seconds(
+                failure_count,
+                base_seconds=interval_seconds,
+                max_seconds=backoff_max_seconds,
+            )
+            logger.exception(
+                "Unexpected error during periodic pending sync run. Retrying in %.1f seconds.",
+                delay,
+            )
+            await asyncio.sleep(delay)
 
 
 async def _run_notify_server(sync_service: SyncService, settings) -> None:
@@ -75,8 +167,29 @@ async def _run_notify_server(sync_service: SyncService, settings) -> None:
         port=getattr(settings, "notify_port", 8081),
         log_level=str(settings.log_level).lower(),
     )
+
     server = uvicorn.Server(config)
     await server.serve()
+
+
+def _load_allowed_sensor_ids(
+    sensor_station_assignment_repository: SensorStationAssignmentRepository,
+    raspberry_pi_id: int,
+) -> set[str]:
+    assignments = sensor_station_assignment_repository.list_by_raspberry_id(raspberry_pi_id)
+
+    allowed_ids = {
+        str(assignment.sensorstationid).strip()
+        for assignment in assignments
+        if assignment.sensorstationid
+        and str(assignment.sensorstationid).strip()
+        and (
+            assignment.status is None
+            or str(assignment.status).strip().upper() in {"ACTIVE", "ASSIGNED"}
+        )
+    }
+
+    return allowed_ids
 
 
 async def run() -> None:
@@ -96,8 +209,9 @@ async def run() -> None:
     backend_client = BackendClient(
         base_url=settings.backend_base_url,
         device_id=settings.raspberry_pi_id,
-        timeout_seconds=getattr(settings, "backend_timeout_seconds", 10.0),
+        timeout_seconds=settings.backend_timeout_seconds,
     )
+
     backend_alert_service = BackendAlertService(backend_client)
 
     threshold_evaluator = ThresholdEvaluator()
@@ -113,6 +227,11 @@ async def run() -> None:
         backend_alert_service=backend_alert_service,
     )
 
+    runtime_state: RuntimeState = {
+        "ble_connected": False,
+        "backend_ok": True,
+    }
+
     ble_client: BleClimateClient | None = None
     measurement_service: MeasurementService | None = None
 
@@ -125,6 +244,7 @@ async def run() -> None:
         settings=settings,
         on_measurement=on_measurement,
         room_id=settings.room_id,
+        allowed_sensor_ids=set(),
     )
 
     warning_mapper = CommandBuilder()
@@ -156,27 +276,99 @@ async def run() -> None:
         arduino_alert_service=arduino_alert_service,
         transient_measurement_buffer=transient_measurement_buffer,
     )
+
     measurement_service.initialize()
 
     notify_server_task = asyncio.create_task(_run_notify_server(sync_service, settings))
     hint_worker_task = asyncio.create_task(sync_service.hint_worker())
+    heartbeat_task = asyncio.create_task(
+        _periodic_heartbeat(
+            backend_client=backend_client,
+            raspberry_id=settings.raspberry_pi_id,
+            interval_seconds=settings.heartbeat_interval_seconds,
+            runtime_state=runtime_state,
+        )
+    )
 
     try:
-        while True:
-            device = await scan_for_climate_station(settings, logger=logger)
-            if device is None:
-                logger.info(
-                    "No matching sensor found. Retrying in %s seconds.",
-                    settings.scan_retry_delay_seconds,
-                )
-                await asyncio.sleep(settings.scan_retry_delay_seconds)
-                continue
+        ble_retry_attempt = 0
 
+        while True:
             measurement_upload_task: asyncio.Task | None = None
             pending_sync_task: asyncio.Task | None = None
 
             try:
-                connected_device = await ble_client.connect(device)
+                allowed_ids = _load_allowed_sensor_ids(
+                    sensor_station_assignment_repository=sensor_station_assignment_repository,
+                    raspberry_pi_id=settings.raspberry_pi_id,
+                )
+
+                ble_client.allowed_sensor_ids = allowed_ids
+
+                if not allowed_ids:
+                    ble_retry_attempt += 1
+                    delay = _compute_backoff_seconds(
+                        ble_retry_attempt,
+                        base_seconds=settings.ble_scan_retry_delay_seconds,
+                        max_seconds=settings.ble_scan_retry_max_seconds,
+                    )
+                    logger.warning(
+                        "No sensor station assignments found for raspberry %s. Retrying in %.1f seconds.",
+                        settings.raspberry_pi_id,
+                        delay,
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+
+                logger.info(
+                    "Allowed sensor station IDs for raspberry %s: %s",
+                    settings.raspberry_pi_id,
+                    sorted(allowed_ids),
+                )
+
+                device = await scan_for_climate_station(
+                    settings=settings,
+                    allowed_sensor_ids=allowed_ids,
+                    logger=logger,
+                )
+
+                if device is None:
+                    ble_retry_attempt += 1
+                    delay = _compute_backoff_seconds(
+                        ble_retry_attempt,
+                        base_seconds=settings.ble_scan_retry_delay_seconds,
+                        max_seconds=settings.ble_scan_retry_max_seconds,
+                    )
+                    logger.info(
+                        "No allowed sensor found. Retrying in %.1f seconds.",
+                        delay,
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+
+                advertised_sensor_id = (device.name or "").strip()
+                if not advertised_sensor_id:
+                    ble_retry_attempt += 1
+                    delay = _compute_backoff_seconds(
+                        ble_retry_attempt,
+                        base_seconds=settings.ble_scan_retry_delay_seconds,
+                        max_seconds=settings.ble_scan_retry_max_seconds,
+                    )
+                    logger.warning(
+                        "Discovered BLE device without advertised sensor ID. Retrying in %.1f seconds.",
+                        delay,
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+
+                connected_device = await ble_client.connect(
+                    ble_device=device,
+                    sensor_id=advertised_sensor_id,
+                )
+
+                runtime_state["ble_connected"] = True
+                ble_retry_attempt = 0
+
                 await ble_client.start_measurement_notifications()
 
                 logger.info(
@@ -189,11 +381,9 @@ async def run() -> None:
                     _periodic_measurement_upload(
                         sync_service=sync_service,
                         raspberry_id=settings.raspberry_pi_id,
-                        interval_seconds=getattr(
-                            settings,
-                            "measurement_upload_interval_seconds",
-                            30.0,
-                        ),
+                        interval_seconds=settings.server_upload_interval_seconds,
+                        runtime_state=runtime_state,
+                        backoff_max_seconds=settings.backend_retry_max_seconds,
                     )
                 )
 
@@ -201,20 +391,31 @@ async def run() -> None:
                     _periodic_pending_syncs(
                         sync_service=sync_service,
                         raspberry_id=settings.raspberry_pi_id,
-                        interval_seconds=getattr(
-                            settings,
-                            "pending_sync_interval_seconds",
-                            5.0,
-                        ),
+                        interval_seconds=settings.pending_sync_interval_seconds,
+                        runtime_state=runtime_state,
+                        backoff_max_seconds=settings.backend_retry_max_seconds,
                     )
                 )
 
                 while ble_client.client is not None and ble_client.client.is_connected:
                     await asyncio.sleep(1)
 
+                runtime_state["ble_connected"] = False
                 logger.warning("BLE connection lost. Restarting discovery loop.")
+
             except Exception:
-                logger.exception("Unexpected error in BLE main loop")
+                runtime_state["ble_connected"] = False
+                ble_retry_attempt += 1
+                delay = _compute_backoff_seconds(
+                    ble_retry_attempt,
+                    base_seconds=settings.ble_scan_retry_delay_seconds,
+                    max_seconds=settings.ble_scan_retry_max_seconds,
+                )
+                logger.exception(
+                    "Unexpected error in BLE main loop. Retrying in %.1f seconds.",
+                    delay,
+                )
+                await asyncio.sleep(delay)
             finally:
                 for task in (measurement_upload_task, pending_sync_task):
                     if task is not None:
@@ -226,19 +427,20 @@ async def run() -> None:
                     with suppress(Exception):
                         await ble_client.disconnect()
 
-                await asyncio.sleep(settings.scan_retry_delay_seconds)
-    finally:
-        notify_server_task.cancel()
-        hint_worker_task.cancel()
+                runtime_state["ble_connected"] = False
 
-        with suppress(asyncio.CancelledError):
-            await notify_server_task
-        with suppress(asyncio.CancelledError):
-            await hint_worker_task
+    finally:
+        for task in (notify_server_task, hint_worker_task, heartbeat_task):
+            task.cancel()
+
+        for task in (notify_server_task, hint_worker_task, heartbeat_task):
+            with suppress(asyncio.CancelledError):
+                await task
+
 
 def main() -> None:
     settings = load_settings()
-    configure_logging(settings.log_level)
+    configure_logging(settings.log_level, settings.log_file_path)
     asyncio.run(run())
 
 
