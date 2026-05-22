@@ -8,7 +8,7 @@ import ManageUsers from "./views/ManageUsers";
 import Login from "./views/Login";
 import Logout from "./views/Logout";
 
-import Dashboard         from "./views/Dashboard";
+import ManagerDashboard         from "./views/ManagerDashboard";
 import RoomDetail        from "./views/Roomdetail";
 import ThresholdSettings from "./views/ThresholdSettings";
 import EmployeeDashboard from "./views/EmployeeDashboard";
@@ -38,8 +38,8 @@ export const LogoutsRoute = {
 }
 
 export const DashboardRoute = {
-    url:       "/dashboard",
-    component: Dashboard,
+    url:       "/managerdashboard",
+    component: ManagerDashboard,
 };
 
 // RoomDetail reads the room id via useParams() — no props needed

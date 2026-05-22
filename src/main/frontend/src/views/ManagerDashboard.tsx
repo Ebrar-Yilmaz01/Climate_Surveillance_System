@@ -131,7 +131,7 @@ const RoomCard = ({room, key}: any) => {
 
 type FilterKey = "all" | RoomStatus;
 
-const Dashboard: React.FC = () => {
+const ManagerDashboard: React.FC = () => {
 
     // ✅ FIX: Hook INSIDE component
     const [filter, setFilter] = useState<FilterKey>("all");
@@ -283,4 +283,4 @@ const Dashboard: React.FC = () => {
     );
 };
 
-export default Dashboard;
+export default ManagerDashboard;
