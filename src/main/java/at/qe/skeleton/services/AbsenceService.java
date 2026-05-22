@@ -23,6 +23,7 @@ public class AbsenceService {
     private final AbsenceRepository absenceRepository;
     private final UserxRepository userxRepository;
     private final OccupancyService occupancyService;
+    private final RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     /**
      * Creates a new absence service.
@@ -33,10 +34,12 @@ public class AbsenceService {
      */
     public AbsenceService(AbsenceRepository absenceRepository,
                           UserxRepository userxRepository,
-                          OccupancyService occupancyService) {
+                          OccupancyService occupancyService,
+                          RaspberryChangeNotifyService raspberryChangeNotifyService) {
         this.absenceRepository = absenceRepository;
         this.userxRepository = userxRepository;
         this.occupancyService = occupancyService;
+        this.raspberryChangeNotifyService = raspberryChangeNotifyService;
     }
 
     /**
@@ -135,7 +138,10 @@ public class AbsenceService {
     private void triggerOccupancyRecalculationForUserRoom(Long userId) {
         userxRepository.findById(userId)
             .map(Userx::getRoomId)
-            .ifPresent(occupancyService::calculateCurrentOccupancy);
+            .ifPresent(roomId -> {
+                occupancyService.calculateCurrentOccupancy(roomId);
+                raspberryChangeNotifyService.notifyOccupancyForRoom(roomId);
+            });
     }
 
     /**
