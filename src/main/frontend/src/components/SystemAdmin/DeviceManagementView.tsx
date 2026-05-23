@@ -9,19 +9,46 @@ import {
 
     SensorStation,
 
+    Room,
+
     getRaspberries,
 
     getSensorStations,
 
+    getRooms,
+
     createRaspberry,
 
     createSensorStation,
+
+    updateRaspberry,
+
+    updateSensorStation,
 
     deleteRaspberry,
 
     deleteSensorStation
 
 } from "../../utilities/systemAdminApi";
+
+// ─────────────────────────────────────────────
+// INPUT STYLE
+// ─────────────────────────────────────────────
+
+const inputStyle: React.CSSProperties = {
+
+    background: "#1e293b",
+
+    border: "1px solid #334155",
+
+    borderRadius: 8,
+
+    padding: "10px 12px",
+
+    color: "#fff",
+
+    outline: "none"
+};
 
 // ─────────────────────────────────────────────
 // COMPONENT
@@ -33,21 +60,37 @@ const DeviceManagementView: React.FC = () => {
     // STATE
     // ─────────────────────────────────────────
 
-    const [raspberries, setRaspberries] =
+    const [edgeDevices, setEdgeDevices] =
         useState<Raspberry[]>([]);
 
     const [sensorStations, setSensorStations] =
         useState<SensorStation[]>([]);
 
+    const [rooms, setRooms] =
+        useState<Room[]>([]);
+
     const [loading, setLoading] =
         useState(true);
 
-    // FORM
-    const [raspberryName, setRaspberryName] =
+    const [editingId, setEditingId] =
+        useState<number | null>(null);
+
+    const [errorMessage, setErrorMessage] =
         useState("");
+
+    // CREATE FORM
+
+    const [edgeDeviceName, setEdgeDeviceName] =
+        useState("");
+
+    const [edgeRoomId, setEdgeRoomId] =
+        useState<number | null>(null);
 
     const [sensorName, setSensorName] =
         useState("");
+
+    const [sensorRoomId, setSensorRoomId] =
+        useState<number | null>(null);
 
     // ─────────────────────────────────────────
     // LOAD DATA
@@ -59,18 +102,24 @@ const DeviceManagementView: React.FC = () => {
 
             getRaspberries(),
 
-            getSensorStations()
+            getSensorStations(),
+
+            getRooms()
 
         ])
 
-            .then(([raspberryRes, sensorRes]) => {
+            .then(([raspberryRes, sensorRes, roomRes]) => {
 
-                setRaspberries(
+                setEdgeDevices(
                     raspberryRes.data
                 );
 
                 setSensorStations(
                     sensorRes.data
+                );
+
+                setRooms(
+                    roomRes.data
                 );
 
             })
@@ -102,36 +151,67 @@ const DeviceManagementView: React.FC = () => {
     }, []);
 
     // ─────────────────────────────────────────
-    // CREATE RASPBERRY
+    // CREATE EDGE DEVICE
     // ─────────────────────────────────────────
 
-    const handleCreateRaspberry = () => {
+    const handleCreateEdgeDevice = () => {
 
-        if (!raspberryName) {
+        setErrorMessage("");
+
+        if (
+            !edgeDeviceName.trim()
+        ) {
+
+            setErrorMessage(
+                "Edge Device benötigt Namen."
+            );
+
+            return;
+        }
+
+        const duplicate = edgeDevices.find(
+
+            (d) =>
+
+                d.name
+                    .trim()
+                    .toLowerCase() ===
+
+                edgeDeviceName
+                    .trim()
+                    .toLowerCase()
+        );
+
+        if (duplicate) {
+
+            setErrorMessage(
+                "Edge Device existiert bereits."
+            );
+
             return;
         }
 
         createRaspberry({
 
-            name: raspberryName
+            name: edgeDeviceName,
+
+            roomId: edgeRoomId
 
         })
 
             .then(() => {
 
-                setRaspberryName("");
+                setEdgeDeviceName("");
 
                 loadDevices();
 
             })
 
-            .catch((error) => {
+            .catch(() => {
 
-                console.error(
-                    "Create raspberry failed:",
-                    error
+                setErrorMessage(
+                    "Edge Device konnte nicht erstellt werden."
                 );
-
             });
     };
 
@@ -141,13 +221,46 @@ const DeviceManagementView: React.FC = () => {
 
     const handleCreateSensorStation = () => {
 
-        if (!sensorName) {
+        setErrorMessage("");
+
+        if (
+            !sensorName.trim()
+        ) {
+
+            setErrorMessage(
+                "Sensorstation benötigt Namen."
+            );
+
+            return;
+        }
+
+        const duplicate = sensorStations.find(
+
+            (s) =>
+
+                s.name
+                    .trim()
+                    .toLowerCase() ===
+
+                sensorName
+                    .trim()
+                    .toLowerCase()
+        );
+
+        if (duplicate) {
+
+            setErrorMessage(
+                "Sensorstation existiert bereits."
+            );
+
             return;
         }
 
         createSensorStation({
 
-            name: sensorName
+            name: sensorName,
+
+            roomId: sensorRoomId
 
         })
 
@@ -159,21 +272,77 @@ const DeviceManagementView: React.FC = () => {
 
             })
 
-            .catch((error) => {
+            .catch(() => {
 
-                console.error(
-                    "Create sensor failed:",
-                    error
+                setErrorMessage(
+                    "Sensorstation konnte nicht erstellt werden."
                 );
-
             });
     };
 
     // ─────────────────────────────────────────
-    // DELETE RASPBERRY
+    // UPDATE EDGE DEVICE
     // ─────────────────────────────────────────
 
-    const handleDeleteRaspberry = (
+    const handleUpdateEdgeDevice = (
+        device: Raspberry
+    ) => {
+
+        updateRaspberry(
+            device.id,
+            device
+        )
+
+            .then(() => {
+
+                setEditingId(null);
+
+                loadDevices();
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Edge Device konnte nicht gespeichert werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // UPDATE SENSOR STATION
+    // ─────────────────────────────────────────
+
+    const handleUpdateSensorStation = (
+        sensor: SensorStation
+    ) => {
+
+        updateSensorStation(
+            sensor.id,
+            sensor
+        )
+
+            .then(() => {
+
+                setEditingId(null);
+
+                loadDevices();
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Sensorstation konnte nicht gespeichert werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // DELETE EDGE DEVICE
+    // ─────────────────────────────────────────
+
+    const handleDeleteEdgeDevice = (
         id: number
     ) => {
 
@@ -181,28 +350,27 @@ const DeviceManagementView: React.FC = () => {
 
             .then(() => {
 
-                setRaspberries(
+                setEdgeDevices(
 
-                    raspberries.filter(
+                    prev =>
 
-                        (r) => r.id !== id
-                    )
+                        prev.filter(
+                            (r) => r.id !== id
+                        )
                 );
 
             })
 
-            .catch((error) => {
+            .catch(() => {
 
-                console.error(
-                    "Delete raspberry failed:",
-                    error
+                setErrorMessage(
+                    "Edge Device konnte nicht gelöscht werden."
                 );
-
             });
     };
 
     // ─────────────────────────────────────────
-    // DELETE SENSOR
+    // DELETE SENSOR STATION
     // ─────────────────────────────────────────
 
     const handleDeleteSensor = (
@@ -215,21 +383,20 @@ const DeviceManagementView: React.FC = () => {
 
                 setSensorStations(
 
-                    sensorStations.filter(
+                    prev =>
 
-                        (s) => s.id !== id
-                    )
+                        prev.filter(
+                            (s) => s.id !== id
+                        )
                 );
 
             })
 
-            .catch((error) => {
+            .catch(() => {
 
-                console.error(
-                    "Delete sensor failed:",
-                    error
+                setErrorMessage(
+                    "Sensorstation konnte nicht gelöscht werden."
                 );
-
             });
     };
 
@@ -271,66 +438,129 @@ const DeviceManagementView: React.FC = () => {
                 Gerätemanagement
             </h1>
 
-            {/* ───────────────────────────── */}
+            {errorMessage && (
+
+                <div
+                    style={{
+                        color: "#ef4444",
+                        marginTop: 20
+                    }}
+                >
+                    {errorMessage}
+                </div>
+
+            )}
+
             {/* CREATE */}
-            {/* ───────────────────────────── */}
 
             <div
                 style={{
                     display: "flex",
                     gap: 12,
-                    marginTop: 20
+                    marginTop: 20,
+                    flexWrap: "wrap"
                 }}
             >
 
-                {/* Raspberry */}
+                {/* EDGE DEVICE */}
+
                 <input
-                    placeholder="Raspberry Name"
-
-                    value={raspberryName}
-
+                    style={inputStyle}
+                    placeholder="Edge Device Name"
+                    value={edgeDeviceName}
                     onChange={(e) =>
-                        setRaspberryName(
+                        setEdgeDeviceName(
                             e.target.value
                         )
                     }
                 />
 
+                <select
+                    style={inputStyle}
+                    onChange={(e) =>
+                        setEdgeRoomId(
+                            Number(
+                                e.target.value
+                            )
+                        )
+                    }
+                >
+
+                    <option>
+                        Raum wählen
+                    </option>
+
+                    {rooms.map((room) => (
+
+                        <option
+                            key={room.id}
+                            value={room.id}
+                        >
+                            {room.name}
+                        </option>
+
+                    ))}
+
+                </select>
+
                 <button
 
                     onClick={
-                        handleCreateRaspberry
+                        handleCreateEdgeDevice
                     }
 
                     style={{
                         padding: "12px 18px",
-
                         border: "none",
-
                         borderRadius: 8,
-
                         background: "#22c55e",
-
                         color: "#fff",
-
                         cursor: "pointer"
                     }}
                 >
-                    + Raspberry Pi
+                    + Edge Device
                 </button>
 
-                {/* Sensor */}
+                {/* SENSOR */}
+
                 <input
-                    placeholder="Sensor Name"
-
+                    style={inputStyle}
+                    placeholder="Sensorstation Name"
                     value={sensorName}
-
                     onChange={(e) =>
                         setSensorName(
                             e.target.value
                         )
                     }
                 />
+
+                <select
+                    style={inputStyle}
+                    onChange={(e) =>
+                        setSensorRoomId(
+                            Number(
+                                e.target.value
+                            )
+                        )
+                    }
+                >
+
+                    <option>
+                        Raum wählen
+                    </option>
+
+                    {rooms.map((room) => (
+
+                        <option
+                            key={room.id}
+                            value={room.id}
+                        >
+                            {room.name}
+                        </option>
+
+                    ))}
+
+                </select>
 
                 <button
 
@@ -340,15 +570,10 @@ const DeviceManagementView: React.FC = () => {
 
                     style={{
                         padding: "12px 18px",
-
                         border: "none",
-
                         borderRadius: 8,
-
                         background: "#3b82f6",
-
                         color: "#fff",
-
                         cursor: "pointer"
                     }}
                 >
@@ -357,77 +582,222 @@ const DeviceManagementView: React.FC = () => {
 
             </div>
 
-            {/* ───────────────────────────── */}
-            {/* RASPBERRIES */}
-            {/* ───────────────────────────── */}
+            {/* EDGE DEVICES */}
 
             <h2
                 style={{
-                    marginTop: 32
+                    marginTop: 40
                 }}
             >
-                Raspberry Pis
+                Edge Devices
             </h2>
 
             <div
                 style={{
-                    marginTop: 16
+                    marginTop: 12,
+                    color: "#94a3b8",
+                    display: "grid",
+                    gridTemplateColumns:
+                        "1fr 1fr 1fr auto",
+                    marginBottom: 8
                 }}
             >
 
-                {raspberries.map((device) => (
+                <span>Name</span>
+                <span>Raum</span>
+                <span>Status</span>
+                <span>Aktionen</span>
+
+            </div>
+
+            {edgeDevices.map((device) => (
+
+                <div
+
+                    key={device.id}
+
+                    style={{
+
+                        display: "grid",
+
+                        gridTemplateColumns:
+                            "1fr 1fr 1fr auto",
+
+                        gap: 12,
+
+                        padding: 16,
+
+                        background: "#0f172a",
+
+                        borderRadius: 10,
+
+                        marginBottom: 12,
+
+                        alignItems: "center"
+                    }}
+                >
+
+                    {editingId ===
+                    device.id ? (
+
+                        <>
+
+                            <input
+
+                                style={inputStyle}
+
+                                value={device.name}
+
+                                onChange={(e) =>
+
+                                    setEdgeDevices(
+
+                                        edgeDevices.map((d) =>
+
+                                            d.id === device.id
+
+                                                ? {
+                                                    ...d,
+                                                    name:
+                                                    e.target.value
+                                                }
+
+                                                : d
+                                        )
+                                    )
+                                }
+                            />
+
+                            <select
+
+                                style={inputStyle}
+
+                                value={device.roomId}
+
+                                onChange={(e) =>
+
+                                    setEdgeDevices(
+
+                                        edgeDevices.map((d) =>
+
+                                            d.id === device.id
+
+                                                ? {
+                                                    ...d,
+                                                    roomId:
+                                                        Number(
+                                                            e.target.value
+                                                        )
+                                                }
+
+                                                : d
+                                        )
+                                    )
+                                }
+
+                            >
+
+                                {rooms.map((room) => (
+
+                                    <option
+                                        key={room.id}
+                                        value={room.id}
+                                    >
+                                        {room.name}
+                                    </option>
+
+                                ))}
+
+                            </select>
+
+                        </>
+
+                    ) : (
+
+                        <>
+
+                            <span>
+                                🖥️ {device.name}
+                            </span>
+
+                            <span>
+                                {device.room?.name || "-"}
+                            </span>
+
+                        </>
+
+                    )}
+
+                    <span>
+
+                        <span
+                            style={{
+                                background:
+                                    device.status ===
+                                    "ONLINE"
+
+                                        ? "#14532d"
+
+                                        : "#7f1d1d",
+
+                                padding:
+                                    "4px 8px",
+
+                                borderRadius: 999
+                            }}
+                        >
+                            {device.status}
+                        </span>
+
+                    </span>
 
                     <div
-
-                        key={device.id}
-
                         style={{
-
-                            display: "grid",
-
-                            gridTemplateColumns:
-                                "1fr 1fr 1fr auto",
-
-                            gap: 12,
-
-                            padding: 16,
-
-                            background: "#0f172a",
-
-                            borderRadius: 10,
-
-                            marginBottom: 12
+                            display: "flex",
+                            gap: 8
                         }}
                     >
 
-                        <span>
-                            🖥️ {device.name}
-                        </span>
+                        <button
 
-                        <span>
-                            {device.deviceId}
-                        </span>
+                            onClick={() => {
 
-                        <span>
-                            {device.status}
-                        </span>
+                                if (
+                                    editingId ===
+                                    device.id
+                                ) {
+
+                                    handleUpdateEdgeDevice(
+                                        device
+                                    );
+
+                                } else {
+
+                                    setEditingId(
+                                        device.id
+                                    );
+                                }
+                            }}
+
+                        >
+                            {editingId ===
+                            device.id
+
+                                ? "💾"
+
+                                : "✏️"}
+                        </button>
 
                         <button
 
                             onClick={() =>
-                                handleDeleteRaspberry(
+                                handleDeleteEdgeDevice(
                                     device.id
                                 )
                             }
 
                             style={{
-                                background: "none",
-
-                                border: "none",
-
-                                color: "#ef4444",
-
-                                cursor: "pointer"
+                                color: "#ef4444"
                             }}
                         >
                             ✕
@@ -435,64 +805,203 @@ const DeviceManagementView: React.FC = () => {
 
                     </div>
 
-                ))}
+                </div>
 
-            </div>
+            ))}
 
-            {/* ───────────────────────────── */}
             {/* SENSOR STATIONS */}
-            {/* ───────────────────────────── */}
 
             <h2
                 style={{
-                    marginTop: 32
+                    marginTop: 40
                 }}
             >
                 Sensorstationen
             </h2>
 
-            <div
-                style={{
-                    marginTop: 16
-                }}
-            >
+            {sensorStations.map((sensor) => (
 
-                {sensorStations.map((sensor) => (
+                <div
+
+                    key={sensor.id}
+
+                    style={{
+
+                        display: "grid",
+
+                        gridTemplateColumns:
+                            "1fr 1fr 1fr auto",
+
+                        gap: 12,
+
+                        padding: 16,
+
+                        background: "#0f172a",
+
+                        borderRadius: 10,
+
+                        marginBottom: 12,
+
+                        alignItems: "center"
+                    }}
+                >
+
+                    {editingId ===
+                    sensor.id ? (
+
+                        <>
+
+                            <input
+
+                                style={inputStyle}
+
+                                value={sensor.name}
+
+                                onChange={(e) =>
+
+                                    setSensorStations(
+
+                                        sensorStations.map((s) =>
+
+                                            s.id === sensor.id
+
+                                                ? {
+                                                    ...s,
+                                                    name:
+                                                    e.target.value
+                                                }
+
+                                                : s
+                                        )
+                                    )
+                                }
+                            />
+
+                            <select
+
+                                style={inputStyle}
+
+                                value={sensor.roomId}
+
+                                onChange={(e) =>
+
+                                    setSensorStations(
+
+                                        sensorStations.map((s) =>
+
+                                            s.id === sensor.id
+
+                                                ? {
+                                                    ...s,
+                                                    roomId:
+                                                        Number(
+                                                            e.target.value
+                                                        )
+                                                }
+
+                                                : s
+                                        )
+                                    )
+                                }
+
+                            >
+
+                                {rooms.map((room) => (
+
+                                    <option
+                                        key={room.id}
+                                        value={room.id}
+                                    >
+                                        {room.name}
+                                    </option>
+
+                                ))}
+
+                            </select>
+
+                        </>
+
+                    ) : (
+
+                        <>
+
+                            <span>
+                                📡 {sensor.name}
+                            </span>
+
+                            <span>
+                                {
+                                    rooms.find(
+                                        (r) =>
+                                            r.id ===
+                                            sensor.roomId
+                                    )?.name || "-"
+                                }
+                            </span>
+
+                        </>
+
+                    )}
+
+                    <span>
+
+                        <span
+                            style={{
+                                background:
+                                    sensor.status ===
+                                    "ONLINE"
+
+                                        ? "#14532d"
+
+                                        : "#7f1d1d",
+
+                                padding:
+                                    "4px 8px",
+
+                                borderRadius: 999
+                            }}
+                        >
+                            {sensor.status}
+                        </span>
+
+                    </span>
 
                     <div
-
-                        key={sensor.id}
-
                         style={{
-
-                            display: "grid",
-
-                            gridTemplateColumns:
-                                "1fr 1fr 1fr auto",
-
-                            gap: 12,
-
-                            padding: 16,
-
-                            background: "#0f172a",
-
-                            borderRadius: 10,
-
-                            marginBottom: 12
+                            display: "flex",
+                            gap: 8
                         }}
                     >
 
-                        <span>
-                            📡 {sensor.name}
-                        </span>
+                        <button
 
-                        <span>
-                            {sensor.deviceId}
-                        </span>
+                            onClick={() => {
 
-                        <span>
-                            {sensor.status}
-                        </span>
+                                if (
+                                    editingId ===
+                                    sensor.id
+                                ) {
+
+                                    handleUpdateSensorStation(
+                                        sensor
+                                    );
+
+                                } else {
+
+                                    setEditingId(
+                                        sensor.id
+                                    );
+                                }
+                            }}
+
+                        >
+                            {editingId ===
+                            sensor.id
+
+                                ? "💾"
+
+                                : "✏️"}
+                        </button>
 
                         <button
 
@@ -503,13 +1012,7 @@ const DeviceManagementView: React.FC = () => {
                             }
 
                             style={{
-                                background: "none",
-
-                                border: "none",
-
-                                color: "#ef4444",
-
-                                cursor: "pointer"
+                                color: "#ef4444"
                             }}
                         >
                             ✕
@@ -517,11 +1020,12 @@ const DeviceManagementView: React.FC = () => {
 
                     </div>
 
-                ))}
+                </div>
 
-            </div>
+            ))}
 
         </div>
+
     );
 };
 
