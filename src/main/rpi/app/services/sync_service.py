@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 from app.adapters.db.config_repo import ConfigRepository
 from app.adapters.db.measurement_repo import MeasurementRepository
@@ -217,7 +217,7 @@ class SyncService:
         logger.info("Saved full Raspberry config for room_id=%s", config.room_id)
 
     async def run_pending_syncs(self, raspberry_id: int) -> None:
-        if not any(vars(self.pending_updates).values()):
+        if not any(getattr(self.pending_updates, f.name) for f in fields(self.pending_updates)):
             logger.debug("No pending sync requests for raspberry=%s", raspberry_id)
             return
 

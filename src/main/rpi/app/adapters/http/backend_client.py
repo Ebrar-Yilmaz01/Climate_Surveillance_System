@@ -14,7 +14,7 @@ from app.adapters.http.dto.registration_dto import (
     RaspberryRegistrationDTO,
     RegistrationResponseDTO,
 )
-from app.adapters.http.dto.sensor_data_dto import SensorDataBatchDTO, SensorDataDTO
+from app.adapters.http.dto.sensor_data_dto import SensorDataBatchDTO, SensorMeasurementDTO
 from app.adapters.http.dto.sensor_station_assignment_dto import (
     SensorStationAssignmentDTO,
 )
@@ -113,7 +113,7 @@ class BackendClient:
     async def upload_measurements(
         self,
         raspberry_id: str,
-        measurements: list[SensorDataDTO],
+        measurements: list[SensorMeasurementDTO],
     ) -> list[int]:
         logger.info(
             "Uploading measurement batch raspberry_id=%s count=%s",

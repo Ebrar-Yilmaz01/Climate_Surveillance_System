@@ -93,7 +93,7 @@ async def test_send_hint_exception_propagation(
 ):
     ble_client.send_hint_message = AsyncMock(side_effect=RuntimeError("BLE failed"))
 
-    with caplog.at_level("ERROR"):
+    with caplog.at_level("INFO"):
         with pytest.raises(RuntimeError, match="BLE failed"):
             await hint_service.send_hint(hint_message)
 
