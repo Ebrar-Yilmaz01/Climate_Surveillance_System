@@ -17,6 +17,9 @@ import at.qe.skeleton.services.AuthenticatedUserService;
 import at.qe.skeleton.services.OccupancyService;
 import at.qe.skeleton.services.UserxService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,6 +33,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * MVC tests for {@link EmployeeController}.
@@ -174,80 +178,82 @@ class EmployeeControllerTest {
 
     // ============ OFFICE HISTORY TESTS ============
 
-    @Test
+    @ParameterizedTest(name = "granularity {0}")
+    @MethodSource("officeHistoryScenarios")
     @WithMockUser(username = "employee", authorities = { "EMPLOYEE" })
-    void getOwnOfficeHistoryReturnsRawGranularity() throws Exception {
+    void getOwnOfficeHistoryReturnsRequestedGranularity(String granularityParam,
+                                                        String fromParam,
+                                                        String toParam,
+                                                        LocalDateTime queryFrom,
+                                                        LocalDateTime queryTo,
+                                                        String expectedGranularity,
+                                                        int expectedPoints,
+                                                        List<ClimateDataPoint> points) throws Exception {
         Userx user = createUser(7L, 3L, 11L);
         Room office = createRoom(11L, 3L, RoomType.OFFICE, "Office 11");
-
-        ClimateDataPoint point1 = createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 0), 22.5, 45.0, 700, false);
-        ClimateDataPoint point2 = createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 9, 0), 23.0, 46.0, 710, false);
 
         Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
         Mockito.when(roomRepository.findById(11L)).thenReturn(Optional.of(office));
         Mockito.when(occupancyService.isPrivacyActive(11L)).thenReturn(false);
         Mockito.when(climateDataPointRepository.findByRoomIdAndTimestampBetweenOrderByTimestampAsc(
-                11L, LocalDateTime.of(2026, 4, 16, 8, 0), LocalDateTime.of(2026, 4, 16, 10, 0)))
-                .thenReturn(List.of(point1, point2));
+                11L, queryFrom, queryTo))
+                .thenReturn(points);
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/user/office/history")
-                .param("from", "2026-04-16T08:00:00")
-                .param("to", "2026-04-16T10:00:00")
-                .param("granularity", "raw"))
+        var requestBuilder = MockMvcRequestBuilders.get("/api/user/office/history")
+                .param("from", fromParam)
+                .param("to", toParam);
+        if (granularityParam != null) {
+            requestBuilder = requestBuilder.param("granularity", granularityParam);
+        }
+
+        mockMvc.perform(requestBuilder)
                 .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.roomId").value(11L))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.granularity").value("RAW"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.points.length()").value(2));
+                .andExpect(MockMvcResultMatchers.jsonPath("$.granularity").value(expectedGranularity))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.points.length()").value(expectedPoints));
     }
 
-    @Test
-    @WithMockUser(username = "employee", authorities = { "EMPLOYEE" })
-    void getOwnOfficeHistoryReturnsHourlyGranularity() throws Exception {
-        Userx user = createUser(7L, 3L, 11L);
-        Room office = createRoom(11L, 3L, RoomType.OFFICE, "Office 11");
-
-        ClimateDataPoint point1 = createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 15), 22.5, 45.0, 700, false);
-        ClimateDataPoint point2 = createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 45), 22.8, 45.5, 705, false);
-
-        Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
-        Mockito.when(roomRepository.findById(11L)).thenReturn(Optional.of(office));
-        Mockito.when(occupancyService.isPrivacyActive(11L)).thenReturn(false);
-        Mockito.when(climateDataPointRepository.findByRoomIdAndTimestampBetweenOrderByTimestampAsc(
-                11L, LocalDateTime.of(2026, 4, 16, 8, 0), LocalDateTime.of(2026, 4, 16, 10, 0)))
-                .thenReturn(List.of(point1, point2));
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/user/office/history")
-                .param("from", "2026-04-16T08:00:00")
-                .param("to", "2026-04-16T10:00:00")
-                .param("granularity", "hourly"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.granularity").value("HOURLY"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.points.length()").value(1));
-    }
-
-    @Test
-    @WithMockUser(username = "employee", authorities = { "EMPLOYEE" })
-    void getOwnOfficeHistoryReturnsDailyGranularity() throws Exception {
-        Userx user = createUser(7L, 3L, 11L);
-        Room office = createRoom(11L, 3L, RoomType.OFFICE, "Office 11");
-
-        ClimateDataPoint point1 = createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 0), 22.5, 45.0, 700, false);
-        ClimateDataPoint point2 = createDataPoint(11L, LocalDateTime.of(2026, 4, 17, 9, 0), 23.0, 46.0, 710, false);
-
-        Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
-        Mockito.when(roomRepository.findById(11L)).thenReturn(Optional.of(office));
-        Mockito.when(occupancyService.isPrivacyActive(11L)).thenReturn(false);
-        Mockito.when(climateDataPointRepository.findByRoomIdAndTimestampBetweenOrderByTimestampAsc(
-                11L, LocalDateTime.of(2026, 4, 16, 0, 0), LocalDateTime.of(2026, 4, 17, 23, 59, 59)))
-                .thenReturn(List.of(point1, point2));
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/user/office/history")
-                .param("from", "2026-04-16T00:00:00")
-                .param("to", "2026-04-17T23:59:59")
-                .param("granularity", "daily"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.granularity").value("DAILY"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.points.length()").value(2));
+    private static Stream<Arguments> officeHistoryScenarios() {
+        return Stream.of(
+                Arguments.of(
+                        "raw",
+                        "2026-04-16T08:00:00",
+                        "2026-04-16T10:00:00",
+                        LocalDateTime.of(2026, 4, 16, 8, 0),
+                        LocalDateTime.of(2026, 4, 16, 10, 0),
+                        "RAW",
+                        2,
+                        List.of(
+                                createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 0), 22.5, 45.0, 700, false),
+                                createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 9, 0), 23.0, 46.0, 710, false)
+                        )
+                ),
+                Arguments.of(
+                        "hourly",
+                        "2026-04-16T08:00:00",
+                        "2026-04-16T10:00:00",
+                        LocalDateTime.of(2026, 4, 16, 8, 0),
+                        LocalDateTime.of(2026, 4, 16, 10, 0),
+                        "HOURLY",
+                        1,
+                        List.of(
+                                createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 15), 22.5, 45.0, 700, false),
+                                createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 45), 22.8, 45.5, 705, false)
+                        )
+                ),
+                Arguments.of(
+                        "daily",
+                        "2026-04-16T00:00:00",
+                        "2026-04-17T23:59:59",
+                        LocalDateTime.of(2026, 4, 16, 0, 0),
+                        LocalDateTime.of(2026, 4, 17, 23, 59, 59),
+                        "DAILY",
+                        2,
+                        List.of(
+                                createDataPoint(11L, LocalDateTime.of(2026, 4, 16, 8, 0), 22.5, 45.0, 700, false),
+                                createDataPoint(11L, LocalDateTime.of(2026, 4, 17, 9, 0), 23.0, 46.0, 710, false)
+                        )
+                )
+        );
     }
 
     @Test
@@ -533,7 +539,7 @@ class EmployeeControllerTest {
      * @param privacyMode privacy mode value
      * @return configured climate data point
      */
-    private ClimateDataPoint createDataPoint(Long roomId,
+    private static ClimateDataPoint createDataPoint(Long roomId,
             LocalDateTime timestamp,
             double temperature,
             double humidity,

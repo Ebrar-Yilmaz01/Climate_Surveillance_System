@@ -27,8 +27,8 @@ public class UserxMapper implements DTOMapper<Userx, UserxDTO>{
         if (user == null) {
             return null;
         }
-        UserxDTO dto = new UserxDTO(
-                user.getId(), 
+        return new UserxDTO(
+                user.getId(),
                 user.getCreateUser() != null ? user.getCreateUser().getId() : null,
                 user.getCreateDate(),
                 user.getUpdateUser() != null ? user.getUpdateUser().getId() : null, 
@@ -44,7 +44,6 @@ public class UserxMapper implements DTOMapper<Userx, UserxDTO>{
                 user.getRoles()
         );
 
-        return dto;
     }
 
     @Override
