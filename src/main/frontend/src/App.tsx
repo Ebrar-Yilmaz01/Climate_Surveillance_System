@@ -11,9 +11,11 @@ import {
     LoginsRoute,
     LogoutsRoute,
     ManageUsersRoute,
+    EmployeeDashboardRoute,
+    CompanyDashboardRoute,
     DashboardRoute,
     RoomDetailRoute,
-    ThresholdSettingsRoute,
+    ThresholdSettingsRoute, BuildingAdminDashboardRoute, SystemAdminDashboardRoute,
 } from "./routes";
 import PrivateRoute from './components/PrivateRoute';
 import { UserProvider } from "./Contexts/AuthenticatedUserContext";
@@ -30,6 +32,10 @@ const App: React.FC = () => {
                         <Route path={DashboardRoute.url}         Component={DashboardRoute.component} />
                         <Route path={RoomDetailRoute.url}        Component={RoomDetailRoute.component} />
                         <Route path={ThresholdSettingsRoute.url} Component={ThresholdSettingsRoute.component} />
+                        <Route path={EmployeeDashboardRoute.url} Component={EmployeeDashboardRoute.component} />
+                        <Route path={CompanyDashboardRoute.url} Component={CompanyDashboardRoute.component} />
+                        <Route path={BuildingAdminDashboardRoute.url} Component={BuildingAdminDashboardRoute.component} />
+                        <Route path={SystemAdminDashboardRoute.url} Component={SystemAdminDashboardRoute.component} />
 
                         {/* Protected Routes (authentication required) */}
                         <Route element={<PrivateRoute />}>

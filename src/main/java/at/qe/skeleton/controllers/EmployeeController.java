@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * REST controller exposing employee-facing climate and alert endpoints.
@@ -42,7 +43,7 @@ import java.util.Map;
 @Tag(name = "Employee Controller")
 @RestController
 @RequestMapping("/api/user")
-@PreAuthorize("hasAnyAuthority('EMPLOYEE','DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN','SYSTEM_ADMIN')")
+@PreAuthorize("hasAnyAuthority('EMPLOYEE','DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN')")
 public class EmployeeController {
 
     private final AuthenticatedUserService authenticatedUserService;
@@ -164,7 +165,7 @@ public class EmployeeController {
             .map(room -> climateDataPointRepository.findTopByRoomIdOrderByTimestampDesc(room.getId())
                 .map(point -> mapClimateData(room, point))
                 .orElse(null))
-            .filter(dto -> dto != null)
+            .filter(Objects::nonNull)
             .toList();
 
         return ResponseEntity.ok(response);

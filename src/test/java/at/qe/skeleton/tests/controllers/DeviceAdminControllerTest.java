@@ -17,6 +17,7 @@ import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.repositories.SensorStationRepository;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -74,7 +75,8 @@ class DeviceAdminControllerTest {
     @MockitoBean
     private RoomRepository roomRepository;
 
-    // ============ RASPBERRY TESTS ============
+    @MockitoBean
+    private RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     @Test
     @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
@@ -107,7 +109,7 @@ class DeviceAdminControllerTest {
     @Test
     @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
     void createRaspberryGeneratesDeviceId() throws Exception {
-        RaspberryCreateDTO payload = new RaspberryCreateDTO("Pi-New", DeviceStatus.ONLINE);
+        RaspberryCreateDTO payload = new RaspberryCreateDTO("Pi-New", DeviceStatus.ONLINE, "http://raspberry.local");
 
         Mockito.when(raspberryRepository.findByDeviceId(ArgumentMatchers.anyString())).thenReturn(Optional.empty());
         Mockito.when(raspberryRepository.save(ArgumentMatchers.any(Raspberry.class))).thenAnswer(invocation -> {

@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
  * @param roomId identifier of the assigned room.
  * @param status current operational status.
  * @param lastHeartbeat timestamp of the latest heartbeat event.
+ * @param notifyBaseUrl base URL used to push notifications to the Raspberry.
  */
 public record RaspberryDTO(
     Long id,
@@ -20,7 +21,8 @@ public record RaspberryDTO(
     String name,
     Long roomId,
     DeviceStatus status,
-    LocalDateTime lastHeartbeat
+    LocalDateTime lastHeartbeat,
+    String notifyBaseUrl
 ) {
 }
 

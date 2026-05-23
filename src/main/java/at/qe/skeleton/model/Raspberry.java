@@ -34,6 +34,8 @@ public class Raspberry implements Persistable<Long>, Serializable {
 
     private Long roomId;
 
+    private String notifyBaseUrl;
+
     @Enumerated(EnumType.STRING)
     private DeviceStatus status;
 
@@ -44,6 +46,7 @@ public class Raspberry implements Persistable<Long>, Serializable {
      * Creates an empty raspberry device instance.
      */
     public Raspberry() {
+        // Required by JPA.
     }
 
     @Override
@@ -112,6 +115,24 @@ public class Raspberry implements Persistable<Long>, Serializable {
      */
     public void setRoomId(Long roomId) {
         this.roomId = roomId;
+    }
+
+    /**
+     * Returns the base URL for raspberry notify callbacks.
+     *
+     * @return notify base URL
+     */
+    public String getNotifyBaseUrl() {
+        return notifyBaseUrl;
+    }
+
+    /**
+     * Sets the base URL for raspberry notify callbacks.
+     *
+     * @param notifyBaseUrl notify base URL
+     */
+    public void setNotifyBaseUrl(String notifyBaseUrl) {
+        this.notifyBaseUrl = notifyBaseUrl;
     }
 
     /**

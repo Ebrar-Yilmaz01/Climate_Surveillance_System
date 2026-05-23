@@ -13,10 +13,12 @@ import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.repositories.SensorStationRepository;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,16 +40,20 @@ import java.util.UUID;
  *
  * It provides CRUD endpoints for Raspberry and Sensor Station entities and
  * dedicated endpoints to assign devices to rooms and raspberries.
+ *
+ * Logging is included for registration and status changes.
  */
 @Tag(name = "Device Admin Controller")
 @RestController
 @RequestMapping("/api/admin")
 @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+@Slf4j
 public class DeviceAdminController {
 
     private final RaspberryRepository raspberryRepository;
     private final SensorStationRepository sensorStationRepository;
     private final RoomRepository roomRepository;
+    private final RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     /**
      * Creates a new device admin controller.
@@ -58,10 +64,12 @@ public class DeviceAdminController {
      */
     public DeviceAdminController(RaspberryRepository raspberryRepository,
                                  SensorStationRepository sensorStationRepository,
-                                 RoomRepository roomRepository) {
+                                 RoomRepository roomRepository,
+                                 RaspberryChangeNotifyService raspberryChangeNotifyService) {
         this.raspberryRepository = raspberryRepository;
         this.sensorStationRepository = sensorStationRepository;
         this.roomRepository = roomRepository;
+        this.raspberryChangeNotifyService = raspberryChangeNotifyService;
     }
 
     /**
@@ -93,8 +101,10 @@ public class DeviceAdminController {
         raspberry.setDeviceId(generateUniqueRaspberryDeviceId());
         raspberry.setName(raspberryCreateDTO.name());
         raspberry.setStatus(raspberryCreateDTO.status() == null ? DeviceStatus.OFFLINE : raspberryCreateDTO.status());
+        raspberry.setNotifyBaseUrl(raspberryCreateDTO.notifyBaseUrl());
 
         Raspberry savedRaspberry = raspberryRepository.save(raspberry);
+        log.info("Raspberry registered: id={} deviceId={} name={}", savedRaspberry.getId(), savedRaspberry.getDeviceId(), savedRaspberry.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapRaspberry(savedRaspberry));
     }
 
@@ -117,8 +127,12 @@ public class DeviceAdminController {
             existingRaspberry.setStatus(raspberryUpdateDTO.status());
         }
         existingRaspberry.setLastHeartbeat(raspberryUpdateDTO.lastHeartbeat());
+        existingRaspberry.setNotifyBaseUrl(raspberryUpdateDTO.notifyBaseUrl());
 
         Raspberry savedRaspberry = raspberryRepository.save(existingRaspberry);
+        if (savedRaspberry.getRoomId() != null) {
+            raspberryChangeNotifyService.notifyConfigForRoom(savedRaspberry.getRoomId());
+        }
         return ResponseEntity.ok(mapRaspberry(savedRaspberry));
     }
 
@@ -159,6 +173,7 @@ public class DeviceAdminController {
 
         existingRaspberry.setRoomId(assignmentDTO.roomId());
         Raspberry savedRaspberry = raspberryRepository.save(existingRaspberry);
+        raspberryChangeNotifyService.notifyConfigForRaspberry(savedRaspberry.getId());
         return ResponseEntity.ok(mapRaspberry(savedRaspberry));
     }
 
@@ -194,6 +209,7 @@ public class DeviceAdminController {
         sensorStation.setStatus(sensorStationCreateDTO.status() == null ? DeviceStatus.OFFLINE : sensorStationCreateDTO.status());
 
         SensorStation savedSensorStation = sensorStationRepository.save(sensorStation);
+        log.info("Sensor station registered: id={} deviceId={} name={}", savedSensorStation.getId(), savedSensorStation.getDeviceId(), savedSensorStation.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapSensorStation(savedSensorStation));
     }
 
@@ -211,12 +227,14 @@ public class DeviceAdminController {
     public ResponseEntity<SensorStationDTO> updateSensorStation(@PathVariable Long id,
                                                                 @Valid @RequestBody SensorStationUpdateDTO sensorStationUpdateDTO) {
         SensorStation existingSensorStation = loadExistingSensorStationOrThrow(id);
+        DeviceStatus previousStatus = existingSensorStation.getStatus();
         existingSensorStation.setName(sensorStationUpdateDTO.name());
         if (sensorStationUpdateDTO.status() != null) {
             existingSensorStation.setStatus(sensorStationUpdateDTO.status());
         }
 
         SensorStation savedSensorStation = sensorStationRepository.save(existingSensorStation);
+        logSensorStationStatusChange(savedSensorStation, previousStatus);
         return ResponseEntity.ok(mapSensorStation(savedSensorStation));
     }
 
@@ -257,6 +275,9 @@ public class DeviceAdminController {
 
         existingSensorStation.setRaspberryId(assignmentDTO.raspberryId());
         SensorStation savedSensorStation = sensorStationRepository.save(existingSensorStation);
+        if (savedSensorStation.getRaspberryId() != null) {
+            raspberryChangeNotifyService.notifyConfigForRaspberry(savedSensorStation.getRaspberryId());
+        }
         return ResponseEntity.ok(mapSensorStation(savedSensorStation));
     }
 
@@ -281,6 +302,9 @@ public class DeviceAdminController {
 
         existingSensorStation.setRoomId(assignmentDTO.roomId());
         SensorStation savedSensorStation = sensorStationRepository.save(existingSensorStation);
+        if (savedSensorStation.getRaspberryId() != null) {
+            raspberryChangeNotifyService.notifyConfigForRaspberry(savedSensorStation.getRaspberryId());
+        }
         return ResponseEntity.ok(mapSensorStation(savedSensorStation));
     }
 
@@ -297,7 +321,8 @@ public class DeviceAdminController {
             raspberry.getName(),
             raspberry.getRoomId(),
             raspberry.getStatus(),
-            raspberry.getLastHeartbeat()
+            raspberry.getLastHeartbeat(),
+            raspberry.getNotifyBaseUrl()
         );
     }
 
@@ -365,5 +390,20 @@ public class DeviceAdminController {
         } while (sensorStationRepository.findByDeviceId(candidate).isPresent());
         return candidate;
     }
-}
 
+    /**
+     * Logs sensor station online or offline transitions at warning level.
+     *
+     * @param sensorStation saved sensor station
+     * @param previousStatus status before the update
+     */
+    private void logSensorStationStatusChange(SensorStation sensorStation, DeviceStatus previousStatus) {
+        DeviceStatus currentStatus = sensorStation.getStatus();
+        if (currentStatus == null || currentStatus == previousStatus) {
+            return;
+        }
+        if (currentStatus == DeviceStatus.OFFLINE || currentStatus == DeviceStatus.ONLINE) {
+            log.warn("Sensor station status changed: id={} deviceId={} status={}", sensorStation.getId(), sensorStation.getDeviceId(), currentStatus);
+        }
+    }
+}

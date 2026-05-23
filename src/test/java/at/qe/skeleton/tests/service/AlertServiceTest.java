@@ -10,6 +10,8 @@ import at.qe.skeleton.repositories.TipRepository;
 import at.qe.skeleton.services.AlertService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -122,8 +124,13 @@ class AlertServiceTest {
         assertEquals("Consider ventilation to improve air quality.", captor.getValue().getMessage());
     }
 
-    @Test
-    void createOrUpdateAlert_shouldSetSeverityLow() {
+    @ParameterizedTest
+    @CsvSource({
+            "24.4,low",
+            "25.3,medium",
+            "27.0,high"
+    })
+    void createOrUpdateAlert_shouldSetSeverity(double value, String expectedSeverity) {
         Tip tip = new Tip();
         tip.setId(1L);
 
@@ -133,41 +140,9 @@ class AlertServiceTest {
                 .thenReturn(Optional.of(tip));
         when(alertRepository.save(any(Alert.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Alert result = alertService.createOrUpdateAlert(1L, MeasurementType.TEMPERATURE, 24.4, 24.0);
+        Alert result = alertService.createOrUpdateAlert(1L, MeasurementType.TEMPERATURE, value, 24.0);
 
-        assertEquals("low", result.getSeverity());
-    }
-
-    @Test
-    void createOrUpdateAlert_shouldSetSeverityMedium() {
-        Tip tip = new Tip();
-        tip.setId(1L);
-
-        when(alertRepository.findByRoomIdAndMeasurementTypeAndEndTimeIsNull(anyLong(), anyString()))
-                .thenReturn(Optional.empty());
-        when(tipRepository.findTopByMeasurementTypeAndConditionIgnoreCase(anyString(), anyString()))
-                .thenReturn(Optional.of(tip));
-        when(alertRepository.save(any(Alert.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Alert result = alertService.createOrUpdateAlert(1L, MeasurementType.TEMPERATURE, 25.3, 24.0);
-
-        assertEquals("medium", result.getSeverity());
-    }
-
-    @Test
-    void createOrUpdateAlert_shouldSetSeverityHigh() {
-        Tip tip = new Tip();
-        tip.setId(1L);
-
-        when(alertRepository.findByRoomIdAndMeasurementTypeAndEndTimeIsNull(anyLong(), anyString()))
-                .thenReturn(Optional.empty());
-        when(tipRepository.findTopByMeasurementTypeAndConditionIgnoreCase(anyString(), anyString()))
-                .thenReturn(Optional.of(tip));
-        when(alertRepository.save(any(Alert.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Alert result = alertService.createOrUpdateAlert(1L, MeasurementType.TEMPERATURE, 27.0, 24.0);
-
-        assertEquals("high", result.getSeverity());
+        assertEquals(expectedSeverity, result.getSeverity());
     }
 
     @Test

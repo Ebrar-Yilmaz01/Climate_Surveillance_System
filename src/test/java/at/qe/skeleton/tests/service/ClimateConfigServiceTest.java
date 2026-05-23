@@ -13,6 +13,7 @@ import at.qe.skeleton.model.TipCondition;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.repositories.ThresholdConfigRepository;
 import at.qe.skeleton.repositories.TipRepository;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -43,6 +44,9 @@ class ClimateConfigServiceTest {
 
     @Mock
     private TipRepository tipRepository;
+
+    @Mock
+    private RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     @InjectMocks
     private ClimateConfigService climateConfigService;
@@ -107,7 +111,7 @@ class ClimateConfigServiceTest {
             assertThat(result.temperatureMax()).isEqualTo(26.0);
             assertThat(result.humidityMin()).isEqualTo(30.0);
             assertThat(result.humidityMax()).isEqualTo(60.0);
-            assertThat(result.airQualityMin()).isEqualTo(0);
+            assertThat(result.airQualityMin()).isZero();
             assertThat(result.airQualityMax()).isEqualTo(100);
         }
 

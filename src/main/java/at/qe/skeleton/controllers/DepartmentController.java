@@ -45,8 +45,10 @@ import java.util.Objects;
 @Tag(name = "Department Controller")
 @RestController
 @RequestMapping("/api/department")
-@PreAuthorize("hasAnyAuthority('DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN','SYSTEM_ADMIN')")
+@PreAuthorize("hasAnyAuthority('DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN')")
 public class DepartmentController {
+
+    private static final String GRANULARITY_HOURLY = "HOURLY";
 
     private final AuthenticatedUserService authenticatedUserService;
     private final OccupancyService occupancyService;
@@ -158,7 +160,8 @@ public class DepartmentController {
         Room room = loadDepartmentRoomOrThrow(id, departmentId);
 
         String normalizedGranularity = normalizeGranularity(granularity);
-        if (room.getRoomType() == RoomType.OFFICE && ("RAW".equals(normalizedGranularity) || "HOURLY".equals(normalizedGranularity))) {
+        if (room.getRoomType() == RoomType.OFFICE
+            && ("RAW".equals(normalizedGranularity) || GRANULARITY_HOURLY.equals(normalizedGranularity))) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "OFFICE rooms only support aggregated history. Allowed values: daily, monthly"
@@ -280,7 +283,7 @@ public class DepartmentController {
         Map<LocalDateTime, List<ClimateDataPoint>> grouped = new LinkedHashMap<>();
         for (ClimateDataPoint point : points) {
             LocalDateTime bucket;
-            if ("HOURLY".equals(granularity)) {
+            if (GRANULARITY_HOURLY.equals(granularity)) {
                 bucket = point.getTimestamp().truncatedTo(ChronoUnit.HOURS);
             } else if ("DAILY".equals(granularity)) {
                 bucket = point.getTimestamp().toLocalDate().atStartOfDay();
@@ -310,7 +313,7 @@ public class DepartmentController {
     private String normalizeGranularity(String granularity) {
         String normalized = granularity == null ? "RAW" : granularity.trim().toUpperCase(Locale.ROOT);
         if (!"RAW".equals(normalized)
-            && !"HOURLY".equals(normalized)
+            && !GRANULARITY_HOURLY.equals(normalized)
             && !"DAILY".equals(normalized)
             && !"MONTHLY".equals(normalized)) {
             throw new ResponseStatusException(

@@ -37,6 +37,7 @@ public class Tip implements Persistable<Long>, Serializable {
      * Creates an empty tip instance.
      */
     public Tip() {
+        // Required by JPA.
     }
 
     @Override

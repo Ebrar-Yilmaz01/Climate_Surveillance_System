@@ -11,12 +11,14 @@ import java.time.LocalDateTime;
  * @param name updated human-readable device name.
  * @param status optional updated device status.
  * @param lastHeartbeat optional updated heartbeat timestamp.
+ * @param notifyBaseUrl optional base URL used to push notifications to the Raspberry.
  */
 public record RaspberryUpdateDTO(
     @NotBlank
     String name,
     DeviceStatus status,
-    LocalDateTime lastHeartbeat
+    LocalDateTime lastHeartbeat,
+    String notifyBaseUrl
 ) {
 }
 

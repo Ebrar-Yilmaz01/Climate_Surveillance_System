@@ -30,6 +30,7 @@ public class Building implements Persistable<Long>, Serializable {
      * Creates an empty building instance.
      */
     public Building() {
+        // Required by JPA.
     }
 
     @Override

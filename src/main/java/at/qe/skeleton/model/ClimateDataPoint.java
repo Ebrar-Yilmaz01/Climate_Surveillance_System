@@ -49,6 +49,7 @@ public class ClimateDataPoint implements Persistable<Long>, Serializable {
      * Creates an empty climate data point instance.
      */
     public ClimateDataPoint() {
+        // Required by JPA.
     }
 
     @Override
