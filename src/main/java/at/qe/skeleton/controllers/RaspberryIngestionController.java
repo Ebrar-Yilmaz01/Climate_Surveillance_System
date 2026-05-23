@@ -56,6 +56,8 @@ import java.util.Map;
 @Slf4j
 public class RaspberryIngestionController {
 
+    private static final String RASPBERRY_NOT_FOUND = "Raspberry not found";
+
     private final RaspberryRepository raspberryRepository;
     private final ClimateDataPointService climateDataPointService;
     private final ThresholdService thresholdService;
@@ -77,21 +79,19 @@ public class RaspberryIngestionController {
      * @param tipRepository repository used to persist tip suggestions
      * @param raspberryConfigService service used to build config responses
      */
-    public RaspberryIngestionController(RaspberryRepository raspberryRepository,
+    public RaspberryIngestionController(RaspberryIngestionRepositories repositories,
                                         ClimateDataPointService climateDataPointService,
                                         ThresholdService thresholdService,
                                         OccupancyService occupancyService,
-                                        AlertRepository alertRepository,
                                         AlertService alertService,
-                                        TipRepository tipRepository,
                                         RaspberryConfigService raspberryConfigService) {
-        this.raspberryRepository = raspberryRepository;
+        this.raspberryRepository = repositories.getRaspberryRepository();
         this.climateDataPointService = climateDataPointService;
         this.thresholdService = thresholdService;
         this.occupancyService = occupancyService;
-        this.alertRepository = alertRepository;
+        this.alertRepository = repositories.getAlertRepository();
         this.alertService = alertService;
-        this.tipRepository = tipRepository;
+        this.tipRepository = repositories.getTipRepository();
         this.raspberryConfigService = raspberryConfigService;
     }
 
@@ -135,8 +135,8 @@ public class RaspberryIngestionController {
     @PostMapping("/heartbeat")
     public ResponseEntity<Void> submitHeartbeat(@Valid @RequestBody HeartbeatDTO heartbeatDTO) {
         Raspberry raspberry = raspberryRepository.findById(heartbeatDTO.raspberryId())
-            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
-        raspberry.setLastHeartbeat(heartbeatDTO.timestamp() != null ? heartbeatDTO.timestamp() : LocalDateTime.now());
+            .orElseThrow(() -> new EntityNotFoundException(RASPBERRY_NOT_FOUND));
+        raspberry.setLastHeartbeat(heartbeatDTO.timestamp());
         if (heartbeatDTO.status() != null) {
             raspberry.setStatus(heartbeatDTO.status());
         }
@@ -156,7 +156,7 @@ public class RaspberryIngestionController {
     @PostMapping("/sensordata")
     public ResponseEntity<SensorDataUploadResponseDTO> submitSensorData(@Valid @RequestBody SensorDataBatchDTO batch) {
         Raspberry raspberry = raspberryRepository.findById(batch.raspberryId())
-            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
+            .orElseThrow(() -> new EntityNotFoundException(RASPBERRY_NOT_FOUND));
 
         List<Long> uploadedIds = new ArrayList<>();
         Map<Long, AlertDTO> activeAlerts = new LinkedHashMap<>();
@@ -215,7 +215,7 @@ public class RaspberryIngestionController {
         alert.setThreshold(alertReportDTO.threshold());
         alert.setActualValue(alertReportDTO.actualValue());
         alert.setSeverity(alertReportDTO.severity() != null ? alertReportDTO.severity() : "low");
-        alert.setStartTime(alertReportDTO.startTime() != null ? alertReportDTO.startTime() : LocalDateTime.now());
+        alert.setStartTime(alertReportDTO.startTime());
         alert.setEndTime(alertReportDTO.endTime());
         alert.setTipId(tipId);
 
@@ -240,9 +240,9 @@ public class RaspberryIngestionController {
     @PostMapping("/status")
     public ResponseEntity<Void> submitStatus(@Valid @RequestBody StatusUpdateDTO statusUpdateDTO) {
         Raspberry raspberry = raspberryRepository.findById(statusUpdateDTO.raspberryId())
-            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
+            .orElseThrow(() -> new EntityNotFoundException(RASPBERRY_NOT_FOUND));
         raspberry.setStatus(statusUpdateDTO.status());
-        raspberry.setLastHeartbeat(statusUpdateDTO.timestamp() != null ? statusUpdateDTO.timestamp() : LocalDateTime.now());
+        raspberry.setLastHeartbeat(statusUpdateDTO.timestamp());
         raspberryRepository.save(raspberry);
         return ResponseEntity.ok().build();
     }
@@ -258,8 +258,8 @@ public class RaspberryIngestionController {
     @PostMapping("/logs")
     public ResponseEntity<Void> submitLogs(@Valid @RequestBody LogBatchDTO logBatchDTO) {
         Raspberry raspberry = raspberryRepository.findById(logBatchDTO.raspberryId())
-            .orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
-        raspberry.setLastHeartbeat(logBatchDTO.timestamp() != null ? logBatchDTO.timestamp() : LocalDateTime.now());
+            .orElseThrow(() -> new EntityNotFoundException(RASPBERRY_NOT_FOUND));
+        raspberry.setLastHeartbeat(logBatchDTO.timestamp());
         raspberryRepository.save(raspberry);
         return ResponseEntity.accepted().build();
     }

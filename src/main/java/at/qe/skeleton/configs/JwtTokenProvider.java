@@ -17,11 +17,11 @@ import io.jsonwebtoken.security.SignatureException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.crypto.SecretKey;
-import java.security.Key;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -30,6 +30,9 @@ import java.util.UUID;
 
 @Component
 public class JwtTokenProvider {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JwtTokenProvider.class);
+    private static final String FAILED_MESSAGE = " failed : ";
 
     private final JwtConfig jwtConfig;
 
@@ -93,15 +96,15 @@ public class JwtTokenProvider {
             return Optional.of(jws);
 
         } catch (ExpiredJwtException exception) {
-            System.err.println("Request to parse expired JWT : " + token + " failed : " + exception.getMessage());
+            LOGGER.warn("Request to parse expired JWT : {}{}{}", token, FAILED_MESSAGE, exception.getMessage());
         } catch (UnsupportedJwtException exception) {
-            System.err.println("Request to parse unsupported JWT : " + token + " failed : " + exception.getMessage());
+            LOGGER.warn("Request to parse unsupported JWT : {}{}{}", token, FAILED_MESSAGE, exception.getMessage());
         } catch (MalformedJwtException exception) {
-            System.err.println("Request to parse invalid JWT : " + token + " failed : " + exception.getMessage());
+            LOGGER.warn("Request to parse invalid JWT : {}{}{}", token, FAILED_MESSAGE, exception.getMessage());
         } catch (SignatureException exception) {
-            System.err.println("Request to parse JWT with invalid signature : " + token + " failed : " + exception.getMessage());
+            LOGGER.warn("Request to parse JWT with invalid signature : {}{}{}", token, FAILED_MESSAGE, exception.getMessage());
         } catch (IllegalArgumentException exception) {
-            System.err.println("Request to parse empty or null JWT : " + token + " failed : " + exception.getMessage());
+            LOGGER.warn("Request to parse empty or null JWT : {}{}{}", token, FAILED_MESSAGE, exception.getMessage());
         }
         return Optional.empty();
     }

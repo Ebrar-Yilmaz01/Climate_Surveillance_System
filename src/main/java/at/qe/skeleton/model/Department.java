@@ -30,6 +30,7 @@ public class Department implements Persistable<Long>, Serializable {
      * Creates an empty department instance.
      */
     public Department() {
+        // Required by JPA.
     }
 
     @Override

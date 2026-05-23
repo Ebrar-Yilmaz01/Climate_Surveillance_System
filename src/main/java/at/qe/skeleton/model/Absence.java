@@ -44,6 +44,7 @@ public class Absence implements Persistable<Long>, Serializable {
      * Creates an empty absence instance.
      */
     public Absence() {
+        // Required by JPA.
     }
 
     @Override

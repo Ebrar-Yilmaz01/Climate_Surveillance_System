@@ -30,6 +30,10 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final String ROLE_MANAGEMENT = "MANAGEMENT";
+    private static final String ROLE_BUILDING_ADMIN = "BUILDING_ADMIN";
+    private static final String ROLE_SYSTEM_ADMIN = "SYSTEM_ADMIN";
+
     @Value("${cors.allowed-origins}")
     private String allowedOrigins;
     @Value("${cors.allowed-methods}")
@@ -100,16 +104,16 @@ public class SecurityConfig {
                 .requestMatchers("/api/raspberry/**").permitAll()
                 .requestMatchers("/api/health", "/api-docs/**", "/swagger-ui/**", "/h2-console/**").permitAll()
                 .requestMatchers("/api/user/**", "/api/users/**").hasAnyAuthority(
-                    "EMPLOYEE", "DEPARTMENT_HEAD", "MANAGEMENT", "BUILDING_ADMIN", "SYSTEM_ADMIN"
+                    "EMPLOYEE", "DEPARTMENT_HEAD", ROLE_MANAGEMENT, ROLE_BUILDING_ADMIN, ROLE_SYSTEM_ADMIN
                 )
                 .requestMatchers("/api/department/**").hasAnyAuthority(
-                    "DEPARTMENT_HEAD", "MANAGEMENT", "BUILDING_ADMIN", "SYSTEM_ADMIN"
+                    "DEPARTMENT_HEAD", ROLE_MANAGEMENT, ROLE_BUILDING_ADMIN, ROLE_SYSTEM_ADMIN
                 )
                 .requestMatchers("/api/management/**").hasAnyAuthority(
-                    "MANAGEMENT", "BUILDING_ADMIN", "SYSTEM_ADMIN"
+                    ROLE_MANAGEMENT, ROLE_BUILDING_ADMIN, ROLE_SYSTEM_ADMIN
                 )
-                .requestMatchers("/api/building/**").hasAuthority("BUILDING_ADMIN")
-                .requestMatchers("/api/admin/**").hasAuthority("SYSTEM_ADMIN")
+                .requestMatchers("/api/building/**").hasAuthority(ROLE_BUILDING_ADMIN)
+                .requestMatchers("/api/admin/**").hasAuthority(ROLE_SYSTEM_ADMIN)
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
             .exceptionHandling(exception -> exception

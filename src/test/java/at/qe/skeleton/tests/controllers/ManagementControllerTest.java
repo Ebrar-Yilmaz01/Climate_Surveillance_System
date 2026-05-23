@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -192,8 +191,8 @@ class ManagementControllerTest {
 
         when(roomRepository.findAll()).thenReturn(List.of(room1, room2, room3));
         when(departmentRepository.findAll()).thenReturn(List.of(departmentA, departmentB));
-        when(alertRepository.countByRoomIdInAndStartTimeBetween(eq(List.of(1L, 2L)), eq(from), eq(to))).thenReturn(5L);
-        when(alertRepository.countByRoomIdInAndStartTimeBetween(eq(List.of(3L)), eq(from), eq(to))).thenReturn(2L);
+        when(alertRepository.countByRoomIdInAndStartTimeBetween(List.of(1L, 2L), from, to)).thenReturn(5L);
+        when(alertRepository.countByRoomIdInAndStartTimeBetween(List.of(3L), from, to)).thenReturn(2L);
 
         mockMvc.perform(get("/api/management/violations/departments")
                         .param("from", "2026-05-01T00:00:00")

@@ -42,6 +42,7 @@ public class SensorStation implements Persistable<Long>, Serializable {
      * Creates an empty sensor station instance.
      */
     public SensorStation() {
+        // Required by JPA.
     }
 
     @Override
