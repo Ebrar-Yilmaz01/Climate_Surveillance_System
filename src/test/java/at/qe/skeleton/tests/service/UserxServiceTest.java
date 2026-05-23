@@ -232,28 +232,28 @@ public class UserxServiceTest {
     @Test
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testExceptionForEmptyUsername() {
-        Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> {
-            Optional<Userx> adminUser = userService.loadUser(1000L);
-            Assertions.assertFalse(adminUser.isEmpty(),
-                    "Admin user could not be loaded from test data source");
+        Optional<Userx> adminUser = userService.loadUser(1000L);
+        Assertions.assertFalse(adminUser.isEmpty(),
+                "Admin user could not be loaded from test data source");
 
-            Userx toBeCreatedUser = new Userx();
-            toBeCreatedUser.setPassword("passwd");
-            userService.saveUser(toBeCreatedUser);
-        });
+        Userx toBeCreatedUser = new Userx();
+        toBeCreatedUser.setPassword("passwd");
+
+        Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> userService.saveUser(toBeCreatedUser));
     }
 
     @Test
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testExceptionForEmptyUser() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> {
-            Optional<Userx> adminUser = userService.loadUser(1000L);
-            Assertions.assertFalse(adminUser.isEmpty(),
-                    "Admin user could not be loaded from test data source");
+        Optional<Userx> adminUser = userService.loadUser(1000L);
+        Assertions.assertFalse(adminUser.isEmpty(),
+                "Admin user could not be loaded from test data source");
 
-            Userx toBeCreatedUser = new Userx();
-            userService.saveUser(toBeCreatedUser);
-        });
+        Userx toBeCreatedUser = new Userx();
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> userService.saveUser(toBeCreatedUser));
     }
 
     @Test
@@ -261,10 +261,9 @@ public class UserxServiceTest {
         Assertions.assertThrows(
                 org.springframework.security.authentication.AuthenticationCredentialsNotFoundException.class,
                 () -> {
-                    for (Userx user : userService.getAllUsers()) {
-                        Assertions.fail(
-                                "Call to userService.getAllUsers should not work without proper authorization");
-                    }
+                    userService.getAllUsers();
+                    Assertions.fail(
+                            "Call to userService.getAllUsers should not work without proper authorization");
                 });
     }
 
@@ -272,10 +271,9 @@ public class UserxServiceTest {
     @WithMockUser(username = "user", authorities = {"EMPLOYEE"})
     public void testUnauthorizedLoadUsers() {
         Assertions.assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> {
-            for (Userx user : userService.getAllUsers()) {
-                Assertions.fail(
-                        "Call to userService.getAllUsers should not work without proper authorization");
-            }
+            userService.getAllUsers();
+            Assertions.fail(
+                    "Call to userService.getAllUsers should not work without proper authorization");
         });
     }
 
@@ -283,7 +281,7 @@ public class UserxServiceTest {
     @WithMockUser(username = "user1", authorities = {"EMPLOYEE"})
     public void testUnauthorizedLoadUser() {
         Assertions.assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> {
-            Optional<Userx> user = userService.loadUser(1000L);
+            userService.loadUser(1000L);
             Assertions.fail(
                     "Call to userService.loadUser should not work without proper authorization for other users than the authenticated one");
         });

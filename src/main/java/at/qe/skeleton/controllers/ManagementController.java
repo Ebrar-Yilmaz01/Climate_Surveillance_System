@@ -45,6 +45,9 @@ import java.util.Optional;
 @PreAuthorize("hasAuthority('MANAGEMENT')")
 public class ManagementController {
 
+    private static final String GRANULARITY_WEEKLY = "WEEKLY";
+    private static final String GRANULARITY_MONTHLY = "MONTHLY";
+
     private final RoomRepository roomRepository;
     private final DepartmentRepository departmentRepository;
     private final AlertRepository alertRepository;
@@ -227,7 +230,7 @@ public class ManagementController {
 
     private TrendDTO mapTrend(LocalDateTime bucketStart, String granularity, List<ClimateDataPoint> points) {
         Averages averages = calculateAverages(points);
-        LocalDateTime bucketEnd = "WEEKLY".equals(granularity)
+        LocalDateTime bucketEnd = GRANULARITY_WEEKLY.equals(granularity)
             ? bucketStart.toLocalDate().plusDays(6).atTime(LocalTime.MAX)
             : bucketStart.toLocalDate().plusMonths(1).minusDays(1).atTime(LocalTime.MAX);
 
@@ -241,7 +244,7 @@ public class ManagementController {
     }
 
     private LocalDateTime toTrendBucket(LocalDateTime timestamp, String granularity) {
-        if ("MONTHLY".equals(granularity)) {
+        if (GRANULARITY_MONTHLY.equals(granularity)) {
             return timestamp.withDayOfMonth(1).toLocalDate().atStartOfDay();
         }
         return timestamp.toLocalDate()
@@ -250,12 +253,12 @@ public class ManagementController {
     }
 
     private LocalDateTime defaultFromForGranularity(String granularity, LocalDateTime resolvedTo) {
-        return "MONTHLY".equals(granularity) ? resolvedTo.minusMonths(12) : resolvedTo.minusWeeks(12);
+        return GRANULARITY_MONTHLY.equals(granularity) ? resolvedTo.minusMonths(12) : resolvedTo.minusWeeks(12);
     }
 
     private String normalizeTrendGranularity(String granularity) {
-        String normalized = granularity == null ? "WEEKLY" : granularity.trim().toUpperCase(Locale.ROOT);
-        if (!"WEEKLY".equals(normalized) && !"MONTHLY".equals(normalized)) {
+        String normalized = granularity == null ? GRANULARITY_WEEKLY : granularity.trim().toUpperCase(Locale.ROOT);
+        if (!GRANULARITY_WEEKLY.equals(normalized) && !GRANULARITY_MONTHLY.equals(normalized)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid granularity. Allowed values: weekly, monthly");
         }
         return normalized;

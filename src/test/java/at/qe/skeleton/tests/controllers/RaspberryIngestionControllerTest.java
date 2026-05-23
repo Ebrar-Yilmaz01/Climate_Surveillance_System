@@ -115,6 +115,7 @@ Nicht abgedeckt sind noch:
         ein expliziter Test, dass submitAlert(...) bei measurementType = air_quality die Enum korrekt normalisiert.
  */
 import at.qe.skeleton.controllers.RaspberryIngestionController;
+import at.qe.skeleton.controllers.RaspberryIngestionRepositories;
 import at.qe.skeleton.dtos.AlertDTO;
 import at.qe.skeleton.dtos.AlertReportDTO;
 import at.qe.skeleton.dtos.HeartbeatDTO;
@@ -150,7 +151,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -205,7 +205,6 @@ class RaspberryIngestionControllerTest {
     @Mock
     private RaspberryConfigService raspberryConfigService;
 
-    @InjectMocks
     private RaspberryIngestionController raspberryIngestionController;
 
     private MockMvc mockMvc;
@@ -216,6 +215,20 @@ class RaspberryIngestionControllerTest {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+        RaspberryIngestionRepositories repositories = new RaspberryIngestionRepositories(
+                raspberryRepository,
+                alertRepository,
+                tipRepository
+        );
+        raspberryIngestionController = new RaspberryIngestionController(
+                repositories,
+                climateDataPointService,
+                thresholdService,
+                occupancyService,
+                alertService,
+                raspberryConfigService
+        );
 
         mockMvc = MockMvcBuilders.standaloneSetup(raspberryIngestionController)
                 .setControllerAdvice(new TestExceptionHandler())

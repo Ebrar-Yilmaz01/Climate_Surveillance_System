@@ -46,6 +46,7 @@ public class Raspberry implements Persistable<Long>, Serializable {
      * Creates an empty raspberry device instance.
      */
     public Raspberry() {
+        // Required by JPA.
     }
 
     @Override

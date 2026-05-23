@@ -43,6 +43,8 @@ import java.util.Map;
 @PreAuthorize("hasAuthority('BUILDING_ADMIN')")
 public class BuildingDataController {
 
+    private static final String GRANULARITY_HOURLY = "HOURLY";
+
     private final RoomRepository roomRepository;
     private final ClimateDataPointRepository climateDataPointRepository;
     private final AlertRepository alertRepository;
@@ -114,7 +116,7 @@ public class BuildingDataController {
 
         String normalizedGranularity = normalizeGranularity(granularity);
         if (room.getRoomType() == RoomType.OFFICE
-            && ("RAW".equals(normalizedGranularity) || "HOURLY".equals(normalizedGranularity))) {
+            && ("RAW".equals(normalizedGranularity) || GRANULARITY_HOURLY.equals(normalizedGranularity))) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "OFFICE rooms only support aggregated history. Allowed values: daily, monthly"
@@ -187,7 +189,7 @@ public class BuildingDataController {
         Map<LocalDateTime, List<ClimateDataPoint>> grouped = new LinkedHashMap<>();
         for (ClimateDataPoint point : points) {
             LocalDateTime bucket;
-            if ("HOURLY".equals(granularity)) {
+            if (GRANULARITY_HOURLY.equals(granularity)) {
                 bucket = point.getTimestamp().truncatedTo(ChronoUnit.HOURS);
             } else if ("DAILY".equals(granularity)) {
                 bucket = point.getTimestamp().toLocalDate().atStartOfDay();
@@ -217,7 +219,7 @@ public class BuildingDataController {
     private String normalizeGranularity(String granularity) {
         String normalized = granularity == null ? "RAW" : granularity.trim().toUpperCase(Locale.ROOT);
         if (!"RAW".equals(normalized)
-            && !"HOURLY".equals(normalized)
+            && !GRANULARITY_HOURLY.equals(normalized)
             && !"DAILY".equals(normalized)
             && !"MONTHLY".equals(normalized)) {
             throw new ResponseStatusException(

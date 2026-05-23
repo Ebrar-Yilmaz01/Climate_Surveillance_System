@@ -88,6 +88,7 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
     return getRoles();
   }
 
+  @Override
   public String getUsername() {
     return username;
   }
@@ -96,6 +97,7 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
     this.username = username;
   }
 
+  @Override
   public String getPassword() {
     return password;
   }
@@ -136,6 +138,7 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
     this.phone = phone;
   }
 
+  @Override
   public boolean isEnabled() {
     return enabled;
   }

@@ -38,6 +38,7 @@ public class Room implements Persistable<Long>, Serializable {
      * Creates an empty room instance.
      */
     public Room() {
+        // Required by JPA.
     }
 
     @Override
