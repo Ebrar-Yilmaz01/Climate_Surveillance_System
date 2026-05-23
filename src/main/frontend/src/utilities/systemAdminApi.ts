@@ -295,6 +295,22 @@ export const createDepartment =
     ) =>
         api.post("/admin/departments", department);
 
+export const updateDepartment =
+    (
+        id: number,
+        department: Partial<Department>
+    ) =>
+        api.put(
+            `/admin/departments/${id}`,
+            department
+        );
+
+export const deleteDepartment =
+    (id: number) =>
+        api.delete(
+            `/admin/departments/${id}`
+        );
+
 // ─────────────────────────────
 // ROOM ENDPOINTS
 // ─────────────────────────────
@@ -315,6 +331,12 @@ export const updateRoom =
         room: Partial<Room>
     ) =>
         api.put(`/admin/rooms/${id}`, room);
+
+export const deleteRoom =
+    (id: number) =>
+        api.delete(
+            `/admin/rooms/${id}`
+        );
 
 export const updateRoomType =
     (
