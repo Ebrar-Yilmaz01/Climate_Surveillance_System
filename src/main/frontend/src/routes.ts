@@ -12,6 +12,7 @@ import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
 import SystemAdminDashboard from "./views/SystemAdminDashboard";
+import ManagerDashboard from "./views/ManagerDashboard";
 
 
 /**
@@ -34,6 +35,11 @@ export const LoginsRoute = {
 export const LogoutsRoute = {
     url: ROUTES.LOGOUT,
     component: Logout
+}
+
+export const ManagerDashboardRoute ={
+    url: ROUTES.DASHBOARD,
+    component: ManagerDashboard
 }
 
 export const EmployeeDashboardRoute = {
