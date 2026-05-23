@@ -131,7 +131,7 @@ class DeviceAdminControllerTest {
     @Test
     @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
     void createRaspberryDefaultsToOfflineStatus() throws Exception {
-        RaspberryCreateDTO payload = new RaspberryCreateDTO("Pi-Offline", null);
+        RaspberryCreateDTO payload = new RaspberryCreateDTO("Pi-Offline", null, null);
 
         Mockito.when(raspberryRepository.findByDeviceId(ArgumentMatchers.anyString())).thenReturn(Optional.empty());
         Mockito.when(raspberryRepository.save(ArgumentMatchers.any(Raspberry.class))).thenAnswer(invocation -> {
@@ -152,7 +152,7 @@ class DeviceAdminControllerTest {
     @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
     void updateRaspberry() throws Exception {
         Long raspberryId = 5L;
-        RaspberryUpdateDTO payload = new RaspberryUpdateDTO("Pi-Updated", DeviceStatus.ONLINE, null);
+        RaspberryUpdateDTO payload = new RaspberryUpdateDTO("Pi-Updated", DeviceStatus.ONLINE, null, null);
 
         Raspberry existingRaspberry = new Raspberry();
         existingRaspberry.setId(raspberryId);
@@ -177,7 +177,7 @@ class DeviceAdminControllerTest {
     @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
     void updateRaspberryNotFound() throws Exception {
         Long raspberryId = 999L;
-        RaspberryUpdateDTO payload = new RaspberryUpdateDTO("Pi-Update", null, null);
+        RaspberryUpdateDTO payload = new RaspberryUpdateDTO("Pi-Update", null, null, null);
 
         Mockito.when(raspberryRepository.findById(raspberryId)).thenReturn(Optional.empty());
 
