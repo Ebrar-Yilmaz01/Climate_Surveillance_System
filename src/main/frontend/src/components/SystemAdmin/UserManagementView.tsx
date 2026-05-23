@@ -11,9 +11,34 @@ import {
 
     deleteUser,
 
-    createUser
+    createUser,
+
+    updateUser,
+
+    updateUserRoles
 
 } from "../../utilities/systemAdminApi";
+
+// ─────────────────────────────────────────────
+// INPUT STYLE
+// ─────────────────────────────────────────────
+
+const inputStyle: React.CSSProperties = {
+
+    background: "#1e293b",
+
+    border: "1px solid #334155",
+
+    borderRadius: 8,
+
+    padding: "10px 12px",
+
+    color: "#fff",
+
+    outline: "none",
+
+    width: "100%"
+};
 
 // ─────────────────────────────────────────────
 // COMPONENT
@@ -34,7 +59,19 @@ const UserManagementView: React.FC = () => {
     const [creating, setCreating] =
         useState(false);
 
-    // FORM
+    const [editingUserId, setEditingUserId] =
+        useState<number | null>(null);
+
+    const [errorMessage, setErrorMessage] =
+        useState("");
+
+    const [editErrorMessage, setEditErrorMessage] =
+        useState("");
+
+    // ─────────────────────────────────────────
+    // CREATE FORM
+    // ─────────────────────────────────────────
+
     const [username, setUsername] =
         useState("");
 
@@ -49,6 +86,9 @@ const UserManagementView: React.FC = () => {
 
     const [email, setEmail] =
         useState("");
+
+    const [roles, setRoles] =
+        useState<string[]>([]);
 
     // ─────────────────────────────────────────
     // LOAD USERS
@@ -93,10 +133,10 @@ const UserManagementView: React.FC = () => {
     }, []);
 
     // ─────────────────────────────────────────
-    // DELETE USER
+    // DISABLE USER
     // ─────────────────────────────────────────
 
-    const handleDeleteUser = (
+    const handleDisableUser = (
         id: number
     ) => {
 
@@ -106,9 +146,19 @@ const UserManagementView: React.FC = () => {
 
                 setUsers(
 
-                    users.filter(
-                        (u) => u.id !== id
-                    )
+                    prev =>
+
+                        prev.map((u) =>
+
+                            u.id === id
+
+                                ? {
+                                    ...u,
+                                    enabled: false
+                                }
+
+                                : u
+                        )
                 );
 
             })
@@ -116,7 +166,55 @@ const UserManagementView: React.FC = () => {
             .catch((error) => {
 
                 console.error(
-                    "Delete failed:",
+                    "Disable failed:",
+                    error
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // ENABLE USER
+    // ─────────────────────────────────────────
+
+    const handleEnableUser = (
+        user: AdminUser
+    ) => {
+
+        updateUser(
+
+            user.id,
+
+            {
+                enabled: true
+            }
+
+        )
+
+            .then(() => {
+
+                setUsers(
+
+                    prev =>
+
+                        prev.map((u) =>
+
+                            u.id === user.id
+
+                                ? {
+                                    ...u,
+                                    enabled: true
+                                }
+
+                                : u
+                        )
+                );
+
+            })
+
+            .catch((error) => {
+
+                console.error(
+                    "Enable failed:",
                     error
                 );
             });
@@ -128,13 +226,37 @@ const UserManagementView: React.FC = () => {
 
     const handleCreateUser = () => {
 
+        setErrorMessage("");
+
         if (
-            !username ||
-            !password ||
-            !firstName ||
-            !lastName ||
-            !email
+            !username.trim() ||
+            !password.trim() ||
+            !firstName.trim() ||
+            !lastName.trim() ||
+            !email.trim()
         ) {
+
+            setErrorMessage(
+                "Bitte alle Felder ausfüllen."
+            );
+
+            return;
+        }
+
+        if (!email.includes("@")) {
+
+            setErrorMessage(
+                "Ungültige Email-Adresse."
+            );
+
+            return;
+        }
+
+        if (password.length < 6) {
+
+            setErrorMessage(
+                "Passwort muss mindestens 6 Zeichen haben."
+            );
 
             return;
         }
@@ -151,13 +273,14 @@ const UserManagementView: React.FC = () => {
 
             lastName,
 
-            email
+            email,
+
+            roles
 
         })
 
             .then(() => {
 
-                // reset form
                 setUsername("");
 
                 setPassword("");
@@ -168,7 +291,10 @@ const UserManagementView: React.FC = () => {
 
                 setEmail("");
 
-                // reload users
+                setRoles([]);
+
+                setErrorMessage("");
+
                 loadUsers();
 
             })
@@ -180,6 +306,21 @@ const UserManagementView: React.FC = () => {
                     error
                 );
 
+                if (
+                    error.response?.status === 409
+                ) {
+
+                    setErrorMessage(
+                        "Username existiert bereits."
+                    );
+
+                } else {
+
+                    setErrorMessage(
+                        "Benutzer konnte nicht erstellt werden."
+                    );
+                }
+
             })
 
             .finally(() => {
@@ -187,6 +328,133 @@ const UserManagementView: React.FC = () => {
                 setCreating(false);
 
             });
+    };
+
+    // ─────────────────────────────────────────
+    // UPDATE USER
+    // ─────────────────────────────────────────
+
+    const handleUpdateUser = (
+        user: AdminUser
+    ) => {
+
+        setEditErrorMessage("");
+
+        if (
+            !user.username?.trim() ||
+            !user.firstName?.trim() ||
+            !user.lastName?.trim() ||
+            !user.email?.trim()
+        ) {
+
+            setEditErrorMessage(
+                "Alle Felder müssen ausgefüllt sein."
+            );
+
+            return;
+        }
+
+        if (!user.email.includes("@")) {
+
+            setEditErrorMessage(
+                "Ungültige Email-Adresse."
+            );
+
+            return;
+        }
+
+        if (
+            user.password &&
+            user.password.length > 0 &&
+            user.password.length < 6
+        ) {
+
+            setEditErrorMessage(
+                "Passwort muss mindestens 6 Zeichen haben."
+            );
+
+            return;
+        }
+
+        updateUser(
+
+            user.id,
+
+            {
+
+                username: user.username,
+
+                password: user.password,
+
+                firstName: user.firstName,
+
+                lastName: user.lastName,
+
+                email: user.email,
+
+                enabled: user.enabled
+            }
+
+        )
+
+            .then(() => {
+
+                return updateUserRoles(
+                    user.id,
+                    user.roles
+                );
+
+            })
+
+            .then(() => {
+
+                setEditingUserId(null);
+
+                loadUsers();
+
+            })
+
+            .catch((error) => {
+
+                console.error(
+                    "Update failed:",
+                    error
+                );
+
+                setEditErrorMessage(
+                    "Benutzer konnte nicht gespeichert werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // UPDATE LOCAL FIELD
+    // ─────────────────────────────────────────
+
+    const updateField = (
+
+        id: number,
+
+        field: keyof AdminUser,
+
+        value: any
+
+    ) => {
+
+        setUsers(
+
+            users.map((u) =>
+
+                u.id === id
+
+                    ? {
+                        ...u,
+                        [field]: value
+                    }
+
+                    : u
+            )
+        );
     };
 
     // ─────────────────────────────────────────
@@ -217,8 +485,11 @@ const UserManagementView: React.FC = () => {
         <div
             style={{
                 flex: 1,
+
                 padding: 30,
+
                 background: "#020817",
+
                 color: "#fff"
             }}
         >
@@ -227,12 +498,11 @@ const UserManagementView: React.FC = () => {
                 Userverwaltung
             </h1>
 
-            {/* ───────────────────────────── */}
             {/* CREATE USER */}
-            {/* ───────────────────────────── */}
 
             <div
                 style={{
+
                     marginTop: 24,
 
                     padding: 20,
@@ -251,10 +521,9 @@ const UserManagementView: React.FC = () => {
             >
 
                 <input
+                    style={inputStyle}
                     placeholder="Username"
-
                     value={username}
-
                     onChange={(e) =>
                         setUsername(
                             e.target.value
@@ -263,12 +532,10 @@ const UserManagementView: React.FC = () => {
                 />
 
                 <input
+                    style={inputStyle}
                     type="password"
-
                     placeholder="Passwort"
-
                     value={password}
-
                     onChange={(e) =>
                         setPassword(
                             e.target.value
@@ -277,10 +544,9 @@ const UserManagementView: React.FC = () => {
                 />
 
                 <input
+                    style={inputStyle}
                     placeholder="Vorname"
-
                     value={firstName}
-
                     onChange={(e) =>
                         setFirstName(
                             e.target.value
@@ -289,10 +555,9 @@ const UserManagementView: React.FC = () => {
                 />
 
                 <input
+                    style={inputStyle}
                     placeholder="Nachname"
-
                     value={lastName}
-
                     onChange={(e) =>
                         setLastName(
                             e.target.value
@@ -301,16 +566,93 @@ const UserManagementView: React.FC = () => {
                 />
 
                 <input
+                    style={inputStyle}
                     placeholder="Email"
-
                     value={email}
-
                     onChange={(e) =>
                         setEmail(
                             e.target.value
                         )
                     }
                 />
+
+                {/* ROLES */}
+
+                <div
+                    style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8
+                    }}
+                >
+
+                    {[
+                        "EMPLOYEE",
+                        "BUILDING_ADMIN",
+                        "SYSTEM_ADMIN",
+                        "MANAGEMENT"
+                    ].map((role) => (
+
+                        <label
+                            key={role}
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 8
+                            }}
+                        >
+
+                            <input
+
+                                type="checkbox"
+
+                                checked={
+                                    roles.includes(role)
+                                }
+
+                                onChange={(e) => {
+
+                                    if (e.target.checked) {
+
+                                        setRoles([
+                                            ...roles,
+                                            role
+                                        ]);
+
+                                    } else {
+
+                                        setRoles(
+
+                                            roles.filter(
+                                                (r) => r !== role
+                                            )
+                                        );
+                                    }
+                                }}
+                            />
+
+                            {role}
+
+                        </label>
+
+                    ))}
+
+                </div>
+
+                {/* CREATE ERROR */}
+
+                {errorMessage && (
+
+                    <div
+                        style={{
+                            color: "#ef4444",
+                            fontSize: 14
+                        }}
+                    >
+                        {errorMessage}
+                    </div>
+
+                )}
 
                 <button
 
@@ -329,7 +671,9 @@ const UserManagementView: React.FC = () => {
 
                         color: "#fff",
 
-                        cursor: "pointer"
+                        cursor: "pointer",
+
+                        padding: 12
                     }}
                 >
 
@@ -341,9 +685,23 @@ const UserManagementView: React.FC = () => {
 
             </div>
 
-            {/* ───────────────────────────── */}
+            {/* EDIT ERROR */}
+
+            {editErrorMessage && (
+
+                <div
+                    style={{
+                        color: "#ef4444",
+                        marginTop: 20,
+                        marginBottom: 10
+                    }}
+                >
+                    {editErrorMessage}
+                </div>
+
+            )}
+
             {/* USER LIST */}
-            {/* ───────────────────────────── */}
 
             <div
                 style={{
@@ -351,86 +709,399 @@ const UserManagementView: React.FC = () => {
                 }}
             >
 
-                {users.map((user) => (
+                {users.map((user) => {
 
-                    <div
+                    const editing =
+                        editingUserId ===
+                        user.id;
 
-                        key={user.id}
+                    return (
 
-                        style={{
+                        <div
 
-                            display: "grid",
-
-                            gridTemplateColumns:
-                                "2fr 1fr 1fr auto",
-
-                            gap: 12,
-
-                            padding: 16,
-
-                            background: "#0f172a",
-
-                            borderRadius: 10,
-
-                            marginBottom: 12,
-
-                            alignItems: "center"
-                        }}
-                    >
-
-                        {/* NAME */}
-                        <span>
-
-                            {user.firstName}
-                            {" "}
-                            {user.lastName}
-
-                        </span>
-
-                        {/* ROLE */}
-                        <span>
-
-                            {user.roles?.join(", ")
-                                || "-"}
-
-                        </span>
-
-                        {/* ROOM */}
-                        <span>
-
-                            {user.roomId
-                                ? `Raum ${user.roomId}`
-                                : "-"}
-
-                        </span>
-
-                        {/* DELETE */}
-                        <button
-
-                            onClick={() =>
-                                handleDeleteUser(
-                                    user.id
-                                )
-                            }
+                            key={user.id}
 
                             style={{
-                                background: "none",
 
-                                border: "none",
+                                display: "grid",
 
-                                color: "#ef4444",
+                                gridTemplateColumns:
+                                    "1.5fr 1.5fr 2fr 2fr 2fr auto auto",
 
-                                cursor: "pointer",
+                                gap: 12,
 
-                                fontSize: 18
+                                padding: 16,
+
+                                background:
+                                    user.enabled
+                                        ? "#0f172a"
+                                        : "#3f3f46",
+
+                                opacity:
+                                    user.enabled
+                                        ? 1
+                                        : 0.6,
+
+                                borderRadius: 10,
+
+                                marginBottom: 12,
+
+                                alignItems: "center"
                             }}
                         >
-                            ✕
-                        </button>
 
-                    </div>
+                            {/* USERNAME */}
 
-                ))}
+                            {editing ? (
+
+                                <input
+
+                                    style={inputStyle}
+
+                                    placeholder="Username"
+
+                                    value={
+                                        user.username
+                                    }
+
+                                    onChange={(e) =>
+                                        updateField(
+
+                                            user.id,
+
+                                            "username",
+
+                                            e.target.value
+                                        )
+                                    }
+                                />
+
+                            ) : (
+
+                                <span>
+                                    {user.username}
+                                </span>
+
+                            )}
+
+                            {/* PASSWORD */}
+
+                            {editing ? (
+
+                                <input
+
+                                    style={inputStyle}
+
+                                    type="password"
+
+                                    placeholder="Neues Passwort"
+
+                                    value={
+                                        user.password || ""
+                                    }
+
+                                    onChange={(e) =>
+                                        updateField(
+
+                                            user.id,
+
+                                            "password",
+
+                                            e.target.value
+                                        )
+                                    }
+                                />
+
+                            ) : (
+
+                                <span>
+                                    ••••••••
+                                </span>
+
+                            )}
+
+                            {/* NAME */}
+
+                            {editing ? (
+
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        gap: 8
+                                    }}
+                                >
+
+                                    <input
+
+                                        style={inputStyle}
+
+                                        placeholder="Vorname"
+
+                                        value={
+                                            user.firstName
+                                        }
+
+                                        onChange={(e) =>
+                                            updateField(
+
+                                                user.id,
+
+                                                "firstName",
+
+                                                e.target.value
+                                            )
+                                        }
+                                    />
+
+                                    <input
+
+                                        style={inputStyle}
+
+                                        placeholder="Nachname"
+
+                                        value={
+                                            user.lastName
+                                        }
+
+                                        onChange={(e) =>
+                                            updateField(
+
+                                                user.id,
+
+                                                "lastName",
+
+                                                e.target.value
+                                            )
+                                        }
+                                    />
+
+                                </div>
+
+                            ) : (
+
+                                <span>
+                                    {user.firstName}
+                                    {" "}
+                                    {user.lastName}
+                                </span>
+
+                            )}
+
+                            {/* EMAIL */}
+
+                            {editing ? (
+
+                                <input
+
+                                    style={inputStyle}
+
+                                    placeholder="Email"
+
+                                    value={
+                                        user.email
+                                    }
+
+                                    onChange={(e) =>
+                                        updateField(
+
+                                            user.id,
+
+                                            "email",
+
+                                            e.target.value
+                                        )
+                                    }
+                                />
+
+                            ) : (
+
+                                <span>
+                                    {user.email}
+                                </span>
+
+                            )}
+
+                            {/* ROLES */}
+
+                            {editing ? (
+
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: 6
+                                    }}
+                                >
+
+                                    {[
+                                        "EMPLOYEE",
+                                        "BUILDING_ADMIN",
+                                        "SYSTEM_ADMIN",
+                                        "MANAGEMENT"
+                                    ].map((role) => (
+
+                                        <label
+                                            key={role}
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: 6
+                                            }}
+                                        >
+
+                                            <input
+
+                                                type="checkbox"
+
+                                                checked={
+                                                    user.roles.includes(role)
+                                                }
+
+                                                onChange={(e) => {
+
+                                                    let updatedRoles;
+
+                                                    if (e.target.checked) {
+
+                                                        updatedRoles = [
+                                                            ...user.roles,
+                                                            role
+                                                        ];
+
+                                                    } else {
+
+                                                        updatedRoles =
+
+                                                            user.roles.filter(
+                                                                (r) => r !== role
+                                                            );
+                                                    }
+
+                                                    updateField(
+
+                                                        user.id,
+
+                                                        "roles",
+
+                                                        updatedRoles
+                                                    );
+                                                }}
+                                            />
+
+                                            {role}
+
+                                        </label>
+
+                                    ))}
+
+                                </div>
+
+                            ) : (
+
+                                <span>
+                                    {
+                                        user.roles?.join(", ")
+                                    }
+                                </span>
+
+                            )}
+
+                            {/* EDIT / SAVE */}
+
+                            <button
+
+                                onClick={() => {
+
+                                    if (editing) {
+
+                                        handleUpdateUser(
+                                            user
+                                        );
+
+                                    } else {
+
+                                        setEditingUserId(
+                                            user.id
+                                        );
+                                    }
+                                }}
+
+                                style={{
+                                    background: "none",
+
+                                    border: "none",
+
+                                    color: "#3b82f6",
+
+                                    cursor: "pointer",
+
+                                    fontSize: 18
+                                }}
+                            >
+
+                                {editing
+                                    ? "💾"
+                                    : "✏️"}
+
+                            </button>
+
+                            {/* ENABLE / DISABLE */}
+
+                            {user.enabled ? (
+
+                                <button
+
+                                    onClick={() =>
+                                        handleDisableUser(
+                                            user.id
+                                        )
+                                    }
+
+                                    style={{
+                                        background: "none",
+
+                                        border: "none",
+
+                                        color: "#ef4444",
+
+                                        cursor: "pointer",
+
+                                        fontSize: 18
+                                    }}
+                                >
+                                    ✕
+                                </button>
+
+                            ) : (
+
+                                <button
+
+                                    onClick={() =>
+                                        handleEnableUser(
+                                            user
+                                        )
+                                    }
+
+                                    style={{
+                                        background: "none",
+
+                                        border: "none",
+
+                                        color: "#22c55e",
+
+                                        cursor: "pointer",
+
+                                        fontSize: 18
+                                    }}
+                                >
+                                    ✔
+                                </button>
+
+                            )}
+
+                        </div>
+                    );
+                })}
 
             </div>
 

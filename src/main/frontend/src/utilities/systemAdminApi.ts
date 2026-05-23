@@ -7,38 +7,23 @@ import api from "./api";
 // ─────────────────────────────
 
 export interface AdminUser {
-
     id: number;
-
     username: string;
-
     firstName: string;
-
     lastName: string;
-
     email: string;
-
     phone: string;
-
     enabled: boolean;
-
     departmentId: number | null;
-
     roomId: number | null;
-
     roles: string[];
 }
 
 export interface CreateUserRequest {
-
     username: string;
-
     password: string;
-
     firstName: string;
-
     lastName: string;
-
     email: string;
 }
 
@@ -48,7 +33,6 @@ export interface UpdateUserRolesRequest {
 }
 
 export interface AssignRoomRequest {
-
     roomId: number | null;
 }
 
@@ -57,18 +41,13 @@ export interface AssignRoomRequest {
 // ─────────────────────────────
 
 export interface Building {
-
     id: number;
-
     name: string;
-
     address: string;
 }
 
 export interface CreateBuildingRequest {
-
     name: string;
-
     address: string;
 }
 
@@ -77,18 +56,13 @@ export interface CreateBuildingRequest {
 // ─────────────────────────────
 
 export interface Department {
-
     id: number;
-
     name: string;
-
     buildingId: number;
 }
 
 export interface CreateDepartmentRequest {
-
     name: string;
-
     buildingId: number;
 }
 
@@ -101,30 +75,19 @@ export type RoomType =
     | "COMMON";
 
 export interface Room {
-
     id: number;
-
     name: string;
-
     roomType: RoomType;
-
     departmentId: number;
-
     floor: number;
-
     minOccupancy: number;
 }
 
 export interface CreateRoomRequest {
-
     name: string;
-
     roomType: RoomType;
-
     departmentId: number;
-
     floor: number;
-
     minOccupancy: number;
 }
 
@@ -147,24 +110,17 @@ export type DeviceStatus =
 // ─────────────────────────────
 
 export interface Raspberry {
-
     id: number;
-
     deviceId: string;
-
     name: string;
-
     roomId: number | null;
-
+    room?: Room;
     status: DeviceStatus;
-
     lastHeartbeat: string | null;
 }
 
 export interface CreateRaspberryRequest {
-
     name: string;
-
     status?: DeviceStatus;
 }
 
@@ -173,24 +129,16 @@ export interface CreateRaspberryRequest {
 // ─────────────────────────────
 
 export interface SensorStation {
-
     id: number;
-
     deviceId: string;
-
     name: string;
-
     roomId: number | null;
-
     raspberryId: number | null;
-
     status: DeviceStatus;
 }
 
 export interface CreateSensorStationRequest {
-
     name: string;
-
     status?: DeviceStatus;
 }
 
@@ -199,9 +147,7 @@ export interface CreateSensorStationRequest {
 // ─────────────────────────────
 
 export interface AssignmentRequest {
-
     roomId?: number | null;
-
     raspberryId?: number | null;
 }
 
@@ -295,6 +241,22 @@ export const createDepartment =
     ) =>
         api.post("/admin/departments", department);
 
+export const updateDepartment =
+    (
+        id: number,
+        department: Partial<Department>
+    ) =>
+        api.put(
+            `/admin/departments/${id}`,
+            department
+        );
+
+export const deleteDepartment =
+    (id: number) =>
+        api.delete(
+            `/admin/departments/${id}`
+        );
+
 // ─────────────────────────────
 // ROOM ENDPOINTS
 // ─────────────────────────────
@@ -315,6 +277,12 @@ export const updateRoom =
         room: Partial<Room>
     ) =>
         api.put(`/admin/rooms/${id}`, room);
+
+export const deleteRoom =
+    (id: number) =>
+        api.delete(
+            `/admin/rooms/${id}`
+        );
 
 export const updateRoomType =
     (
