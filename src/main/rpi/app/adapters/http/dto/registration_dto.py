@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-from config_dto import RaspberryConfigDTO
+from .config_dto import RaspberryConfigDTO
 
 @dataclass(slots=True)
 class RaspberryRegistrationDTO:

@@ -17,6 +17,7 @@ import at.qe.skeleton.model.RoomType;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.DepartmentRepository;
 import at.qe.skeleton.repositories.RoomRepository;
+import at.qe.skeleton.services.RaspberryChangeNotifyService;
 import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,9 @@ class BuildingAdminControllerTest {
 
     @MockitoBean
     private RoomRepository roomRepository;
+
+    @MockitoBean
+    private RaspberryChangeNotifyService raspberryChangeNotifyService;
 
     @Test
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
@@ -135,7 +139,7 @@ class BuildingAdminControllerTest {
         Building building = new Building();
         building.setId(buildingId);
 
-        RoomCreateDTO payload = new RoomCreateDTO("R-201", RoomType.OFFICE, departmentId, 2, 3);
+        RoomCreateDTO payload = new RoomCreateDTO("R-201", RoomType.OFFICE, departmentId, 2, 5);
 
         Room saved = new Room();
         saved.setId(20L);

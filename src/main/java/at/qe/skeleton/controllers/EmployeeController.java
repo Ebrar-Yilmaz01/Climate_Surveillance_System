@@ -42,7 +42,7 @@ import java.util.Map;
 @Tag(name = "Employee Controller")
 @RestController
 @RequestMapping("/api/user")
-@PreAuthorize("hasAnyAuthority('EMPLOYEE','DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN','SYSTEM_ADMIN')")
+@PreAuthorize("hasAnyAuthority('EMPLOYEE','DEPARTMENT_HEAD','MANAGEMENT','BUILDING_ADMIN')")
 public class EmployeeController {
 
     private final AuthenticatedUserService authenticatedUserService;

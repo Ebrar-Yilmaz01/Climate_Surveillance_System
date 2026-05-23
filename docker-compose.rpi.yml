@@ -1,0 +1,16 @@
+services:
+  rpi-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.rpi
+    container_name: rpi-app
+    restart: unless-stopped
+    environment:
+      CONFIG_PATH: /app/conf.yaml
+      PYTHONPATH: /app/src:/app/src/main/rpi
+    volumes:
+      - ./src/main/rpi/conf.yaml:/app/conf.yaml:ro
+      - ./data:/app/data
+      - ./logs:/app/logs
+    ports:
+      - "8081:8081"
