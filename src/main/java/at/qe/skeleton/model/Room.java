@@ -1,5 +1,6 @@
 package at.qe.skeleton.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -33,6 +34,12 @@ public class Room implements Persistable<Long>, Serializable {
     private Long departmentId;
     private int floor;
     private int minOccupancy = 5;
+
+    /**
+     * Flag indicating whether the room is active and visible in queries.
+     */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean enabled = true;
 
     /**
      * Creates an empty room instance.
@@ -90,6 +97,24 @@ public class Room implements Persistable<Long>, Serializable {
         this.minOccupancy = minOccupancy;
     }
 
+    /**
+     * Returns whether the room is active.
+     *
+     * @return {@code true} if the room is enabled.
+     */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**
+     * Sets whether the room is active.
+     *
+     * @param enabled {@code true} to keep the room active.
+     */
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     @Override
     public boolean isNew() {
         return id == null;
@@ -108,4 +133,3 @@ public class Room implements Persistable<Long>, Serializable {
         return Objects.hashCode(id);
     }
 }
-

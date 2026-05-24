@@ -144,6 +144,7 @@ Privacy protection is enforced in the backend:
 ## Delete Policies
 
 - **Users**: soft delete only (`enabled=false`), see `UserxService.deleteUser`.
+- **Building structure (Building / Department / Room)**: soft delete only (`enabled=false`) via admin endpoints.
 - **Devices (Raspberry Pi / SensorStation)**: hard delete via repository removal in `DeviceAdminController`.
 - **Climate data retention**: stored for analytics; no anonymization job is currently implemented in code. If a retention/anonymization policy is required, add a scheduled cleanup task.
 
