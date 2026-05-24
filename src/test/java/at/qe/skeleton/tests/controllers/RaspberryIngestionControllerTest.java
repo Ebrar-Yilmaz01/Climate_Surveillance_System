@@ -202,6 +202,7 @@ class RaspberryIngestionControllerTest {
         Raspberry raspberry = new Raspberry();
         raspberry.setId(7L);
         raspberry.setDeviceId("pi-07");
+        raspberry.setLastHeartbeat(LocalDateTime.of(2026, 5, 18, 19, 55));
         raspberry.setStatus(DeviceStatus.OFFLINE);
 
         when(raspberryRepository.findById(7L)).thenReturn(Optional.of(raspberry));
@@ -214,7 +215,45 @@ class RaspberryIngestionControllerTest {
                 .andExpect(status().isOk());
 
         verify(raspberryRepository).save(raspberry);
+        verify(raspberryConfigService, never()).buildConfig(any(Raspberry.class));
         org.junit.jupiter.api.Assertions.assertEquals(LocalDateTime.of(2026, 5, 18, 20, 0), raspberry.getLastHeartbeat());
+        org.junit.jupiter.api.Assertions.assertEquals(DeviceStatus.ONLINE, raspberry.getStatus());
+    }
+
+    @Test
+    void submitHeartbeat_shouldReturnConfigOnFirstHeartbeat() throws Exception {
+        Raspberry raspberry = new Raspberry();
+        raspberry.setId(8L);
+        raspberry.setDeviceId("pi-08");
+        raspberry.setRoomId(10L);
+        raspberry.setStatus(DeviceStatus.OFFLINE);
+
+        RaspberryConfigDTO config = new RaspberryConfigDTO(
+                10L,
+                new ThresholdConfigDTO(10L, 28.0, 18.0, 70.0, 30.0, 1200, 300),
+                List.of(),
+                new RoomOccupancyDTO(10L, 5, 2, false),
+                null,
+                null,
+                false
+        );
+
+        when(raspberryRepository.findById(8L)).thenReturn(Optional.of(raspberry));
+        when(raspberryConfigService.buildConfig(raspberry)).thenReturn(config);
+
+        HeartbeatDTO dto = new HeartbeatDTO(8L, LocalDateTime.of(2026, 5, 18, 20, 2), DeviceStatus.ONLINE, 3);
+
+        mockMvc.perform(post("/api/raspberry/heartbeat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roomId").value(10))
+                .andExpect(jsonPath("$.thresholds.temperatureMax").value(28.0))
+                .andExpect(jsonPath("$.occupancy.currentOccupancy").value(2));
+
+        verify(raspberryRepository).save(raspberry);
+        verify(raspberryConfigService).buildConfig(raspberry);
+        org.junit.jupiter.api.Assertions.assertEquals(LocalDateTime.of(2026, 5, 18, 20, 2), raspberry.getLastHeartbeat());
         org.junit.jupiter.api.Assertions.assertEquals(DeviceStatus.ONLINE, raspberry.getStatus());
     }
 

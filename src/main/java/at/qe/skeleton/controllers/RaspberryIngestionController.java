@@ -70,13 +70,11 @@ public class RaspberryIngestionController {
     /**
      * Creates a new raspberry ingestion controller instance.
      *
-     * @param raspberryRepository repository for raspberry devices
+     * @param repositories repository for raspberry devices
      * @param climateDataPointService service used to persist climate data points
      * @param thresholdService service used for alert evaluation
      * @param occupancyService service used to evaluate privacy mode status
-     * @param alertRepository repository used for alert persistence
      * @param alertService service used to map and resolve alert tips
-     * @param tipRepository repository used to persist tip suggestions
      * @param raspberryConfigService service used to build config responses
      */
     public RaspberryIngestionController(RaspberryIngestionRepositories repositories,
@@ -126,21 +124,31 @@ public class RaspberryIngestionController {
     /**
      * Updates the heartbeat timestamp for a raspberry device.
      *
+     * On the first heartbeat, a configuration snapshot is returned so the
+     * device can apply thresholds and occupancy/privacy settings immediately.
+     *
      * @param heartbeatDTO heartbeat payload
-     * @return empty response with status {@code 200}
+     * @return config snapshot on first heartbeat; otherwise an empty response with status {@code 200}
      */
     @Operation(summary = "Submit a raspberry heartbeat")
-    @ApiResponse(responseCode = "200", description = "Heartbeat stored.")
+    @ApiResponse(responseCode = "200", description = "Heartbeat stored, first heartbeat may include config snapshot.")
     @ApiResponse(responseCode = "404", description = "Raspberry device not found.")
     @PostMapping("/heartbeat")
-    public ResponseEntity<Void> submitHeartbeat(@Valid @RequestBody HeartbeatDTO heartbeatDTO) {
+    public ResponseEntity<RaspberryConfigDTO> submitHeartbeat(@Valid @RequestBody HeartbeatDTO heartbeatDTO) {
         Raspberry raspberry = raspberryRepository.findById(heartbeatDTO.raspberryId())
             .orElseThrow(() -> new EntityNotFoundException(RASPBERRY_NOT_FOUND));
+        boolean firstHeartbeat = raspberry.getLastHeartbeat() == null;
         raspberry.setLastHeartbeat(heartbeatDTO.timestamp());
         if (heartbeatDTO.status() != null) {
             raspberry.setStatus(heartbeatDTO.status());
         }
         raspberryRepository.save(raspberry);
+
+        if (firstHeartbeat) {
+            RaspberryConfigDTO config = raspberryConfigService.buildConfig(raspberry);
+            return ResponseEntity.ok(config);
+        }
+
         return ResponseEntity.ok().build();
     }
 
