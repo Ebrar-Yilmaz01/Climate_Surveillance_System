@@ -67,31 +67,32 @@ class SyncService:
             return 0
 
         valid_pairs: list[tuple[int, object]] = []
-        skipped_ids: list[int] = []
+        skipped_count = 0
 
         for measurement_id, measurement in pending:
             try:
                 dto = MeasurementMapper.to_dto(measurement)
             except (TypeError, ValueError):
                 logger.warning(
-                    "Skipping invalid pending measurement id=%s room_id=%r sensor_id=%r for raspberry=%s",
+                    "Deleting invalid pending measurement id=%s room_id=%r sensor_id=%r for raspberry=%s",
                     measurement_id,
                     getattr(measurement, "room_id", None),
                     getattr(measurement, "sensor_id", None),
                     raspberry_id,
                     exc_info=True,
                 )
-                skipped_ids.append(measurement_id)
+                self.measurement_repository.delete_measurement(measurement_id)
+                skipped_count += 1
                 continue
 
             valid_pairs.append((measurement_id, dto))
 
         if not valid_pairs:
             logger.warning(
-                "No valid pending measurements to upload for raspberry=%s pending_total=%s skipped_invalid=%s",
+                "No valid pending measurements to upload for raspberry=%s pending_total=%s deleted_invalid=%s",
                 raspberry_id,
                 pending_count,
-                len(skipped_ids),
+                skipped_count,
             )
             return 0
 
@@ -99,11 +100,11 @@ class SyncService:
         measurement_dtos = [dto for _, dto in valid_pairs]
 
         logger.info(
-            "Starting upload of %s valid pending measurements for raspberry=%s pending_total=%s skipped_invalid=%s",
+            "Starting upload of %s valid pending measurements for raspberry=%s pending_total=%s deleted_invalid=%s",
             len(measurement_dtos),
             raspberry_id,
             pending_count,
-            len(skipped_ids),
+            skipped_count,
         )
 
         try:
@@ -143,12 +144,12 @@ class SyncService:
 
         remaining_count = self.measurement_repository.count_pending_measurements()
         logger.info(
-            "Uploaded %s of %s valid pending measurements for raspberry=%s remaining_pending=%s skipped_invalid=%s",
+            "Uploaded %s of %s valid pending measurements for raspberry=%s remaining_pending=%s deleted_invalid=%s",
             len(known_uploaded_ids),
             len(measurement_dtos),
             raspberry_id,
             remaining_count,
-            len(skipped_ids),
+            skipped_count,
         )
 
         if len(known_uploaded_ids) < len(measurement_dtos):

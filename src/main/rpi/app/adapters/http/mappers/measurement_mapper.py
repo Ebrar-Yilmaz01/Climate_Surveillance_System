@@ -15,7 +15,7 @@ class MeasurementMapper:
              temperature=domain.temperature,
              humidity=domain.humidity,
              air_quality=int(domain.air_quality),
-             timestamp=domain.received_at,
+             timestamp=domain.received_at.replace(tzinfo=None)
          )
 
     @staticmethod

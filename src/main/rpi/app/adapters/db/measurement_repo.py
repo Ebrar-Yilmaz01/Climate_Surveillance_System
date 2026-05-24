@@ -133,6 +133,17 @@ class MeasurementRepository:
         measurements.reverse()
         return measurements
 
+    def delete_measurement(self, measurement_id: int) -> None:
+        with self.database.connect() as connection:
+            connection.execute(
+                """
+                DELETE FROM measurements
+                WHERE id = ?
+                """,
+                (measurement_id,),
+            )
+            connection.commit()
+
     @staticmethod
     def _parse_datetime(value: str) -> datetime:
         return datetime.fromisoformat(value)
