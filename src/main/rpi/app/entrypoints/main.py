@@ -175,10 +175,10 @@ def _load_allowed_sensor_ids(
     assignments = sensor_station_assignment_repository.list_by_raspberry_id(raspberry_pi_id)
 
     allowed_ids = {
-        str(assignment.sensorstationid).strip()
+        str(assignment.sensor_station_id).strip()
         for assignment in assignments
-        if assignment.sensorstationid
-        and str(assignment.sensorstationid).strip()
+        if assignment.sensor_station_id
+        and str(assignment.sensor_station_id).strip()
         and (
             assignment.status is None
             or str(assignment.status).strip().upper() in {"ACTIVE", "ASSIGNED"}
@@ -224,14 +224,12 @@ async def run() -> None:
     database = Database(settings.database_path)
     database.initialize()
 
-    measurement_repository = MeasurementRepository(settings.database_path)
-    occupancy_repository = OccupancyRepository(settings.database_path)
-    threshold_repository = ThresholdRepository(settings.database_path)
-    alert_state_repository = AlertStateRepository(settings.database_path)
-    config_repository = ConfigRepository(settings.database_path)
-    sensor_station_assignment_repository = SensorStationAssignmentRepository(
-        settings.database_path
-    )
+    measurement_repository = MeasurementRepository(database)
+    occupancy_repository = OccupancyRepository(database)
+    threshold_repository = ThresholdRepository(database)
+    alert_state_repository = AlertStateRepository(database)
+    config_repository = ConfigRepository(database)
+    sensor_station_assignment_repository = SensorStationAssignmentRepository(database)
 
     transient_measurement_buffer = TransientMeasurementBuffer(window_size=5)
 
@@ -468,7 +466,10 @@ async def run() -> None:
 def main() -> None:
     settings = load_settings()
     configure_logging(settings.log_level, settings.log_file_path)
-    asyncio.run(run())
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        logger.info("Shutdown requested by user")
 
 
 if __name__ == "__main__":
