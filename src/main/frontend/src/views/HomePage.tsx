@@ -51,14 +51,17 @@ const HomePage: React.FC = () => {
     const isManager =
         currentUser?.roles?.has(UserxRole.MANAGEMENT);
 
-    const showThreshold =
-        currentUser?.roles &&
-        (
-            currentUser.roles.has(UserxRole.ADMIN) ||
-            currentUser.roles.has(UserxRole.EMPLOYEE)
-        );
+    const isDepartmentHead =
+        currentUser?.roles?.has(UserxRole.DEPARTMENT_HEAD);
 
-        return (
+    const isBuildingAdmin =
+        currentUser?.roles?.has(UserxRole.BUILDING_ADMIN);
+
+    const isSystemAdmin =
+        currentUser?.roles?.has(UserxRole.SYSTEM_ADMIN);
+
+
+    return (
             <div style={{textAlign: "center"}}>
                 <NavbarComponent/>
 
@@ -71,25 +74,27 @@ const HomePage: React.FC = () => {
                     Raumklima Homepage
                 </h1>
 
-                <div className="widget-container">
 
-                    {showThreshold && (
-                        <Widget title={"Manager Dashboard"} route={"/managerdashboard"}/>
-                    )}
+
+                <div className="widget-container">
 
                     {isEmployee && (
                         <Widget title={"Employee Dashboard"} route={"/employeedashboard"}/>
                     )}
 
-                    {showThreshold && (
+                    {isManager && (
+                        <Widget title={"Manager Dashboard"} route={"/managerdashboard"}/>
+                    )}
+
+                    {isDepartmentHead && (
                         <Widget title={"Company Dashboard"} route={"/companydashboard"}/>
                     )}
 
-                    {showThreshold && (
+                    {isBuildingAdmin && (
                         <Widget title={"Building Admin Dashboard"} route={"/buildingadmindashboard"}/>
                     )}
 
-                    {showThreshold && (
+                    {isSystemAdmin && (
                         <Widget title={"System Admin Dashboard"} route={"/systemadmindashboard"}/>
                     )}
 
