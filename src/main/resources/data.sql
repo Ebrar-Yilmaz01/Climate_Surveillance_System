@@ -826,11 +826,10 @@ INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, sever
 (18, 1001,'HUMIDITY',    55.0, 58.3, 'WARNING', '2023-10-05 08:30:00', '2023-10-05 09:45:00', 8),
 -- Humidity too low (winter dry air)
 (19, 101, 'HUMIDITY',    30.0, 26.1, 'WARNING', '2023-01-09 09:00:00', '2023-01-09 12:00:00', 4),
-(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4),
--- Currently active alerts (end_time NULL)
-(21, 101, 'TEMPERATURE', 26.0, 27.2, 'WARNING', DATEADD('HOUR', -2, CURRENT_TIMESTAMP),   NULL, 1),
-(22, 603, 'AIR_QUALITY', 1000.0, 1175.0, 'WARNING', DATEADD('MINUTE', -30, CURRENT_TIMESTAMP), NULL, 9),
-(23, 1201,'HUMIDITY',    60.0, 63.5, 'WARNING', DATEADD('HOUR', -1, CURRENT_TIMESTAMP),    NULL, 3);
+(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4);
+
+ALTER TABLE alert ALTER COLUMN id RESTART WITH 21;
+
 
 -- =============================================================================
 -- FINAL: Repair self-referencing CREATE_USER_ID for admin
