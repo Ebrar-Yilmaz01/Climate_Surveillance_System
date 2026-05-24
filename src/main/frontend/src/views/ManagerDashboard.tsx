@@ -873,7 +873,6 @@ const ManagerDashboard: React.FC = () => {
                 {filtered.map((room) => (
 
                     <RoomCard
-                        key={room.roomId}
                         room={room}
                     />
 
