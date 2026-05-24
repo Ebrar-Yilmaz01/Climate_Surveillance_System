@@ -13,7 +13,7 @@ import {
     ManageUsersRoute,
     EmployeeDashboardRoute,
     CompanyDashboardRoute,
-    DashboardRoute,
+    ManagerDashboardRoute,
     RoomDetailRoute,
     ThresholdSettingsRoute, BuildingAdminDashboardRoute, SystemAdminDashboardRoute,
 } from "./routes";
@@ -29,7 +29,7 @@ const App: React.FC = () => {
                         <Route path={LoginsRoute.url} Component={LoginsRoute.component} />
 
                         {/* Public climate monitoring routes */}
-                        <Route path={DashboardRoute.url}         Component={DashboardRoute.component} />
+                        <Route path={ManagerDashboardRoute.url}         Component={ManagerDashboardRoute.component} />
                         <Route path={RoomDetailRoute.url}        Component={RoomDetailRoute.component} />
                         <Route path={ThresholdSettingsRoute.url} Component={ThresholdSettingsRoute.component} />
                         <Route path={EmployeeDashboardRoute.url} Component={EmployeeDashboardRoute.component} />

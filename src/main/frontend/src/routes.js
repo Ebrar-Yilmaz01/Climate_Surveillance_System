@@ -37,7 +37,7 @@ export const LogoutsRoute = {
     component: Logout
 }
 
-export const DashboardRoute = {
+export const ManagerDashboardRoute = {
     url:       "/managerdashboard",
     component: ManagerDashboard,
 };

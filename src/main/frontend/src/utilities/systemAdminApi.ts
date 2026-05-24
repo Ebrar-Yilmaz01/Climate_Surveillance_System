@@ -28,7 +28,6 @@ export interface CreateUserRequest {
 }
 
 export interface UpdateUserRolesRequest {
-
     roles: string[];
 }
 
@@ -44,6 +43,7 @@ export interface Building {
     id: number;
     name: string;
     address: string;
+    enabled?: boolean;
 }
 
 export interface CreateBuildingRequest {
@@ -59,6 +59,7 @@ export interface Department {
     id: number;
     name: string;
     buildingId: number;
+    enabled?: boolean;
 }
 
 export interface CreateDepartmentRequest {
@@ -81,6 +82,7 @@ export interface Room {
     departmentId: number;
     floor: number;
     minOccupancy: number;
+    enabled?: boolean;
 }
 
 export interface CreateRoomRequest {
@@ -92,7 +94,6 @@ export interface CreateRoomRequest {
 }
 
 export interface UpdateRoomTypeRequest {
-
     roomType: RoomType;
 }
 
@@ -225,7 +226,16 @@ export const updateBuilding =
         id: number,
         building: Partial<Building>
     ) =>
-        api.put(`/admin/buildings/${id}`, building);
+        api.put(
+            `/admin/buildings/${id}`,
+            building
+        );
+
+export const deleteBuilding =
+    (id: number) =>
+        api.delete(
+            `/admin/buildings/${id}`
+        );
 
 // ─────────────────────────────
 // DEPARTMENT ENDPOINTS
@@ -239,7 +249,10 @@ export const createDepartment =
     (
         department: CreateDepartmentRequest
     ) =>
-        api.post("/admin/departments", department);
+        api.post(
+            "/admin/departments",
+            department
+        );
 
 export const updateDepartment =
     (
@@ -276,7 +289,10 @@ export const updateRoom =
         id: number,
         room: Partial<Room>
     ) =>
-        api.put(`/admin/rooms/${id}`, room);
+        api.put(
+            `/admin/rooms/${id}`,
+            room
+        );
 
 export const deleteRoom =
     (id: number) =>
@@ -310,18 +326,26 @@ export const createRaspberry =
     (
         raspberry: CreateRaspberryRequest
     ) =>
-        api.post("/admin/raspberries", raspberry);
+        api.post(
+            "/admin/raspberries",
+            raspberry
+        );
 
 export const updateRaspberry =
     (
         id: number,
         raspberry: Partial<Raspberry>
     ) =>
-        api.put(`/admin/raspberries/${id}`, raspberry);
+        api.put(
+            `/admin/raspberries/${id}`,
+            raspberry
+        );
 
 export const deleteRaspberry =
     (id: number) =>
-        api.delete(`/admin/raspberries/${id}`);
+        api.delete(
+            `/admin/raspberries/${id}`
+        );
 
 export const assignRaspberryRoom =
     (

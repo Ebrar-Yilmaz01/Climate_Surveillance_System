@@ -29,7 +29,11 @@ import {
 
     updateRoom,
 
-    deleteRoom
+    deleteRoom,
+
+    deleteBuilding,
+
+    deleteDepartment
 
 } from "../../utilities/systemAdminApi";
 
@@ -106,6 +110,10 @@ const BuildingStructureView: React.FC = () => {
 
     const [roomDepartmentId, setRoomDepartmentId] =
         useState<number | null>(null);
+
+    const [roomMinOccupancy,
+        setRoomMinOccupancy] =
+        useState(5);
 
     // ─────────────────────────────────────────
     // LOAD DATA
@@ -318,6 +326,48 @@ const BuildingStructureView: React.FC = () => {
             return;
         }
 
+        if (
+
+            roomType === "OFFICE" &&
+
+            roomMinOccupancy < 5
+
+        ) {
+
+            setErrorMessage(
+                "OFFICE Räume benötigen mindestens 5 Personen."
+            );
+
+            return;
+        }
+
+        const duplicateRoom =
+
+            rooms.find(
+
+                (r) =>
+
+                    r.departmentId ===
+                    roomDepartmentId &&
+
+                    r.name
+                        .trim()
+                        .toLowerCase() ===
+
+                    roomName
+                        .trim()
+                        .toLowerCase()
+            );
+
+        if (duplicateRoom) {
+
+            setErrorMessage(
+                "Raum existiert bereits in dieser Abteilung."
+            );
+
+            return;
+        }
+
         createRoom({
 
             name: roomName,
@@ -329,13 +379,18 @@ const BuildingStructureView: React.FC = () => {
 
             floor: 1,
 
-            minOccupancy: 1
+            minOccupancy:
+            roomMinOccupancy
 
         })
 
             .then(() => {
 
                 setRoomName("");
+
+                setRoomMinOccupancy(
+                    5
+                );
 
                 loadData();
 
@@ -349,6 +404,15 @@ const BuildingStructureView: React.FC = () => {
 
                     setErrorMessage(
                         "Raum existiert bereits."
+                    );
+
+                } else if (
+                    error.response?.status === 400
+                ) {
+
+                    setErrorMessage(
+                        error.response.data?.message ||
+                        "Ungültige Raumeinstellungen."
                     );
 
                 } else {
@@ -449,6 +513,8 @@ const BuildingStructureView: React.FC = () => {
         room: Room
     ) => {
 
+        setErrorMessage("");
+
         if (
             !room.name.trim()
         ) {
@@ -460,9 +526,29 @@ const BuildingStructureView: React.FC = () => {
             return;
         }
 
+        if (
+
+            room.roomType === "OFFICE" &&
+
+            (room.minOccupancy ?? 0) < 5
+
+        ) {
+
+            setErrorMessage(
+                "OFFICE Räume benötigen mindestens 5 Personen."
+            );
+
+            return;
+        }
+
         updateRoom(
             room.id,
-            room
+            {
+                ...room,
+
+                minOccupancy:
+                    room.minOccupancy ?? 5
+            }
         )
 
             .then(() => {
@@ -508,6 +594,100 @@ const BuildingStructureView: React.FC = () => {
 
                 setErrorMessage(
                     "Raum konnte nicht gelöscht werden."
+                );
+            });
+    };
+
+    const handleDeleteBuilding = (
+        id: number
+    ) => {
+
+        deleteBuilding(id)
+
+            .then(() => {
+
+                setBuildings(
+
+                    prev =>
+
+                        prev.filter(
+                            (b) => b.id !== id
+                        )
+                );
+
+                setDepartments(
+
+                    prev =>
+
+                        prev.filter(
+                            (d) =>
+                                d.buildingId !== id
+                        )
+                );
+
+                setRooms(
+
+                    prev =>
+
+                        prev.filter((r) => {
+
+                            const department =
+                                departments.find(
+                                    (d) =>
+                                        d.id ===
+                                        r.departmentId
+                                );
+
+                            return (
+                                department?.buildingId !==
+                                id
+                            );
+                        })
+                );
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Gebäude konnte nicht gelöscht werden."
+                );
+            });
+    };
+
+    const handleDeleteDepartment = (
+        id: number
+    ) => {
+
+        deleteDepartment(id)
+
+            .then(() => {
+
+                setDepartments(
+
+                    prev =>
+
+                        prev.filter(
+                            (d) => d.id !== id
+                        )
+                );
+
+                setRooms(
+
+                    prev =>
+
+                        prev.filter(
+                            (r) =>
+                                r.departmentId !== id
+                        )
+                );
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Abteilung konnte nicht gelöscht werden."
                 );
             });
     };
@@ -756,6 +936,27 @@ const BuildingStructureView: React.FC = () => {
 
                     </select>
 
+
+                    <input
+
+                        style={inputStyle}
+
+                        type="number"
+
+                        min={5}
+
+                        placeholder="Mindestbelegung"
+
+                        value={roomMinOccupancy}
+
+                        onChange={(e) =>
+
+                            setRoomMinOccupancy(
+                                Number(e.target.value)
+                            )
+                        }
+                    />
+
                     <select
                         style={inputStyle}
                         onChange={(e) =>
@@ -845,7 +1046,6 @@ const BuildingStructureView: React.FC = () => {
                                             onChange={(e) =>
 
                                                 setBuildings(
-
                                                     buildings.map((b) =>
 
                                                         b.id === building.id
@@ -870,7 +1070,6 @@ const BuildingStructureView: React.FC = () => {
                                             onChange={(e) =>
 
                                                 setBuildings(
-
                                                     buildings.map((b) =>
 
                                                         b.id === building.id
@@ -911,35 +1110,59 @@ const BuildingStructureView: React.FC = () => {
 
                             </div>
 
-                            <button
-
-                                onClick={() => {
-
-                                    if (
-                                        editingId ===
-                                        building.id
-                                    ) {
-
-                                        handleUpdateBuilding(
-                                            building
-                                        );
-
-                                    } else {
-
-                                        setEditingId(
-                                            building.id
-                                        );
-                                    }
+                            <div
+                                style={{
+                                    display: "flex",
+                                    gap: 8
                                 }}
-
                             >
-                                {editingId ===
-                                building.id
 
-                                    ? "💾"
+                                <button
 
-                                    : "✏️"}
-                            </button>
+                                    onClick={() => {
+
+                                        if (
+                                            editingId ===
+                                            building.id
+                                        ) {
+
+                                            handleUpdateBuilding(
+                                                building
+                                            );
+
+                                        } else {
+
+                                            setEditingId(
+                                                building.id
+                                            );
+                                        }
+                                    }}
+
+                                >
+                                    {editingId ===
+                                    building.id
+
+                                        ? "💾"
+
+                                        : "✏️"}
+                                </button>
+
+                                <button
+
+                                    onClick={() =>
+                                        handleDeleteBuilding(
+                                            building.id
+                                        )
+                                    }
+
+                                    style={{
+                                        color: "#ef4444"
+                                    }}
+                                >
+                                    ✕
+                                </button>
+
+                            </div>
 
                         </div>
 
@@ -992,7 +1215,6 @@ const BuildingStructureView: React.FC = () => {
                                                     onChange={(e) =>
 
                                                         setDepartments(
-
                                                             departments.map((d) =>
 
                                                                 d.id ===
@@ -1018,35 +1240,59 @@ const BuildingStructureView: React.FC = () => {
 
                                             )}
 
-                                            <button
-
-                                                onClick={() => {
-
-                                                    if (
-                                                        editingId ===
-                                                        department.id
-                                                    ) {
-
-                                                        handleUpdateDepartment(
-                                                            department
-                                                        );
-
-                                                    } else {
-
-                                                        setEditingId(
-                                                            department.id
-                                                        );
-                                                    }
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    gap: 8
                                                 }}
-
                                             >
-                                                {editingId ===
-                                                department.id
 
-                                                    ? "💾"
+                                                <button
 
-                                                    : "✏️"}
-                                            </button>
+                                                    onClick={() => {
+
+                                                        if (
+                                                            editingId ===
+                                                            department.id
+                                                        ) {
+
+                                                            handleUpdateDepartment(
+                                                                department
+                                                            );
+
+                                                        } else {
+
+                                                            setEditingId(
+                                                                department.id
+                                                            );
+                                                        }
+                                                    }}
+
+                                                >
+                                                    {editingId ===
+                                                    department.id
+
+                                                        ? "💾"
+
+                                                        : "✏️"}
+                                                </button>
+
+                                                <button
+
+                                                    onClick={() =>
+                                                        handleDeleteDepartment(
+                                                            department.id
+                                                        )
+                                                    }
+
+                                                    style={{
+                                                        color: "#ef4444"
+                                                    }}
+                                                >
+                                                    ✕
+                                                </button>
+
+                                            </div>
 
                                         </div>
 
@@ -1117,7 +1363,6 @@ const BuildingStructureView: React.FC = () => {
                                                                     onChange={(e) =>
 
                                                                         setRooms(
-
                                                                             rooms.map((r) =>
 
                                                                                 r.id ===
@@ -1135,45 +1380,121 @@ const BuildingStructureView: React.FC = () => {
                                                                     }
                                                                 />
 
-                                                                <select
-
-                                                                    style={inputStyle}
-
-                                                                    value={room.roomType}
-
-                                                                    onChange={(e) =>
-
-                                                                        setRooms(
-
-                                                                            rooms.map((r) =>
-
-                                                                                r.id ===
-                                                                                room.id
-
-                                                                                    ? {
-                                                                                        ...r,
-
-                                                                                        roomType:
-                                                                                            e.target.value as
-                                                                                                "OFFICE" | "COMMON"
-                                                                                    }
-
-                                                                                    : r
-                                                                            )
-                                                                        )
-                                                                    }
-
+                                                                <div
+                                                                    style={{
+                                                                        display: "flex",
+                                                                        gap: 8,
+                                                                        flexWrap: "wrap"
+                                                                    }}
                                                                 >
 
-                                                                    <option value="OFFICE">
-                                                                        OFFICE
-                                                                    </option>
+                                                                    <input
 
-                                                                    <option value="COMMON">
-                                                                        COMMON
-                                                                    </option>
+                                                                        style={
+                                                                            inputStyle
+                                                                        }
 
-                                                                </select>
+                                                                        value={
+                                                                            room.name
+                                                                        }
+
+                                                                        onChange={(e) =>
+
+                                                                            setRooms(
+                                                                                rooms.map((r) =>
+
+                                                                                    r.id ===
+                                                                                    room.id
+
+                                                                                        ? {
+                                                                                            ...r,
+                                                                                            name:
+                                                                                            e.target.value
+                                                                                        }
+
+                                                                                        : r
+                                                                                )
+                                                                            )
+                                                                        }
+                                                                    />
+
+                                                                    <select
+
+                                                                        style={inputStyle}
+
+                                                                        value={room.roomType}
+
+                                                                        onChange={(e) =>
+
+                                                                            setRooms(
+                                                                                rooms.map((r) =>
+
+                                                                                    r.id ===
+                                                                                    room.id
+
+                                                                                        ? {
+                                                                                            ...r,
+
+                                                                                            roomType:
+                                                                                                e.target.value as
+                                                                                                    "OFFICE" | "COMMON"
+                                                                                        }
+
+                                                                                        : r
+                                                                                )
+                                                                            )
+                                                                        }
+
+                                                                    >
+
+                                                                        <option value="OFFICE">
+                                                                            OFFICE
+                                                                        </option>
+
+                                                                        <option value="COMMON">
+                                                                            COMMON
+                                                                        </option>
+
+                                                                    </select>
+
+                                                                    {/* MIN OCCUPANCY */}
+
+                                                                    <input
+
+                                                                        style={inputStyle}
+
+                                                                        type="number"
+
+                                                                        min={1}
+
+                                                                        value={
+                                                                            room.minOccupancy ?? 5
+                                                                        }
+
+                                                                        onChange={(e) =>
+
+                                                                            setRooms(
+                                                                                rooms.map((r) =>
+
+                                                                                    r.id ===
+                                                                                    room.id
+
+                                                                                        ? {
+                                                                                            ...r,
+
+                                                                                            minOccupancy:
+                                                                                                Number(
+                                                                                                    e.target.value
+                                                                                                )
+                                                                                        }
+
+                                                                                        : r
+                                                                                )
+                                                                            )
+                                                                        }
+                                                                    />
+
+                                                                </div>
 
                                                             </div>
 
