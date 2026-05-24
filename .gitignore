@@ -340,3 +340,4 @@ src/main/rpi/app/services/thresholds/__pycache__/threshold_service.cpython-310.p
 __pycache__/
 .pytest_cache/
 
+src/main/rpi/data/rpi.db

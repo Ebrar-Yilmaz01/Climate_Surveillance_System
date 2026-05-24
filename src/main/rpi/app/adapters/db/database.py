@@ -133,4 +133,19 @@ class Database:
                 """
             )
 
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO sensor_station_assignments (
+                    sensor_station_id,
+                    room_id,
+                    raspberry_id,
+                    name,
+                    status,
+                    updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """,
+                ("ClimateStation", "B-2.14", 1, "ClimateStation", "active"),
+            )
+
             connection.commit()
