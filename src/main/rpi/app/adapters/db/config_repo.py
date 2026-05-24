@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pathlib import Path
 
 from app.adapters.db.database import Database
 from app.domain.models import RaspberryConfig
 
 
 class ConfigRepository:
-    def __init__(self, db_path: str | Path) -> None:
-        self.database = Database(db_path)
+    def __init__(self, database: Database) -> None:
+        self.database = database
 
     def save(self, config: RaspberryConfig) -> None:
         updated_at = datetime.now(timezone.utc).isoformat()
@@ -40,6 +39,31 @@ class ConfigRepository:
                 ),
             )
             connection.commit()
+
+    def get(self) -> RaspberryConfig | None:
+        with self.database.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT
+                    room_id,
+                    measurement_interval,
+                    upload_interval,
+                    privacy_mode
+                FROM configs
+                ORDER BY updated_at DESC
+                LIMIT 1
+                """
+            ).fetchone()
+
+        if row is None:
+            return None
+
+        return RaspberryConfig(
+            room_id=row["room_id"],
+            measurement_interval=row["measurement_interval"],
+            upload_interval=row["upload_interval"],
+            privacy_mode=self._int_to_bool(row["privacy_mode"]),
+        )
 
     def get_by_room_id(self, room_id: str) -> RaspberryConfig | None:
         with self.database.connect() as connection:
