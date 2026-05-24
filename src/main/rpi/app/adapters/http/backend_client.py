@@ -10,7 +10,7 @@ from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
 from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
 from app.adapters.http.dto.registration_dto import (RaspberryRegistrationDTO,RegistrationResponseDTO,)
-from app.adapters.http.dto.sensor_data_dto import SensorDataBatchDTO, SensorMeasurementDTO
+from main.rpi.app.adapters.http.dto.measurement_dto import SensorDataBatchDTO, SensorMeasurementDTO
 from app.adapters.http.dto.sensor_station_assignment_dto import (SensorStationAssignmentDTO,)
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 
@@ -106,7 +106,7 @@ class BackendClient:
 
     async def upload_measurements(
         self,
-        raspberry_id: str,
+        raspberry_id: int,
         measurements: list[SensorMeasurementDTO],
     ) -> list[int]:
         logger.info(
@@ -120,7 +120,10 @@ class BackendClient:
             measurements=measurements,
         )
 
-        response = self._post("/api/raspberry/sensordata", batch_dto.to_dict())
+        payload = batch_dto.to_dict()
+        logger.info("Measurement upload payload=%s", payload)
+
+        response = self._post("/api/raspberry/sensordata", payload)
 
         if not response.content:
             logger.warning(
@@ -130,13 +133,19 @@ class BackendClient:
             return []
 
         body = response.json()
-        uploaded_ids = body.get("uploaded_ids", [])
+        if not isinstance(body, dict):
+            raise ValueError("Measurement upload response must be a JSON object.")
+
+        uploaded_local_ids = body.get("uploaded_ids", [])
+        if not isinstance(uploaded_local_ids, list):
+            raise ValueError("Measurement upload response field 'uploaded_ids' must be a list.")
+
         logger.info(
-            "Measurement upload completed raspberry_id=%s uploaded_ids_count=%s",
+            "Measurement upload completed raspberry_id=%s uploaded_local_ids_count=%s",
             raspberry_id,
-            len(uploaded_ids),
+            len(uploaded_local_ids),
         )
-        return [int(item) for item in uploaded_ids]
+        return [int(item) for item in uploaded_local_ids]
 
     async def fetch_config(self, raspberry_id: str) -> RaspberryConfigDTO:
         logger.info("Fetching config raspberry_id=%s", raspberry_id)

@@ -11,7 +11,7 @@ from app.adapters.http.dto.config_dto import (
 from app.adapters.http.dto.heartbeat_dto import HeartbeatDTO
 from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
 from app.adapters.http.dto.registration_dto import RaspberryRegistrationDTO, RegistrationResponseDTO
-from app.adapters.http.dto.sensor_data_dto import SensorDataBatchDTO, SensorMeasurementDTO
+from main.rpi.app.adapters.http.dto.measurement_dto import SensorDataBatchDTO, SensorMeasurementDTO
 from app.adapters.http.dto.sensor_station_assignment_dto import (
     SensorStationAssignmentDTO as AssignmentDTO,
 )

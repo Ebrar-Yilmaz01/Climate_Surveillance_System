@@ -12,7 +12,7 @@ from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
 from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
 from app.adapters.http.dto.registration_dto import RaspberryRegistrationDTO
-from app.adapters.http.dto.sensor_data_dto import SensorMeasurementDTO
+from main.rpi.app.adapters.http.dto.measurement_dto import SensorMeasurementDTO
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 
 
