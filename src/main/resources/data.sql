@@ -553,251 +553,396 @@ INSERT INTO absence (id, user_id, start_date, end_date, type) VALUES
 (25, (SELECT id FROM userx WHERE username='emp_da1101_4'),'2024-06-01 00:00:00', '2024-12-01 23:59:59', 'PARENTAL_LEAVE');
 
 -- =============================================================================
--- CLIMATE DATA POINTS (~3 years, 4x daily per room for key office rooms)
+-- CLIMATE DATA POINTS
+-- 3 years, 4x daily per room for key office rooms
 -- We use generate_series for efficient bulk inserts (PostgreSQL)
 -- Rooms covered: 101,102,201,301,401,501,601,701,801,901,1001,1101,1201,1301,1501,1601,1901,2001
--- Common rooms: 103, 603 (no privacy restriction)
+-- Common rooms: 103, 603
 -- =============================================================================
 
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     101,
     ts,
-    ROUND((21.5 + 4.0 * SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + 1.5*SIN(2*PI()*EXTRACT(HOUR FROM ts)/24.0)
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.0 + 10.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 + 0.3))
-        + (RANDOM()-0.5)*5.0), 2),
-    (580 + CAST(RANDOM()*350 AS INT)),
+    ROUND((
+        21.5 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + 1.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.0 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
+        + (RANDOM() - 0.5) * 5.0
+    )::numeric, 2),
+    580 + CAST(RANDOM() * 350 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    102, ts,
-    ROUND((20.8 + 3.8*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.5), 2),
-    ROUND((47.0 + 8.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 + 0.3))
-        + (RANDOM()-0.5)*4.0), 2),
-    (550 + CAST(RANDOM()*400 AS INT)),
+    102,
+    ts,
+    ROUND((
+        20.8 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.5
+    )::numeric, 2),
+    ROUND((
+        47.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    550 + CAST(RANDOM() * 400 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    103, ts,
-    ROUND((19.5 + 5.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + 2.0*SIN(2*PI()*EXTRACT(HOUR FROM ts)/24.0)
-        + (RANDOM()-0.5)*2.0), 2),
-    ROUND((50.0 + 12.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*8.0), 2),
-    (500 + CAST(RANDOM()*550 AS INT)),
+    103,
+    ts,
+    ROUND((
+        19.5 + 5.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + 2.0 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+        + (RANDOM() - 0.5) * 2.0
+    )::numeric, 2),
+    ROUND((
+        50.0 + 12.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 8.0
+    )::numeric, 2),
+    500 + CAST(RANDOM() * 550 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
-         FROM generate_series(0, 6705) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+    FROM generate_series(0, 6705) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    201, ts,
-    ROUND((21.0 + 4.2*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.3), 2),
-    ROUND((44.0 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*5.0), 2),
-    (560 + CAST(RANDOM()*380 AS INT)),
+    201,
+    ts,
+    ROUND((
+        21.0 + 4.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        44.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 5.0
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 380 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    301, ts,
-    ROUND((22.5 + 3.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.1))
-        + (RANDOM()-0.5)*2.5), 2),
-    ROUND((38.0 + 6.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (400 + CAST(RANDOM()*450 AS INT)),
+    301,
+    ts,
+    ROUND((
+        22.5 + 3.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+        + (RANDOM() - 0.5) * 2.5
+    )::numeric, 2),
+    ROUND((
+        38.0 + 6.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    400 + CAST(RANDOM() * 450 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq
-WHERE NOT (ts BETWEEN '2024-08-15' AND '2024-09-01');
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq
+WHERE NOT ts BETWEEN TIMESTAMP '2024-08-15 00:00:00' AND TIMESTAMP '2024-09-01 00:00:00';
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    401, ts,
-    ROUND((21.2 + 4.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((46.0 + 9.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (570 + CAST(RANDOM()*360 AS INT)),
+    401,
+    ts,
+    ROUND((
+        21.2 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    570 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    501, ts,
-    ROUND((20.9 + 3.9*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.1), 2),
-    ROUND((45.5 + 8.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (545 + CAST(RANDOM()*370 AS INT)),
+    501,
+    ts,
+    ROUND((
+        20.9 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.1
+    )::numeric, 2),
+    ROUND((
+        45.5 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    545 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    601, ts,
-    ROUND((21.5 + 4.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.4), 2),
-    ROUND((46.5 + 10.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*5.0), 2),
-    (560 + CAST(RANDOM()*370 AS INT)),
-    (EXTRACT(MONTH FROM ts) IN (7,8) AND RANDOM() > 0.5)
+    601,
+    ts,
+    ROUND((
+        21.5 + 4.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.4
+    )::numeric, 2),
+    ROUND((
+        46.5 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 5.0
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 370 AS INT),
+    (EXTRACT(MONTH FROM ts) IN (7, 8) AND RANDOM() < 0.5)
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    603, ts,
-    ROUND((20.0 + 5.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.15))
-        + 2.5*SIN(2*PI()*EXTRACT(HOUR FROM ts)/24.0)
-        + (RANDOM()-0.5)*2.0), 2),
-    ROUND((48.0 + 11.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*7.0), 2),
-    (500 + CAST(RANDOM()*560 AS INT)),
+    603,
+    ts,
+    ROUND((
+        20.0 + 5.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.15))
+        + 2.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+        + (RANDOM() - 0.5) * 2.0
+    )::numeric, 2),
+    ROUND((
+        48.0 + 11.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 7.0
+    )::numeric, 2),
+    500 + CAST(RANDOM() * 560 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
-         FROM generate_series(0, 6705) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+    FROM generate_series(0, 6705) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    701, ts,
-    ROUND((21.8 + 4.1*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.5), 2),
-    ROUND((44.5 + 9.2*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (575 + CAST(RANDOM()*355 AS INT)),
+    701,
+    ts,
+    ROUND((
+        21.8 + 4.1 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.5
+    )::numeric, 2),
+    ROUND((
+        44.5 + 9.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    575 + CAST(RANDOM() * 355 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    901, ts,
-    ROUND((21.3 + 3.7*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.0 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (565 + CAST(RANDOM()*365 AS INT)),
+    801,
+    ts,
+    ROUND((
+        21.4 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.2
+    )::numeric, 2),
+    555 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1001, ts,
-    ROUND((20.5 + 2.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*0.8), 2),
-    ROUND((42.0 + 7.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*3.5), 2),
-    (480 + CAST(RANDOM()*350 AS INT)),
+    901,
+    ts,
+    ROUND((
+        21.3 + 3.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    565 + CAST(RANDOM() * 365 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1101, ts,
-    ROUND((21.6 + 4.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.3), 2),
-    ROUND((46.0 + 9.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (570 + CAST(RANDOM()*360 AS INT)),
+    1001,
+    ts,
+    ROUND((
+        20.5 + 2.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 0.8
+    )::numeric, 2),
+    ROUND((
+        42.0 + 7.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 3.5
+    )::numeric, 2),
+    480 + CAST(RANDOM() * 350 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1201, ts,
-    ROUND((22.0 + 2.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.1))
-        + (RANDOM()-0.5)*1.5), 2),
-    ROUND((43.0 + 8.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (550 + CAST(RANDOM()*420 AS INT)),
+    1101,
+    ts,
+    ROUND((
+        21.6 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    570 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1501, ts,
-    ROUND((21.4 + 3.6*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.3), 2),
-    ROUND((44.0 + 8.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (558 + CAST(RANDOM()*375 AS INT)),
+    1201,
+    ts,
+    ROUND((
+        22.0 + 2.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+        + (RANDOM() - 0.5) * 1.5
+    )::numeric, 2),
+    ROUND((
+        43.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    550 + CAST(RANDOM() * 420 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1601, ts,
-    ROUND((21.1 + 4.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.5 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (560 + CAST(RANDOM()*370 AS INT)),
+    1301,
+    ts,
+    ROUND((
+        22.2 + 3.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+        + (RANDOM() - 0.5) * 1.8
+    )::numeric, 2),
+    ROUND((
+        44.0 + 8.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    540 + CAST(RANDOM() * 430 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1901, ts,
-    ROUND((21.0 + 4.3*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.4), 2),
-    ROUND((46.0 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.2), 2),
-    (565 + CAST(RANDOM()*365 AS INT)),
+    1501,
+    ts,
+    ROUND((
+        21.4 + 3.6 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        44.0 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    558 + CAST(RANDOM() * 375 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    2001, ts,
-    ROUND((21.2 + 3.8*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.0 + 8.8*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.2), 2),
-    (560 + CAST(RANDOM()*370 AS INT)),
+    1601,
+    ts,
+    ROUND((
+        21.1 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.5 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-         FROM generate_series(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
+INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
+SELECT
+    1901,
+    ts,
+    ROUND((
+        21.0 + 4.3 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.4
+    )::numeric, 2),
+    ROUND((
+        46.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.2
+    )::numeric, 2),
+    565 + CAST(RANDOM() * 365 AS INT),
+    FALSE
+FROM (
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
+INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
+SELECT
+    2001,
+    ts,
+    ROUND((
+        21.2 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.2
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 370 AS INT),
+    FALSE
+FROM (
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
 -- =============================================================================
 -- ALERTS (threshold violations, spread over 3 years)
 -- Based on tip IDs; end_time NULL = still active
