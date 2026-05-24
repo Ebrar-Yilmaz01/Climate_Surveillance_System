@@ -7,9 +7,10 @@ from typing import Any, Callable
 
 import uvicorn
 
-from main.rpi.app.adapters.ble.command_builder import CommandBuilder
+from app.adapters.ble.command_builder import CommandBuilder
 from app.adapters.ble.scanner import scan_for_climate_station
-from main.rpi.app.adapters.ble.ble_client import BleClimateClient
+from app.adapters.ble.ble_client import BleClimateClient
+from app.adapters.db.database import Database
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.adapters.db.config_repo import ConfigRepository
 from app.adapters.db.measurement_repo import MeasurementRepository
@@ -20,15 +21,16 @@ from app.adapters.http.backend_client import BackendClient
 from app.config.settings import load_settings
 from app.domain.models import TransientMeasurementBuffer
 from app.services.measurement_service import MeasurementService
-from main.rpi.app.services.alerts.arduino_alert_service import ArduinoAlertService
-from main.rpi.app.services.alerts.backend_alert_service import BackendAlertService
-from main.rpi.app.services.arduino_hint_service import ArduinoHintService
-from main.rpi.app.adapters.http.rpi_server import create_notify_app
-from main.rpi.app.services.sync_service import SyncService
+from app.services.alerts.arduino_alert_service import ArduinoAlertService
+from app.services.alerts.backend_alert_service import BackendAlertService
+from app.services.arduino_hint_service import ArduinoHintService
+from app.adapters.http.rpi_server import create_notify_app
+from app.services.sync_service import SyncService
 from app.services.thresholds.alert_factory import AlertFactory
 from app.services.thresholds.threshold_evaluator import ThresholdEvaluator
 from app.services.thresholds.threshold_service import ThresholdService
 from app.config.logging_config import configure_logging
+
 
 logger = logging.getLogger(__name__)
 
@@ -58,13 +60,7 @@ def _mark_backend_unavailable(runtime_state: RuntimeState) -> None:
 
 
 def _current_status(runtime_state: RuntimeState) -> str:
-    if runtime_state["ble_connected"] and runtime_state["backend_ok"]:
-        return "ONLINE"
-    if not runtime_state["ble_connected"] and not runtime_state["backend_ok"]:
-        return "DEGRADED_BLE_BACKEND"
-    if not runtime_state["ble_connected"]:
-        return "DEGRADED_BLE"
-    return "DEGRADED_BACKEND"
+    return "ONLINE" if runtime_state["ble_connected"] and runtime_state["backend_ok"] else "DEGRADED"
 
 
 async def _periodic_heartbeat(
@@ -191,9 +187,42 @@ def _load_allowed_sensor_ids(
 
     return allowed_ids
 
+async def _wait_for_sensor_assignments(
+    sensor_station_assignment_repository: SensorStationAssignmentRepository,
+    raspberry_pi_id: int,
+    poll_interval_seconds: float,
+) -> set[str]:
+    logger.info(
+        "Entering idle mode for raspberry %s. Waiting for sensor station assignments.",
+        raspberry_pi_id,
+    )
+
+    while True:
+        allowed_ids = _load_allowed_sensor_ids(
+            sensor_station_assignment_repository=sensor_station_assignment_repository,
+            raspberry_pi_id=raspberry_pi_id,
+        )
+
+        if allowed_ids:
+            logger.info(
+                "Leaving idle mode for raspberry %s. New sensor station assignments detected: %s",
+                raspberry_pi_id,
+                sorted(allowed_ids),
+            )
+            return allowed_ids
+
+        logger.debug(
+            "Idle mode active for raspberry %s. No sensor station assignments available yet.",
+            raspberry_pi_id,
+        )
+        await asyncio.sleep(poll_interval_seconds)
+
 
 async def run() -> None:
     settings = load_settings()
+
+    database = Database(settings.database_path)
+    database.initialize()
 
     measurement_repository = MeasurementRepository(settings.database_path)
     occupancy_repository = OccupancyRepository(settings.database_path)
@@ -306,19 +335,17 @@ async def run() -> None:
                 ble_client.allowed_sensor_ids = allowed_ids
 
                 if not allowed_ids:
-                    ble_retry_attempt += 1
-                    delay = _compute_backoff_seconds(
-                        ble_retry_attempt,
-                        base_seconds=settings.ble_scan_retry_delay_seconds,
-                        max_seconds=settings.ble_scan_retry_max_seconds,
+                    runtime_state["ble_connected"] = False
+                    ble_retry_attempt = 0
+                    ble_client.allowed_sensor_ids = set()
+
+                    allowed_ids = await _wait_for_sensor_assignments(
+                        sensor_station_assignment_repository=sensor_station_assignment_repository,
+                        raspberry_pi_id=settings.raspberry_pi_id,
+                        poll_interval_seconds=settings.pending_sync_interval_seconds,
                     )
-                    logger.warning(
-                        "No sensor station assignments found for raspberry %s. Retrying in %.1f seconds.",
-                        settings.raspberry_pi_id,
-                        delay,
-                    )
-                    await asyncio.sleep(delay)
-                    continue
+
+                    ble_client.allowed_sensor_ids = allowed_ids
 
                 logger.info(
                     "Allowed sensor station IDs for raspberry %s: %s",

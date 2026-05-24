@@ -1,5 +1,5 @@
 server:
-  base_url: "http://192.168.0.20:8080"
+  base_url: "http://172.18.128.1:8080"
   upload_interval_seconds: 60
 
 raspberry_pi:

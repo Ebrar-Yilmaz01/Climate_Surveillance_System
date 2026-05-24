@@ -207,20 +207,29 @@ class BackendClient:
         self,
         raspberry_id: int,
         status: str = "ONLINE",
+        connected_sensors: int | None = None,
     ) -> None:
         logger.info(
-            "Sending heartbeat raspberry_id=%s status=%s",
+            "Sending heartbeat raspberry_id=%s status=%s connected_sensors=%s",
             raspberry_id,
             status,
+            connected_sensors,
         )
-        heartbeat_dto = HeartbeatDTO(
-            raspberry_id=raspberry_id,
-            timestamp=datetime.now(timezone.utc),
-            status=status,
-        )
-        self._post("/api/raspberry/heartbeat", heartbeat_dto.to_dict())
+
+        payload = {
+            "raspberryId": int(raspberry_id),
+            "timestamp": datetime.now().isoformat(),
+            "status": status,
+        }
+
+        if connected_sensors is not None:
+            payload["connectedSensors"] = int(connected_sensors)
+
+        self._post("/api/raspberry/heartbeat", payload)
+
         logger.info(
-            "Sent heartbeat raspberry_id=%s status=%s",
+            "Sent heartbeat raspberry_id=%s status=%s connected_sensors=%s",
             raspberry_id,
             status,
+            connected_sensors,
         )
