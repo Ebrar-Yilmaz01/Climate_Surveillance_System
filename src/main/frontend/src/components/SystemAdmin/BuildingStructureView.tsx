@@ -1,25 +1,813 @@
-import React, { useState } from "react";
+import React, {
+    useEffect,
+    useState
+} from "react";
+
+import {
+
+    Building,
+
+    Department,
+
+    Room,
+
+    getBuildings,
+
+    getDepartments,
+
+    getRooms,
+
+    createBuilding,
+
+    createDepartment,
+
+    createRoom,
+
+    updateBuilding,
+
+    updateDepartment,
+
+    updateRoom,
+
+    deleteRoom
+
+} from "../../utilities/systemAdminApi";
+
+// ─────────────────────────────────────────────
+// INPUT STYLE
+// ─────────────────────────────────────────────
+
+const inputStyle: React.CSSProperties = {
+
+    background: "#1e293b",
+
+    border: "1px solid #334155",
+
+    borderRadius: 8,
+
+    padding: "10px 12px",
+
+    color: "#fff",
+
+    outline: "none"
+};
+
+// ─────────────────────────────────────────────
+// COMPONENT
+// ─────────────────────────────────────────────
 
 const BuildingStructureView: React.FC = () => {
-    const [buildings] = useState([
-        {
-            building: "Gebäude A",
-            departments: ["IT", "HR", "Sales"]
-        },
-        {
-            building: "Gebäude B",
-            departments: ["Finance", "Support"]
+
+    // ─────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────
+
+    const [buildings, setBuildings] =
+        useState<Building[]>([]);
+
+    const [departments, setDepartments] =
+        useState<Department[]>([]);
+
+    const [rooms, setRooms] =
+        useState<Room[]>([]);
+
+    const [loading, setLoading] =
+        useState(true);
+
+    const [editingId, setEditingId] =
+        useState<number | null>(null);
+
+    const [errorMessage, setErrorMessage] =
+        useState("");
+
+    // ─────────────────────────────────────────
+    // CREATE FORM
+    // ─────────────────────────────────────────
+
+    const [buildingName, setBuildingName] =
+        useState("");
+
+    const [buildingAddress, setBuildingAddress] =
+        useState("");
+
+    const [departmentName, setDepartmentName] =
+        useState("");
+
+    const [departmentBuildingId, setDepartmentBuildingId] =
+        useState<number | null>(null);
+
+    const [roomName, setRoomName] =
+        useState("");
+
+    const [roomType, setRoomType] =
+        useState<"OFFICE" | "COMMON">(
+            "OFFICE"
+        );
+
+    const [roomDepartmentId, setRoomDepartmentId] =
+        useState<number | null>(null);
+
+    // ─────────────────────────────────────────
+    // LOAD DATA
+    // ─────────────────────────────────────────
+
+    const loadData = () => {
+
+        Promise.all<any>([
+
+            getBuildings(),
+
+            getDepartments(),
+
+            getRooms()
+
+        ])
+
+            .then(([buildingRes, departmentRes, roomRes]) => {
+
+                setBuildings(buildingRes.data);
+
+                setDepartments(departmentRes.data);
+
+                setRooms(roomRes.data);
+
+            })
+
+            .catch((error) => {
+
+                console.error(
+                    "Loading structure failed:",
+                    error
+                );
+
+            })
+
+            .finally(() => {
+
+                setLoading(false);
+
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // INITIAL LOAD
+    // ─────────────────────────────────────────
+
+    useEffect(() => {
+
+        loadData();
+
+    }, []);
+
+    // ─────────────────────────────────────────
+    // CREATE BUILDING
+    // ─────────────────────────────────────────
+
+    const handleCreateBuilding = () => {
+
+        setErrorMessage("");
+
+        if (
+            !buildingName.trim() ||
+            !buildingAddress.trim()
+        ) {
+
+            setErrorMessage(
+                "Gebäude benötigt Name und Adresse."
+            );
+
+            return;
         }
-    ]);
+
+        createBuilding({
+
+            name: buildingName,
+
+            address: buildingAddress
+
+        })
+
+            .then(() => {
+
+                setBuildingName("");
+
+                setBuildingAddress("");
+
+                loadData();
+
+            })
+
+            .catch((error) => {
+
+                if (
+                    error.response?.status === 409
+                ) {
+
+                    setErrorMessage(
+                        "Gebäude existiert bereits."
+                    );
+
+                } else {
+
+                    setErrorMessage(
+                        "Gebäude konnte nicht erstellt werden."
+                    );
+                }
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // CREATE DEPARTMENT
+    // ─────────────────────────────────────────
+
+    const handleCreateDepartment = () => {
+
+        setErrorMessage("");
+
+        if (
+            !departmentName.trim() ||
+            !departmentBuildingId
+        ) {
+
+            setErrorMessage(
+                "Abteilung benötigt Gebäude."
+            );
+
+            return;
+        }
+        const duplicateDepartment =
+
+            departments.find(
+
+                (d) =>
+
+                    d.buildingId ===
+                    departmentBuildingId &&
+
+                    d.name
+                        .trim()
+                        .toLowerCase() ===
+
+                    departmentName
+                        .trim()
+                        .toLowerCase()
+            );
+
+        if (duplicateDepartment) {
+
+            setErrorMessage(
+                "Abteilung existiert bereits in diesem Gebäude."
+            );
+
+            return;
+        }
+
+        createDepartment({
+
+            name: departmentName,
+
+            buildingId:
+            departmentBuildingId
+
+        })
+
+            .then(() => {
+
+                setDepartmentName("");
+
+                loadData();
+
+            })
+
+            .catch((error) => {
+
+                if (
+                    error.response?.status === 409
+                ) {
+
+                    setErrorMessage(
+                        "Abteilung existiert bereits."
+                    );
+
+                } else {
+
+                    setErrorMessage(
+                        "Abteilung konnte nicht erstellt werden."
+                    );
+                }
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // CREATE ROOM
+    // ─────────────────────────────────────────
+
+    const handleCreateRoom = () => {
+
+        setErrorMessage("");
+
+        if (
+            !roomName.trim() ||
+            !roomDepartmentId
+        ) {
+
+            setErrorMessage(
+                "Raum benötigt Abteilung."
+            );
+
+            return;
+        }
+
+        createRoom({
+
+            name: roomName,
+
+            departmentId:
+            roomDepartmentId,
+
+            roomType: roomType,
+
+            floor: 1,
+
+            minOccupancy: 1
+
+        })
+
+            .then(() => {
+
+                setRoomName("");
+
+                loadData();
+
+            })
+
+            .catch((error) => {
+
+                if (
+                    error.response?.status === 409
+                ) {
+
+                    setErrorMessage(
+                        "Raum existiert bereits."
+                    );
+
+                } else {
+
+                    setErrorMessage(
+                        "Raum konnte nicht erstellt werden."
+                    );
+                }
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // UPDATE BUILDING
+    // ─────────────────────────────────────────
+
+    const handleUpdateBuilding = (
+        building: Building
+    ) => {
+
+        if (
+            !building.name.trim() ||
+            !building.address.trim()
+        ) {
+
+            setErrorMessage(
+                "Gebäude benötigt Adresse."
+            );
+
+            return;
+        }
+
+        updateBuilding(
+            building.id,
+            building
+        )
+
+            .then(() => {
+
+                setEditingId(null);
+
+                loadData();
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Gebäude konnte nicht gespeichert werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // UPDATE DEPARTMENT
+    // ─────────────────────────────────────────
+
+    const handleUpdateDepartment = (
+        department: Department
+    ) => {
+
+        if (
+            !department.name.trim()
+        ) {
+
+            setErrorMessage(
+                "Abteilung benötigt Namen."
+            );
+
+            return;
+        }
+
+        updateDepartment(
+            department.id,
+            department
+        )
+
+            .then(() => {
+
+                setEditingId(null);
+
+                loadData();
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Abteilung konnte nicht gespeichert werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // UPDATE ROOM
+    // ─────────────────────────────────────────
+
+    const handleUpdateRoom = (
+        room: Room
+    ) => {
+
+        if (
+            !room.name.trim()
+        ) {
+
+            setErrorMessage(
+                "Raum benötigt Namen."
+            );
+
+            return;
+        }
+
+        updateRoom(
+            room.id,
+            room
+        )
+
+            .then(() => {
+
+                setEditingId(null);
+
+                loadData();
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Raum konnte nicht gespeichert werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // DELETE ROOM
+    // ─────────────────────────────────────────
+
+    const handleDeleteRoom = (
+        id: number
+    ) => {
+
+        deleteRoom(id)
+
+            .then(() => {
+
+                setRooms(
+
+                    prev =>
+
+                        prev.filter(
+                            (r) => r.id !== id
+                        )
+                );
+
+            })
+
+            .catch(() => {
+
+                setErrorMessage(
+                    "Raum konnte nicht gelöscht werden."
+                );
+            });
+    };
+
+    // ─────────────────────────────────────────
+    // LOADING
+    // ─────────────────────────────────────────
+
+    if (loading) {
+
+        return (
+
+            <div
+                style={{
+                    color: "white",
+                    padding: 30
+                }}
+            >
+                Lade Gebäudestruktur...
+            </div>
+        );
+    }
+
+    // ─────────────────────────────────────────
+    // RENDER
+    // ─────────────────────────────────────────
 
     return (
-        <div style={{ flex: 1, padding: 30, background: "#020817", color: "#fff" }}>
-            <h1>Gebäudestruktur</h1>
 
-            <div style={{ marginTop: 24 }}>
-                {buildings.map((b, index) => (
+        <div
+            style={{
+                flex: 1,
+                padding: 30,
+                background: "#020817",
+                color: "#fff"
+            }}
+        >
+
+            <h1>
+                Gebäudestruktur
+            </h1>
+
+            {/* ERROR */}
+
+            {errorMessage && (
+
+                <div
+                    style={{
+                        color: "#ef4444",
+                        marginTop: 20
+                    }}
+                >
+                    {errorMessage}
+                </div>
+
+            )}
+
+            {/* CREATE BUILDING */}
+
+            <div
+                style={{
+                    marginTop: 24,
+                    background: "#0f172a",
+                    padding: 20,
+                    borderRadius: 12
+                }}
+            >
+
+                <h3>
+                    Gebäude erstellen
+                </h3>
+
+                <div
+                    style={{
+                        display: "flex",
+                        gap: 12,
+                        marginTop: 12
+                    }}
+                >
+
+                    <input
+                        style={inputStyle}
+                        placeholder="Gebäudename"
+                        value={buildingName}
+                        onChange={(e) =>
+                            setBuildingName(
+                                e.target.value
+                            )
+                        }
+                    />
+
+                    <input
+                        style={inputStyle}
+                        placeholder="Adresse"
+                        value={buildingAddress}
+                        onChange={(e) =>
+                            setBuildingAddress(
+                                e.target.value
+                            )
+                        }
+                    />
+
+                    <button
+                        onClick={
+                            handleCreateBuilding
+                        }
+                    >
+                        + Gebäude
+                    </button>
+
+                </div>
+
+            </div>
+
+            {/* CREATE DEPARTMENT */}
+
+            <div
+                style={{
+                    marginTop: 20,
+                    background: "#0f172a",
+                    padding: 20,
+                    borderRadius: 12
+                }}
+            >
+
+                <h3>
+                    Abteilung erstellen
+                </h3>
+
+                <div
+                    style={{
+                        display: "flex",
+                        gap: 12,
+                        marginTop: 12
+                    }}
+                >
+
+                    <input
+                        style={inputStyle}
+                        placeholder="Abteilungsname"
+                        value={departmentName}
+                        onChange={(e) =>
+                            setDepartmentName(
+                                e.target.value
+                            )
+                        }
+                    />
+
+                    <select
+                        style={inputStyle}
+                        onChange={(e) =>
+                            setDepartmentBuildingId(
+                                Number(
+                                    e.target.value
+                                )
+                            )
+                        }
+                    >
+
+                        <option>
+                            Gebäude wählen
+                        </option>
+
+                        {buildings.map((b) => (
+
+                            <option
+                                key={b.id}
+                                value={b.id}
+                            >
+                                {b.name}
+                            </option>
+
+                        ))}
+
+                    </select>
+
+                    <button
+                        onClick={
+                            handleCreateDepartment
+                        }
+                    >
+                        + Abteilung
+                    </button>
+
+                </div>
+
+            </div>
+
+            {/* CREATE ROOM */}
+
+            <div
+                style={{
+                    marginTop: 20,
+                    background: "#0f172a",
+                    padding: 20,
+                    borderRadius: 12
+                }}
+            >
+
+                <h3>
+                    Raum erstellen
+                </h3>
+
+                <div
+                    style={{
+                        display: "flex",
+                        gap: 12,
+                        marginTop: 12
+                    }}
+                >
+
+                    <input
+                        style={inputStyle}
+                        placeholder="Raumname"
+                        value={roomName}
+                        onChange={(e) =>
+                            setRoomName(
+                                e.target.value
+                            )
+                        }
+                    />
+
+                    <select
+
+                        style={inputStyle}
+
+                        value={roomType}
+
+                        onChange={(e) =>
+
+                            setRoomType(
+                                e.target.value as
+                                    "OFFICE" | "COMMON"
+                            )
+                        }
+
+                    >
+
+                        <option value="OFFICE">
+                            OFFICE
+                        </option>
+
+                        <option value="COMMON">
+                            COMMON
+                        </option>
+
+                    </select>
+
+                    <select
+                        style={inputStyle}
+                        onChange={(e) =>
+                            setRoomDepartmentId(
+                                Number(
+                                    e.target.value
+                                )
+                            )
+                        }
+                    >
+
+                        <option>
+                            Abteilung wählen
+                        </option>
+
+                        {departments.map((d) => (
+
+                            <option
+                                key={d.id}
+                                value={d.id}
+                            >
+                                {d.name}
+                            </option>
+
+                        ))}
+
+                    </select>
+
+                    <button
+                        onClick={
+                            handleCreateRoom
+                        }
+                    >
+                        + Raum
+                    </button>
+
+                </div>
+
+            </div>
+
+            {/* TREE */}
+
+            <div
+                style={{
+                    marginTop: 32
+                }}
+            >
+
+                {buildings.map((building) => (
+
                     <div
-                        key={index}
+                        key={building.id}
                         style={{
                             background: "#0f172a",
                             padding: 20,
@@ -27,40 +815,456 @@ const BuildingStructureView: React.FC = () => {
                             marginBottom: 16
                         }}
                     >
-                        <h3>{b.building}</h3>
 
-                        <div style={{ marginTop: 12 }}>
-                            {b.departments.map((dep, i) => (
-                                <div
-                                    key={i}
-                                    style={{
-                                        padding: "8px 12px",
-                                        marginTop: 8,
-                                        background: "#1e293b",
-                                        borderRadius: 8
-                                    }}
-                                >
-                                    🏢 {dep}
-                                </div>
-                            ))}
+                        {/* BUILDING */}
+
+                        <div
+                            style={{
+                                display: "flex",
+                                justifyContent:
+                                    "space-between"
+                            }}
+                        >
+
+                            <div>
+
+                                {editingId === building.id ? (
+
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            gap: 8
+                                        }}
+                                    >
+
+                                        <input
+                                            style={inputStyle}
+                                            value={
+                                                building.name
+                                            }
+                                            onChange={(e) =>
+
+                                                setBuildings(
+
+                                                    buildings.map((b) =>
+
+                                                        b.id === building.id
+
+                                                            ? {
+                                                                ...b,
+                                                                name:
+                                                                e.target.value
+                                                            }
+
+                                                            : b
+                                                    )
+                                                )
+                                            }
+                                        />
+
+                                        <input
+                                            style={inputStyle}
+                                            value={
+                                                building.address
+                                            }
+                                            onChange={(e) =>
+
+                                                setBuildings(
+
+                                                    buildings.map((b) =>
+
+                                                        b.id === building.id
+
+                                                            ? {
+                                                                ...b,
+                                                                address:
+                                                                e.target.value
+                                                            }
+
+                                                            : b
+                                                    )
+                                                )
+                                            }
+                                        />
+
+                                    </div>
+
+                                ) : (
+
+                                    <>
+
+                                        <h2>
+                                            🏢 {building.name}
+                                        </h2>
+
+                                        <div
+                                            style={{
+                                                color: "#94a3b8"
+                                            }}
+                                        >
+                                            {building.address}
+                                        </div>
+
+                                    </>
+
+                                )}
+
+                            </div>
+
+                            <button
+
+                                onClick={() => {
+
+                                    if (
+                                        editingId ===
+                                        building.id
+                                    ) {
+
+                                        handleUpdateBuilding(
+                                            building
+                                        );
+
+                                    } else {
+
+                                        setEditingId(
+                                            building.id
+                                        );
+                                    }
+                                }}
+
+                            >
+                                {editingId ===
+                                building.id
+
+                                    ? "💾"
+
+                                    : "✏️"}
+                            </button>
+
                         </div>
+
+                        {/* DEPARTMENTS */}
+
+                        <div
+                            style={{
+                                marginTop: 20
+                            }}
+                        >
+
+                            {departments
+
+                                .filter(
+                                    (d) =>
+                                        d.buildingId ===
+                                        building.id
+                                )
+
+                                .map((department) => (
+
+                                    <div
+                                        key={department.id}
+                                        style={{
+                                            background: "#1e293b",
+                                            padding: 16,
+                                            borderRadius: 10,
+                                            marginBottom: 12
+                                        }}
+                                    >
+
+                                        {/* DEPARTMENT */}
+
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                justifyContent:
+                                                    "space-between"
+                                            }}
+                                        >
+
+                                            {editingId ===
+                                            department.id ? (
+
+                                                <input
+                                                    style={inputStyle}
+                                                    value={
+                                                        department.name
+                                                    }
+                                                    onChange={(e) =>
+
+                                                        setDepartments(
+
+                                                            departments.map((d) =>
+
+                                                                d.id ===
+                                                                department.id
+
+                                                                    ? {
+                                                                        ...d,
+                                                                        name:
+                                                                        e.target.value
+                                                                    }
+
+                                                                    : d
+                                                            )
+                                                        )
+                                                    }
+                                                />
+
+                                            ) : (
+
+                                                <h4>
+                                                    🏬 {department.name}
+                                                </h4>
+
+                                            )}
+
+                                            <button
+
+                                                onClick={() => {
+
+                                                    if (
+                                                        editingId ===
+                                                        department.id
+                                                    ) {
+
+                                                        handleUpdateDepartment(
+                                                            department
+                                                        );
+
+                                                    } else {
+
+                                                        setEditingId(
+                                                            department.id
+                                                        );
+                                                    }
+                                                }}
+
+                                            >
+                                                {editingId ===
+                                                department.id
+
+                                                    ? "💾"
+
+                                                    : "✏️"}
+                                            </button>
+
+                                        </div>
+
+                                        {/* ROOMS */}
+
+                                        <div
+                                            style={{
+                                                marginTop: 12
+                                            }}
+                                        >
+
+                                            {rooms
+
+                                                .filter(
+                                                    (r) =>
+                                                        r.departmentId ===
+                                                        department.id
+                                                )
+
+                                                .map((room) => (
+
+                                                    <div
+
+                                                        key={room.id}
+
+                                                        style={{
+
+                                                            background:
+                                                                "#334155",
+
+                                                            padding:
+                                                                "8px 12px",
+
+                                                            borderRadius: 8,
+
+                                                            marginTop: 8,
+
+                                                            display: "flex",
+
+                                                            justifyContent:
+                                                                "space-between",
+
+                                                            alignItems:
+                                                                "center"
+                                                        }}
+                                                    >
+
+                                                        {editingId ===
+                                                        room.id ? (
+
+                                                            <div
+                                                                style={{
+                                                                    display: "flex",
+                                                                    gap: 8
+                                                                }}
+                                                            >
+
+                                                                <input
+
+                                                                    style={
+                                                                        inputStyle
+                                                                    }
+
+                                                                    value={
+                                                                        room.name
+                                                                    }
+
+                                                                    onChange={(e) =>
+
+                                                                        setRooms(
+
+                                                                            rooms.map((r) =>
+
+                                                                                r.id ===
+                                                                                room.id
+
+                                                                                    ? {
+                                                                                        ...r,
+                                                                                        name:
+                                                                                        e.target.value
+                                                                                    }
+
+                                                                                    : r
+                                                                            )
+                                                                        )
+                                                                    }
+                                                                />
+
+                                                                <select
+
+                                                                    style={inputStyle}
+
+                                                                    value={room.roomType}
+
+                                                                    onChange={(e) =>
+
+                                                                        setRooms(
+
+                                                                            rooms.map((r) =>
+
+                                                                                r.id ===
+                                                                                room.id
+
+                                                                                    ? {
+                                                                                        ...r,
+
+                                                                                        roomType:
+                                                                                            e.target.value as
+                                                                                                "OFFICE" | "COMMON"
+                                                                                    }
+
+                                                                                    : r
+                                                                            )
+                                                                        )
+                                                                    }
+
+                                                                >
+
+                                                                    <option value="OFFICE">
+                                                                        OFFICE
+                                                                    </option>
+
+                                                                    <option value="COMMON">
+                                                                        COMMON
+                                                                    </option>
+
+                                                                </select>
+
+                                                            </div>
+
+                                                        ) : (
+
+                                                            <div>
+
+                                                                🚪 {room.name}
+                                                                {" "}
+                                                                ({room.roomType})
+
+                                                            </div>
+
+                                                        )}
+
+                                                        <div
+                                                            style={{
+                                                                display: "flex",
+                                                                gap: 8
+                                                            }}
+                                                        >
+
+                                                            <button
+
+                                                                onClick={() => {
+
+                                                                    if (
+                                                                        editingId ===
+                                                                        room.id
+                                                                    ) {
+
+                                                                        handleUpdateRoom(
+                                                                            room
+                                                                        );
+
+                                                                    } else {
+
+                                                                        setEditingId(
+                                                                            room.id
+                                                                        );
+                                                                    }
+                                                                }}
+
+                                                            >
+                                                                {editingId ===
+                                                                room.id
+
+                                                                    ? "💾"
+
+                                                                    : "✏️"}
+                                                            </button>
+
+                                                            <button
+
+                                                                onClick={() =>
+                                                                    handleDeleteRoom(
+                                                                        room.id
+                                                                    )
+                                                                }
+
+                                                                style={{
+                                                                    color: "#ef4444"
+                                                                }}
+                                                            >
+                                                                ✕
+                                                            </button>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                ))}
+
+                                        </div>
+
+
+
+                                    </div>
+
+                                ))}
+
+                        </div>
+
                     </div>
+
                 ))}
+
             </div>
 
-            <button
-                style={{
-                    padding: "12px 18px",
-                    border: "none",
-                    borderRadius: 8,
-                    background: "#3b82f6",
-                    color: "#fff",
-                    cursor: "pointer"
-                }}
-            >
-                + Gebäude / Abteilung hinzufügen
-            </button>
         </div>
+
     );
 };
 

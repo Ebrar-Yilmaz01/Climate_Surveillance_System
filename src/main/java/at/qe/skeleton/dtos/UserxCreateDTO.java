@@ -2,7 +2,6 @@ package at.qe.skeleton.dtos;
 
 import at.qe.skeleton.model.UserxRole;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 

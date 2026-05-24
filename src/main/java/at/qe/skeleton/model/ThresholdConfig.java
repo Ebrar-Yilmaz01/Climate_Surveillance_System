@@ -49,6 +49,7 @@ public class ThresholdConfig implements Persistable<Long>, Serializable {
      * Creates an empty threshold configuration instance.
      */
     public ThresholdConfig() {
+        // Required by JPA.
     }
 
     @Override

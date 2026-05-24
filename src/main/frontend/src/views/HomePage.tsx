@@ -54,7 +54,7 @@ const HomePage: React.FC = () => {
     const showThreshold =
         currentUser?.roles &&
         (
-            currentUser.roles.has(UserxRole.ADMIN) ||
+            currentUser.roles.has(UserxRole.EMPLOYEE) ||
             currentUser.roles.has(UserxRole.MANAGER)
         );
 
@@ -98,7 +98,7 @@ const HomePage: React.FC = () => {
                 <div className="widget-container">
 
                     {showThreshold && (
-                        <Widget title={"Manager Dashboard"} route={"/dashboard"}/>
+                        <Widget title={"Manager Dashboard"} route={"/managerdashboard"}/>
                     )}
 
                     {showThreshold && (

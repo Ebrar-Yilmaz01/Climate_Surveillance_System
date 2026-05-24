@@ -1,23 +1,4 @@
 package at.qe.skeleton.tests.controllers;
-/*
-Covered cases:
-GET /api/management/dashboard with two rooms and latest climate points returns aggregated company averages plus per-department metrics,
-sorted by department name.
-
-GET /api/management/dashboard with no latest climate data returns zero averages and no department metrics.
-
-GET /api/management/violations/departments with a valid date range returns violation counts per department.
-
-GET /api/management/violations/departments with from > to returns 400 Bad Request.
-
-GET /api/management/trends with weekly granularity returns one weekly bucket with averaged values.
-
-GET /api/management/trends with monthly granularity returns one monthly bucket with averaged values.
-
-GET /api/management/trends with invalid granularity returns 400 Bad Request.
-
-GET /api/management/trends with from > to returns 400 Bad Request.
- */
 import at.qe.skeleton.controllers.ManagementController;
 import at.qe.skeleton.model.ClimateDataPoint;
 import at.qe.skeleton.model.Department;
@@ -42,7 +23,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -192,8 +172,8 @@ class ManagementControllerTest {
 
         when(roomRepository.findAll()).thenReturn(List.of(room1, room2, room3));
         when(departmentRepository.findAll()).thenReturn(List.of(departmentA, departmentB));
-        when(alertRepository.countByRoomIdInAndStartTimeBetween(eq(List.of(1L, 2L)), eq(from), eq(to))).thenReturn(5L);
-        when(alertRepository.countByRoomIdInAndStartTimeBetween(eq(List.of(3L)), eq(from), eq(to))).thenReturn(2L);
+        when(alertRepository.countByRoomIdInAndStartTimeBetween(List.of(1L, 2L), from, to)).thenReturn(5L);
+        when(alertRepository.countByRoomIdInAndStartTimeBetween(List.of(3L), from, to)).thenReturn(2L);
 
         mockMvc.perform(get("/api/management/violations/departments")
                         .param("from", "2026-05-01T00:00:00")

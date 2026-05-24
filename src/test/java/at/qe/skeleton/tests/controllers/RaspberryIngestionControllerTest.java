@@ -1,120 +1,6 @@
 package at.qe.skeleton.tests.controllers;
-/*
-Abgedeckte Endpoints:
-        POST /api/raspberry/register mit neuem Raspberry.
-
-        POST /api/raspberry/register mit bestehendem Raspberry.
-
-        POST /api/raspberry/heartbeat erfolgreich.
-
-        POST /api/raspberry/heartbeat mit nicht gefundenem Raspberry.
-
-        POST /api/raspberry/sensordata erfolgreich.
-
-        POST /api/raspberry/sensordata mit aktivem Privacy-Modus.
-
-        POST /api/raspberry/sensordata mit roomId = null in der Messung.
-
-        POST /api/raspberry/sensordata mit nicht gefundenem Raspberry.
-
-        POST /api/raspberry/alerts mit bestehendem tipId.
-
-        POST /api/raspberry/alerts mit eigenem tipText.
-
-        POST /api/raspberry/alerts mit ungültigem Measurement-Typ.
-
-        POST /api/raspberry/status erfolgreich.
-
-        POST /api/raspberry/status mit nicht gefundenem Raspberry.
-
-        POST /api/raspberry/logs erfolgreich.
-
-        POST /api/raspberry/logs mit nicht gefundenem Raspberry.
-
-Branches in register(...)
-Getestet wird:
-
-        neuer Raspberry wird via findByDeviceId(...)=Optional.empty() neu angelegt.
-
-        existierender Raspberry wird wiederverwendet.
-
-        roomId wird gesetzt, wenn sie mitgegeben wird.
-
-        status wird beim neuen Raspberry auf ONLINE gesetzt.
-
-        raspberryConfigService.buildConfig(...) wird aufgerufen und im Response zurückgegeben.
-
-Branches in submitHeartbeat(...)
-Getestet wird:
-
-        vorhandener Raspberry bekommt neues lastHeartbeat.
-
-        vorhandener Raspberry bekommt neue status.
-
-        fehlender Raspberry führt zu 404 über EntityNotFoundException.
-
-Branches in submitSensorData(...)
-Getestet wird:
-
-        mehrere Messungen im Batch.
-
-        Speicherung bei deaktiviertem Privacy-Modus.
-
-        kein Speichern bei aktiviertem Privacy-Modus.
-
-        Fallback von measurement.roomId() auf raspberry.getRoomId().
-
-        Threshold-Prüfung pro Messung.
-
-        Sammeln der gespeicherten IDs.
-
-        Sammeln und Deduplizieren der Alerts über die LinkedHashMap.
-
-Branches in submitAlert(...)
-Getestet wird:
-
-        vorhandener tipId wird direkt verwendet.
-
-        wenn kein tipId da ist, aber tipText vorhanden ist, wird ein neuer Tip gespeichert.
-
-        invalid measurementType führt zu 400.
-
-        der Alert wird mit Default-severity "low" gebaut, wenn keine Severity gesendet wird.
-
-Branches in submitStatus(...)
-Getestet wird:
-
-        Status und lastHeartbeat werden gesetzt.
-
-        fehlender Raspberry führt zu 404.
-
-        die record-Komponente details ist aktuell zwar im DTO vorhanden, aber in der Testklasse noch nicht explizit geprüft.
-
-Branches in submitLogs(...)
-Getestet wird:
-
-        202 Accepted bei vorhandenem Raspberry.
-
-        lastHeartbeat wird aktualisiert.
-
-        fehlender Raspberry führt zu 404.
-
-Was noch nicht drin ist
-Nicht abgedeckt sind noch:
-
-        submitSensorData(...) mit kompletter roomId = null und ohne Raspberry-Room als Fallback.
-
-        submitSensorData(...) mit zwei Alerts derselben ID und expliziter Prüfung, dass im Response nur einer bleibt.
-
-        submitAlert(...) mit tipId = null, tipText = null, damit der Fallback über alertService.getTipForAlert(...) geprüft wird.
-
-        submitStatus(...) mit gefülltem details-Feld.
-
-        register(...) mit roomId = null.
-
-        ein expliziter Test, dass submitAlert(...) bei measurementType = air_quality die Enum korrekt normalisiert.
- */
 import at.qe.skeleton.controllers.RaspberryIngestionController;
+import at.qe.skeleton.controllers.RaspberryIngestionRepositories;
 import at.qe.skeleton.dtos.AlertDTO;
 import at.qe.skeleton.dtos.AlertReportDTO;
 import at.qe.skeleton.dtos.HeartbeatDTO;
@@ -150,7 +36,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -166,9 +51,6 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -205,7 +87,6 @@ class RaspberryIngestionControllerTest {
     @Mock
     private RaspberryConfigService raspberryConfigService;
 
-    @InjectMocks
     private RaspberryIngestionController raspberryIngestionController;
 
     private MockMvc mockMvc;
@@ -216,6 +97,20 @@ class RaspberryIngestionControllerTest {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+        RaspberryIngestionRepositories repositories = new RaspberryIngestionRepositories(
+                raspberryRepository,
+                alertRepository,
+                tipRepository
+        );
+        raspberryIngestionController = new RaspberryIngestionController(
+                repositories,
+                climateDataPointService,
+                thresholdService,
+                occupancyService,
+                alertService,
+                raspberryConfigService
+        );
 
         mockMvc = MockMvcBuilders.standaloneSetup(raspberryIngestionController)
                 .setControllerAdvice(new TestExceptionHandler())
@@ -304,8 +199,6 @@ class RaspberryIngestionControllerTest {
 
     @Test
     void submitHeartbeat_shouldUpdateTimestampAndStatus() throws Exception {
-        LocalDateTime timestamp = LocalDateTime.of(2026, 5, 18, 20, 0);
-
         Raspberry raspberry = new Raspberry();
         raspberry.setId(7L);
         raspberry.setDeviceId("pi-07");
@@ -313,7 +206,7 @@ class RaspberryIngestionControllerTest {
 
         when(raspberryRepository.findById(7L)).thenReturn(Optional.of(raspberry));
 
-        HeartbeatDTO dto = new HeartbeatDTO(7L, timestamp, DeviceStatus.ONLINE, 2);
+        HeartbeatDTO dto = new HeartbeatDTO(7L, LocalDateTime.of(2026, 5, 18, 20, 0), DeviceStatus.ONLINE, 2);
 
         mockMvc.perform(post("/api/raspberry/heartbeat")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -321,7 +214,7 @@ class RaspberryIngestionControllerTest {
                 .andExpect(status().isOk());
 
         verify(raspberryRepository).save(raspberry);
-        org.junit.jupiter.api.Assertions.assertEquals(timestamp, raspberry.getLastHeartbeat());
+        org.junit.jupiter.api.Assertions.assertEquals(LocalDateTime.of(2026, 5, 18, 20, 0), raspberry.getLastHeartbeat());
         org.junit.jupiter.api.Assertions.assertEquals(DeviceStatus.ONLINE, raspberry.getStatus());
     }
 
@@ -339,8 +232,6 @@ class RaspberryIngestionControllerTest {
 
     @Test
     void submitSensorData_shouldStorePointsWhenPrivacyInactive_andReturnUploadedIdsAndAlerts() throws Exception {
-        LocalDateTime timestamp = LocalDateTime.of(2026, 5, 18, 20, 5);
-
         Raspberry raspberry = new Raspberry();
         raspberry.setId(1L);
         raspberry.setRoomId(10L);
@@ -348,19 +239,19 @@ class RaspberryIngestionControllerTest {
         ClimateDataPoint savedPoint = new ClimateDataPoint();
         savedPoint.setId(100L);
 
-        AlertDTO alert1 = new AlertDTO(11L, 10L, "TEMPERATURE", 25.0, 30.0, "high", timestamp, null, 5L, "Ventilate");
-        AlertDTO alertDuplicate = new AlertDTO(11L, 10L, "TEMPERATURE", 25.0, 30.0, "high", timestamp, null, 5L, "Ventilate");
-        AlertDTO alert2 = new AlertDTO(12L, 10L, "HUMIDITY", 70.0, 80.0, "medium", timestamp, null, 6L, "Dehumidify");
+        AlertDTO alert1 = new AlertDTO(11L, 10L, "TEMPERATURE", 25.0, 30.0, "high", LocalDateTime.of(2026, 5, 18, 20, 5), null, 5L, "Ventilate");
+        AlertDTO alertDuplicate = new AlertDTO(11L, 10L, "TEMPERATURE", 25.0, 30.0, "high", LocalDateTime.of(2026, 5, 18, 20, 5), null, 5L, "Ventilate");
+        AlertDTO alert2 = new AlertDTO(12L, 10L, "HUMIDITY", 70.0, 80.0, "medium", LocalDateTime.of(2026, 5, 18, 20, 5), null, 6L, "Dehumidify");
 
-        SensorMeasurementDTO measurement1 = new SensorMeasurementDTO("s1", 10L, 24.0, 50.0, 400, timestamp);
-        SensorMeasurementDTO measurement2 = new SensorMeasurementDTO("s2", 10L, 26.0, 80.0, 900, timestamp.plusMinutes(1));
+        SensorMeasurementDTO measurement1 = new SensorMeasurementDTO("s1", 10L, 24.0, 50.0, 400, LocalDateTime.of(2026, 5, 18, 20, 5));
+        SensorMeasurementDTO measurement2 = new SensorMeasurementDTO("s2", 10L, 26.0, 80.0, 900, LocalDateTime.of(2026, 5, 18, 20, 6));
         SensorDataBatchDTO batch = new SensorDataBatchDTO(1L, List.of(measurement1, measurement2));
 
         when(raspberryRepository.findById(1L)).thenReturn(Optional.of(raspberry));
         when(occupancyService.isPrivacyActive(10L)).thenReturn(false);
         when(climateDataPointService.storeClimateDataPoint(any(ClimateDataPoint.class))).thenReturn(Optional.of(savedPoint));
-        when(thresholdService.checkThresholds(eq(10L), eq(24.0), eq(50.0), eq(400))).thenReturn(List.of(alert1));
-        when(thresholdService.checkThresholds(eq(10L), eq(26.0), eq(80.0), eq(900))).thenReturn(List.of(alertDuplicate, alert2));
+        when(thresholdService.checkThresholds(10L, 24.0, 50.0, 400)).thenReturn(List.of(alert1));
+        when(thresholdService.checkThresholds(10L, 26.0, 80.0, 900)).thenReturn(List.of(alertDuplicate, alert2));
 
         mockMvc.perform(post("/api/raspberry/sensordata")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -378,20 +269,18 @@ class RaspberryIngestionControllerTest {
 
     @Test
     void submitSensorData_shouldSkipStorageWhenPrivacyActive_butStillCheckThresholds() throws Exception {
-        LocalDateTime timestamp = LocalDateTime.of(2026, 5, 18, 20, 10);
-
         Raspberry raspberry = new Raspberry();
         raspberry.setId(1L);
         raspberry.setRoomId(10L);
 
-        SensorMeasurementDTO measurement = new SensorMeasurementDTO("s1", 10L, 27.0, 60.0, 500, timestamp);
+        SensorMeasurementDTO measurement = new SensorMeasurementDTO("s1", 10L, 27.0, 60.0, 500, LocalDateTime.of(2026, 5, 18, 20, 10));
         SensorDataBatchDTO batch = new SensorDataBatchDTO(1L, List.of(measurement));
 
-        AlertDTO alert = new AlertDTO(21L, 10L, "TEMPERATURE", 25.0, 27.0, "medium", timestamp, null, 8L, "Open window");
+        AlertDTO alert = new AlertDTO(21L, 10L, "TEMPERATURE", 25.0, 27.0, "medium", LocalDateTime.of(2026, 5, 18, 20, 10), null, 8L, "Open window");
 
         when(raspberryRepository.findById(1L)).thenReturn(Optional.of(raspberry));
         when(occupancyService.isPrivacyActive(10L)).thenReturn(true);
-        when(thresholdService.checkThresholds(eq(10L), eq(27.0), eq(60.0), eq(500))).thenReturn(List.of(alert));
+        when(thresholdService.checkThresholds(10L, 27.0, 60.0, 500)).thenReturn(List.of(alert));
 
         mockMvc.perform(post("/api/raspberry/sensordata")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -406,8 +295,6 @@ class RaspberryIngestionControllerTest {
 
     @Test
     void submitSensorData_shouldUseRaspberryRoomWhenMeasurementRoomIsNull() throws Exception {
-        LocalDateTime timestamp = LocalDateTime.of(2026, 5, 18, 20, 15);
-
         Raspberry raspberry = new Raspberry();
         raspberry.setId(1L);
         raspberry.setRoomId(15L);
@@ -434,7 +321,7 @@ class RaspberryIngestionControllerTest {
         when(raspberryRepository.findById(1L)).thenReturn(Optional.of(raspberry));
         when(occupancyService.isPrivacyActive(15L)).thenReturn(false);
         when(climateDataPointService.storeClimateDataPoint(any(ClimateDataPoint.class))).thenReturn(Optional.of(savedPoint));
-        when(thresholdService.checkThresholds(eq(15L), eq(22.5), eq(45.0), eq(350))).thenReturn(List.of());
+        when(thresholdService.checkThresholds(15L, 22.5, 45.0, 350)).thenReturn(List.of());
 
         mockMvc.perform(post("/api/raspberry/sensordata")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -632,7 +519,7 @@ class RaspberryIngestionControllerTest {
 
         when(raspberryRepository.findById(3L)).thenReturn(Optional.of(raspberry));
 
-        StatusUpdateDTO dto = new StatusUpdateDTO(3L, DeviceStatus.ONLINE, timestamp,null);
+        StatusUpdateDTO dto = new StatusUpdateDTO(3L, DeviceStatus.ONLINE, timestamp, null);
 
         mockMvc.perform(post("/api/raspberry/status")
                         .contentType(MediaType.APPLICATION_JSON)

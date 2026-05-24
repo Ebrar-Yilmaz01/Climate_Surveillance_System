@@ -24,6 +24,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -251,13 +252,65 @@ public class BuildingAdminController {
     }
 
     /**
+     * Soft-deletes an existing building.
+     *
+     * @param id id of the building to delete.
+     * @return status {@code 204 (No Content)} when deletion succeeds.
+     */
+    @Operation(summary = "Delete building")
+    @ApiResponse(responseCode = "204", description = "Building deleted.")
+    @ApiResponse(responseCode = "404", description = "Building not found.")
+    @DeleteMapping("/buildings/{id}")
+    public ResponseEntity<Void> deleteBuilding(@PathVariable Long id) {
+        Building existingBuilding = loadExistingBuildingOrThrow(id);
+        existingBuilding.setEnabled(false);
+        buildingRepository.save(existingBuilding);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Soft-deletes an existing department.
+     *
+     * @param id id of the department to delete.
+     * @return status {@code 204 (No Content)} when deletion succeeds.
+     */
+    @Operation(summary = "Delete department")
+    @ApiResponse(responseCode = "204", description = "Department deleted.")
+    @ApiResponse(responseCode = "404", description = "Department not found.")
+    @DeleteMapping("/departments/{id}")
+    public ResponseEntity<Void> deleteDepartment(@PathVariable Long id) {
+        Department existingDepartment = departmentRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found"));
+        existingDepartment.setEnabled(false);
+        departmentRepository.save(existingDepartment);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Soft-deletes an existing room.
+     *
+     * @param id id of the room to delete.
+     * @return status {@code 204 (No Content)} when deletion succeeds.
+     */
+    @Operation(summary = "Delete room")
+    @ApiResponse(responseCode = "204", description = "Room deleted.")
+    @ApiResponse(responseCode = "404", description = "Room not found.")
+    @DeleteMapping("/rooms/{id}")
+    public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
+        Room existingRoom = loadExistingRoomOrThrow(id);
+        existingRoom.setEnabled(false);
+        roomRepository.save(existingRoom);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * Maps a building entity to its DTO.
      *
      * @param building entity to map.
      * @return mapped DTO.
      */
     private BuildingDTO mapBuilding(Building building) {
-        return new BuildingDTO(building.getId(), building.getName(), building.getAddress());
+        return new BuildingDTO(building.getId(), building.getName(), building.getAddress(), building.isEnabled());
     }
 
     /**
@@ -267,7 +320,7 @@ public class BuildingAdminController {
      * @return mapped DTO.
      */
     private DepartmentDTO mapDepartment(Department department) {
-        return new DepartmentDTO(department.getId(), department.getName(), department.getBuildingId());
+        return new DepartmentDTO(department.getId(), department.getName(), department.getBuildingId(), department.isEnabled());
     }
 
     /**
@@ -283,7 +336,8 @@ public class BuildingAdminController {
             room.getRoomType(),
             room.getDepartmentId(),
             room.getFloor(),
-            room.getMinOccupancy()
+            room.getMinOccupancy(),
+            room.isEnabled()
         );
     }
 

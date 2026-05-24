@@ -15,6 +15,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,6 +30,8 @@ import java.util.Optional;
 
 @Component
 public class TokenAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(TokenAuthenticationFilter.class);
 
     private final JwtTokenProvider tokenProvider;
     private final UserxService userService;
@@ -54,13 +58,13 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
                         SecurityContextHolder.getContext().setAuthentication(authentication);
                     });
         } catch (ExpiredJwtException e) {
-            System.err.println("Cannot set user authentication " + e);
+            LOGGER.warn("Cannot set user authentication", e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is expired");
         } catch (MalformedJwtException e) {
-            System.err.println("Cannot parse token " + e);
+            LOGGER.warn("Cannot parse token", e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is invalid");
         } catch (Exception e) {
-            System.err.println("Cannot set user authentication " + e);
+            LOGGER.warn("Cannot set user authentication", e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
         }
         chain.doFilter(request, response);

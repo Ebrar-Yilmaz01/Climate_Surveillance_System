@@ -3,6 +3,6 @@ export const ROUTES = {
     MANAGE_USERS:        '/manage-users',
     LOGIN:               '/login',
     LOGOUT:              '/logout',
-    DASHBOARD:           '/dashboard',
+    DASHBOARD:           '/managerdashboard',
     THRESHOLD_SETTINGS:  '/settings/thresholds',
 } as const;

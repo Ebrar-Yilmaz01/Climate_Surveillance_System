@@ -111,7 +111,7 @@ class ClimateConfigServiceTest {
             assertThat(result.temperatureMax()).isEqualTo(26.0);
             assertThat(result.humidityMin()).isEqualTo(30.0);
             assertThat(result.humidityMax()).isEqualTo(60.0);
-            assertThat(result.airQualityMin()).isEqualTo(0);
+            assertThat(result.airQualityMin()).isZero();
             assertThat(result.airQualityMax()).isEqualTo(100);
         }
 

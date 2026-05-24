@@ -1,36 +1,117 @@
-import React, { useState } from "react";
+import React, {
+    useState
+} from "react";
+
 import NavbarComponent from "../components/NavbarComponent";
+
 import { FooterComponent } from "../components/FooterComponent";
 
-import BuildingSidebar from "../components/BuildingAdmin/BuildingSidebar";
+import BuildingAdminSidebar from "../components/BuildingAdmin/BuildingSidebar";
+
 import RoomDataView from "../components/BuildingAdmin/RoomDataView";
+
 import ThresholdConfigView from "../components/BuildingAdmin/ThresholdConfigView";
+
 import TipsManagementView from "../components/BuildingAdmin/TipsManagementView";
 
-const MOCK_ROOMS = [
-    { id: 1, name: "Büro 1.01", temperature: 23.4, humidity: 58, airQuality: 420 },
-    { id: 2, name: "Konferenz 2.A", temperature: 27.1, humidity: 72, airQuality: 810 },
-    { id: 3, name: "Kantine", temperature: 24.0, humidity: 65, airQuality: 950 }
-];
+// ─────────────────────────────────────────────
+// VIEW TYPE
+// ─────────────────────────────────────────────
 
-type View = "rooms" | "thresholds" | "tips";
+type View =
+    | "rooms"
+    | "thresholds"
+    | "tips";
+
+// ─────────────────────────────────────────────
+// COMPONENT
+// ─────────────────────────────────────────────
 
 const BuildingAdminDashboard: React.FC = () => {
-    const [view, setView] = useState<View>("rooms");
+
+    // ─────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────
+
+    const [view, setView] =
+        useState<View>("rooms");
+
+    // ─────────────────────────────────────────
+    // RENDER
+    // ─────────────────────────────────────────
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+
+        <div
+            style={{
+                display: "flex",
+
+                flexDirection: "column",
+
+                minHeight: "100vh",
+
+                background: "#020817"
+            }}
+        >
+
+            {/* NAVBAR */}
             <NavbarComponent />
 
-            <div style={{ display: "flex", flex: 1 }}>
-                <BuildingSidebar view={view} onSelect={setView} />
+            {/* MAIN */}
+            <div
+                style={{
+                    display: "flex",
 
-                {view === "rooms" && <RoomDataView rooms={MOCK_ROOMS} />}
-                {view === "thresholds" && <ThresholdConfigView rooms={MOCK_ROOMS} />}
-                {view === "tips" && <TipsManagementView />}
+                    flex: 1
+                }}
+            >
+
+                {/* SIDEBAR */}
+                <BuildingAdminSidebar
+
+                    view={view}
+
+                    onSelect={setView}
+
+                />
+
+                {/* CONTENT */}
+                <div
+                    style={{
+                        flex: 1,
+
+                        overflow: "auto"
+                    }}
+                >
+
+                    {/* ROOM DATA */}
+                    {view === "rooms" && (
+
+                        <RoomDataView />
+
+                    )}
+
+                    {/* THRESHOLDS */}
+                    {view === "thresholds" && (
+
+                        <ThresholdConfigView />
+
+                    )}
+
+                    {/* TIPS */}
+                    {view === "tips" && (
+
+                        <TipsManagementView />
+
+                    )}
+
+                </div>
+
             </div>
 
+            {/* FOOTER */}
             <FooterComponent />
+
         </div>
     );
 };

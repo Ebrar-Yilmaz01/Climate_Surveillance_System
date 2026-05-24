@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * REST controller exposing employee-facing climate and alert endpoints.
@@ -164,7 +165,7 @@ public class EmployeeController {
             .map(room -> climateDataPointRepository.findTopByRoomIdOrderByTimestampDesc(room.getId())
                 .map(point -> mapClimateData(room, point))
                 .orElse(null))
-            .filter(dto -> dto != null)
+            .filter(Objects::nonNull)
             .toList();
 
         return ResponseEntity.ok(response);
