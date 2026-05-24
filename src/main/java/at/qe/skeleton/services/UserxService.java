@@ -1,11 +1,13 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.UsernameDuplicateException;
+import at.qe.skeleton.model.Room;
 import at.qe.skeleton.model.Userx;
 import java.util.Collection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import org.springframework.stereotype.Service;
 
@@ -23,12 +25,15 @@ public class UserxService {
     private final UserxRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticatedUserService authenticatedUserService;
+    private final RoomRepository roomRepository;
 
     @Autowired
-    public UserxService(UserxRepository userRepository, PasswordEncoder passwordEncoder, AuthenticatedUserService authenticatedUserService) {
+    public UserxService(UserxRepository userRepository, PasswordEncoder passwordEncoder,
+                        AuthenticatedUserService authenticatedUserService, RoomRepository roomRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticatedUserService = authenticatedUserService;
+        this.roomRepository = roomRepository;
     }
     
     /**
@@ -67,6 +72,8 @@ public class UserxService {
         if (user.getPassword() == null || user.getPassword().isBlank()) {
             throw new IllegalArgumentException("Password must not be empty");
         }
+
+        deriveDepartmentFromRoomIfMissing(user);
 
         if (user.isNew()) {
             if (userRepository.existsByUsername(user.getUsername())) {
@@ -108,6 +115,17 @@ public class UserxService {
      */
     private boolean isPasswordEncoded(String password) {
         return password.startsWith("{") && password.contains("}");
+    }
+
+    /**
+     * Keeps user room and department assignment consistent by inheriting the room's
+     * department when the user has no department assigned yet.
+     */
+    private void deriveDepartmentFromRoomIfMissing(Userx user) {
+        if (user.getDepartmentId() == null && user.getRoomId() != null) {
+            Optional<Room> roomOpt = roomRepository.findById(user.getRoomId());
+            roomOpt.map(Room::getDepartmentId).ifPresent(user::setDepartmentId);
+        }
     }
 
     public Userx getUserByUsername(String username) {
