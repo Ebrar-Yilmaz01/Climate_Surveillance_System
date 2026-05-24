@@ -74,7 +74,7 @@ class SyncService:
 
         for measurement_id, measurement in pending:
             try:
-                dto = MeasurementMapper.to_dto(measurement)
+                dto = MeasurementMapper.to_dto(measurement_id, measurement)
             except (TypeError, ValueError):
                 logger.warning(
                     "Deleting invalid pending measurement id=%s room_id=%r sensor_id=%r for raspberry=%s",
