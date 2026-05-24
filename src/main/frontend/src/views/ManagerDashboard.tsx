@@ -1,5 +1,6 @@
 import React, {
     useEffect,
+    useMemo,
     useState
 } from "react";
 
@@ -18,11 +19,15 @@ import {
 
     DepartmentAbsence,
 
+    DepartmentOverview,
+
     getDepartmentRooms,
 
     getDepartmentAlerts,
 
-    getDepartmentAbsences
+    getDepartmentAbsences,
+
+    getDepartmentOverview
 
 } from "../utilities/departmentApi";
 
@@ -59,6 +64,43 @@ const getRoomStatus = (
 };
 
 // ─────────────────────────────────────────────
+// TREND HELPER
+// ─────────────────────────────────────────────
+
+const getTrend = (
+    room: DepartmentRoom
+) => {
+
+    if (
+        (room.airQuality ?? 0) > 800
+    ) {
+
+        return {
+            icon: "↗",
+            color: "#ef4444",
+            label: "Verschlechterung"
+        };
+    }
+
+    if (
+        (room.airQuality ?? 0) > 600
+    ) {
+
+        return {
+            icon: "→",
+            color: "#f59e0b",
+            label: "Beobachten"
+        };
+    }
+
+    return {
+        icon: "↘",
+        color: "#22c55e",
+        label: "Stabil"
+    };
+};
+
+// ─────────────────────────────────────────────
 // ROOM CARD
 // ─────────────────────────────────────────────
 
@@ -77,11 +119,21 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const sc =
         STATUS_COLOR[status];
 
+    const trend =
+        getTrend(room);
+
     return (
 
         <div
             style={{
-                background: "#0f172a",
+                background:
+
+                    room.roomType ===
+                    "COMMON"
+
+                        ? "#132033"
+
+                        : "#0f172a",
 
                 border:
                     `1px solid ${
@@ -93,9 +145,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 borderLeft:
                     `4px solid ${sc}`,
 
-                borderRadius: 10,
+                borderRadius: 12,
 
-                padding: 16,
+                padding: 18,
 
                 boxShadow:
                     status !== "ok"
@@ -108,18 +160,26 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <div
                 style={{
                     display: "flex",
-                    justifyContent: "space-between"
+                    justifyContent: "space-between",
+                    alignItems: "center"
                 }}
             >
 
                 <div>
 
-                    <b>{room.roomName}</b>
+                    <b
+                        style={{
+                            fontSize: 16
+                        }}
+                    >
+                        {room.roomName}
+                    </b>
 
                     <div
                         style={{
                             fontSize: 12,
-                            color: "#64748b"
+                            color: "#64748b",
+                            marginTop: 4
                         }}
                     >
                         Etage {room.floor}
@@ -127,50 +187,155 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
                 </div>
 
-                {/* STATUS BADGE */}
-                <span
+                <div
                     style={{
                         display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        height: 24,
-                        padding: "0 10px",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: sc,
-                        background: `${sc}20`,
-                        borderRadius: 999,
-                        border: `1px solid ${sc}40`
+                        gap: 8,
+                        alignItems: "center"
                     }}
                 >
-                    {status}
-                </span>
+
+                    {/* ROOM TYPE */}
+
+                    <span
+                        style={{
+                            padding: "4px 10px",
+                            borderRadius: 999,
+                            background:
+
+                                room.roomType ===
+                                "COMMON"
+
+                                    ? "#2563eb20"
+
+                                    : "#334155",
+
+                            color:
+
+                                room.roomType ===
+                                "COMMON"
+
+                                    ? "#60a5fa"
+
+                                    : "#cbd5e1",
+
+                            fontSize: 11,
+                            fontWeight: 700
+                        }}
+                    >
+                        {room.roomType}
+                    </span>
+
+                    {/* STATUS */}
+
+                    <span
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            height: 24,
+                            padding: "0 10px",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: sc,
+                            background: `${sc}20`,
+                            borderRadius: 999,
+                            border: `1px solid ${sc}40`
+                        }}
+                    >
+                        {status}
+                    </span>
+
+                </div>
 
             </div>
 
             {/* SENSOR VALUES */}
+
             <div
                 style={{
                     display: "grid",
                     gridTemplateColumns:
                         "1fr 1fr 1fr",
-
-                    marginTop: 10,
-
-                    textAlign: "center"
+                    marginTop: 16,
+                    textAlign: "center",
+                    gap: 12
                 }}
             >
 
                 <div>
-                    🌡️ {room.temperature}°C
+                    🌡️
+                    <div
+                        style={{
+                            marginTop: 6
+                        }}
+                    >
+                        {room.temperature ?? "-"}°C
+                    </div>
                 </div>
 
                 <div>
-                    💧 {room.humidity}%
+                    💧
+                    <div
+                        style={{
+                            marginTop: 6
+                        }}
+                    >
+                        {room.humidity ?? "-"}%
+                    </div>
                 </div>
 
                 <div>
-                    🌬️ {room.airQuality} ppm
+                    🌬️
+                    <div
+                        style={{
+                            marginTop: 6,
+                            color: sc
+                        }}
+                    >
+                        {room.airQuality ?? "-"} ppm
+                    </div>
+                </div>
+
+            </div>
+
+            {/* TREND */}
+
+            <div
+                style={{
+                    marginTop: 18,
+                    paddingTop: 12,
+                    borderTop:
+                        "1px solid #1e293b",
+
+                    display: "flex",
+                    justifyContent:
+                        "space-between",
+
+                    alignItems: "center"
+                }}
+            >
+
+                <div
+                    style={{
+                        fontSize: 13,
+                        color: "#94a3b8"
+                    }}
+                >
+                    Trend
+                </div>
+
+                <div
+                    style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        color: trend.color,
+                        fontWeight: 600
+                    }}
+                >
+                    {trend.icon}
+                    {trend.label}
                 </div>
 
             </div>
@@ -185,7 +350,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
 type FilterKey =
     | "all"
-    | RoomStatus;
+    | "ok"
+    | "warning"
+    | "critical"
+    | "OFFICE"
+    | "COMMON";
 
 // ─────────────────────────────────────────────
 // COMPONENT
@@ -206,6 +375,9 @@ const ManagerDashboard: React.FC = () => {
     const [absences, setAbsences] =
         useState<DepartmentAbsence[]>([]);
 
+    const [overview, setOverview] =
+        useState<DepartmentOverview | null>(null);
+
     const [loading, setLoading] =
         useState(true);
 
@@ -224,11 +396,13 @@ const ManagerDashboard: React.FC = () => {
 
             getDepartmentAlerts(),
 
-            getDepartmentAbsences()
+            getDepartmentAbsences(),
+
+            getDepartmentOverview()
 
         ])
 
-            .then(([roomsRes, alertsRes, absencesRes]) => {
+            .then(([roomsRes, alertsRes, absencesRes, overviewRes]) => {
 
                 setRooms(
                     roomsRes.data
@@ -240,6 +414,10 @@ const ManagerDashboard: React.FC = () => {
 
                 setAbsences(
                     absencesRes.data
+                );
+
+                setOverview(
+                    overviewRes.data
                 );
 
             })
@@ -290,11 +468,18 @@ const ManagerDashboard: React.FC = () => {
 
             ? rooms
 
-            : rooms.filter(
+            : filter === "OFFICE" ||
+            filter === "COMMON"
 
-                r =>
-                    getRoomStatus(r) === filter
-            );
+                ? rooms.filter(
+                    r =>
+                        r.roomType === filter
+                )
+
+                : rooms.filter(
+                    r =>
+                        getRoomStatus(r) === filter
+                );
 
     const FILTERS:
         [FilterKey, string][] = [
@@ -305,52 +490,91 @@ const ManagerDashboard: React.FC = () => {
 
         ["warning", "Warnung"],
 
-        ["critical", "Kritisch"]
+        ["critical", "Kritisch"],
+
+        ["OFFICE", "Office"],
+
+        ["COMMON", "Common"]
     ];
 
     // ─────────────────────────────────────────
-    // STATS
+    // KPI
     // ─────────────────────────────────────────
 
-    const stats = {
+    const avgTemperature =
+        useMemo(() => {
 
-        total:
-        rooms.length,
+            if (rooms.length === 0) {
+                return 0;
+            }
 
-        warnings:
-        rooms.filter(
+            return (
 
-            r =>
-                getRoomStatus(r) === "warning"
+                rooms.reduce(
+                    (
+                        sum,
+                        r
+                    ) =>
 
-        ).length,
+                        sum +
+                        (r.temperature ?? 0),
 
-        critical:
-        rooms.filter(
+                    0
+                ) / rooms.length
 
-            r =>
-                getRoomStatus(r) === "critical"
+            ).toFixed(1);
 
-        ).length,
+        }, [rooms]);
 
-        normal:
-        rooms.filter(
+    const avgHumidity =
+        useMemo(() => {
 
-            r =>
-                getRoomStatus(r) === "ok"
+            if (rooms.length === 0) {
+                return 0;
+            }
 
-        ).length
-    };
+            return (
 
-    const percent = (
-        value: number
-    ) =>
+                rooms.reduce(
+                    (
+                        sum,
+                        r
+                    ) =>
 
-        stats.total === 0
+                        sum +
+                        (r.humidity ?? 0),
 
-            ? 0
+                    0
+                ) / rooms.length
 
-            : (value / stats.total) * 100;
+            ).toFixed(1);
+
+        }, [rooms]);
+
+    const avgAir =
+        useMemo(() => {
+
+            if (rooms.length === 0) {
+                return 0;
+            }
+
+            return (
+
+                rooms.reduce(
+                    (
+                        sum,
+                        r
+                    ) =>
+
+                        sum +
+                        (r.airQuality ?? 0),
+
+                    0
+                ) / rooms.length
+
+            ).toFixed(0);
+
+        }, [rooms]);
 
     // ─────────────────────────────────────────
     // RENDER
@@ -363,10 +587,11 @@ const ManagerDashboard: React.FC = () => {
             <NavbarComponent />
 
             <h1 className="title">
-                Raumklima Monitor
+                Department Klima Dashboard
             </h1>
 
-            {/* STATS */}
+            {/* KPI */}
+
             <div className="stats-row">
 
                 <div className="stat-card">
@@ -374,27 +599,47 @@ const ManagerDashboard: React.FC = () => {
                     Räume
 
                     <span>
-                        {stats.total}
+                        {overview?.totalRooms ?? 0}
+                    </span>
+
+                </div>
+
+                <div className="stat-card">
+
+                    OFFICE
+
+                    <span>
+                        {overview?.officeRooms ?? 0}
+                    </span>
+
+                </div>
+
+                <div className="stat-card">
+
+                    COMMON
+
+                    <span>
+                        {overview?.commonRooms ?? 0}
                     </span>
 
                 </div>
 
                 <div className="stat-card warning">
 
-                    Warnungen
+                    Aktive Alerts
 
                     <span>
-                        {stats.warnings}
+                        {overview?.activeAlerts ?? 0}
                     </span>
 
                 </div>
 
                 <div className="stat-card critical">
 
-                    Kritisch
+                    Ø CO₂
 
                     <span>
-                        {stats.critical}
+                        {avgAir}
                     </span>
 
                 </div>
@@ -404,29 +649,17 @@ const ManagerDashboard: React.FC = () => {
                     Ø Temperatur
 
                     <span>
+                        {avgTemperature}°
+                    </span>
 
-                        {rooms.length > 0
+                </div>
 
-                            ? (
+                <div className="stat-card">
 
-                                rooms.reduce(
+                    Ø Luftfeuchte
 
-                                    (
-                                        sum,
-                                        r
-                                    ) =>
-
-                                        sum +
-                                        (r.temperature ?? 0),
-
-                                    0
-
-                                ) / rooms.length
-
-                            ).toFixed(1)
-
-                            : 0}°
-
+                    <span>
+                        {avgHumidity}%
                     </span>
 
                 </div>
@@ -434,87 +667,11 @@ const ManagerDashboard: React.FC = () => {
             </div>
 
             {/* MAIN GRID */}
+
             <div className="main-grid">
 
-                {/* STATUS */}
-                <div className="card">
-
-                    <h3>
-                        Räume nach Status
-                    </h3>
-
-                    {/* NORMAL */}
-                    <div className="status-row">
-
-                        <span>Normal</span>
-
-                        <div className="bar">
-
-                            <div
-                                style={{
-                                    width:
-                                        `${percent(stats.normal)}%`
-                                }}
-                                className="bar-ok"
-                            />
-
-                        </div>
-
-                        <span>
-                            {stats.normal}
-                        </span>
-
-                    </div>
-
-                    {/* WARNING */}
-                    <div className="status-row">
-
-                        <span>Warnung</span>
-
-                        <div className="bar">
-
-                            <div
-                                style={{
-                                    width:
-                                        `${percent(stats.warnings)}%`
-                                }}
-                                className="bar-warning"
-                            />
-
-                        </div>
-
-                        <span>
-                            {stats.warnings}
-                        </span>
-
-                    </div>
-
-                    {/* CRITICAL */}
-                    <div className="status-row">
-
-                        <span>Kritisch</span>
-
-                        <div className="bar">
-
-                            <div
-                                style={{
-                                    width:
-                                        `${percent(stats.critical)}%`
-                                }}
-                                className="bar-critical"
-                            />
-
-                        </div>
-
-                        <span>
-                            {stats.critical}
-                        </span>
-
-                    </div>
-
-                </div>
-
                 {/* ALERTS */}
+
                 <div className="card">
 
                     <div className="card-header">
@@ -528,6 +685,19 @@ const ManagerDashboard: React.FC = () => {
                         </div>
 
                     </div>
+
+                    {alerts.length === 0 && (
+
+                        <div
+                            style={{
+                                marginTop: 10,
+                                color: "#64748b"
+                            }}
+                        >
+                            Keine aktiven Alerts.
+                        </div>
+
+                    )}
 
                     {alerts.map((a) => (
 
@@ -543,11 +713,16 @@ const ManagerDashboard: React.FC = () => {
                                 </b>
 
                                 <p>
-                                    Wert: {a.actualValue}
+                                    Wert:
+                                    {" "}
+                                    {a.actualValue}
                                 </p>
 
                                 <span className="time">
-                                    {a.tipText}
+
+                                    {a.tipText ??
+                                        "Keine Empfehlung vorhanden"}
+
                                 </span>
 
                             </div>
@@ -556,69 +731,83 @@ const ManagerDashboard: React.FC = () => {
 
                     ))}
 
-                    {/* ABSENCES */}
-                    <div
-                        style={{
-                            marginTop: 20
-                        }}
-                    >
+                </div>
 
-                        <h3
+                {/* ABSENCES */}
+
+                <div className="card">
+
+                    <h3>
+                        Abwesenheiten
+                    </h3>
+
+                    {absences.length === 0 && (
+
+                        <div
                             style={{
-                                fontSize: 14,
-                                color: "#94a3b8"
+                                marginTop: 10,
+                                color: "#64748b"
                             }}
                         >
-                            Abwesenheiten
-                        </h3>
+                            Keine aktiven Abwesenheiten.
+                        </div>
 
-                        {absences.map((a) => (
+                    )}
+
+                    {absences.map((a) => (
+
+                        <div
+                            key={a.id}
+
+                            style={{
+                                background: "#1e293b",
+
+                                padding: 12,
+
+                                borderRadius: 10,
+
+                                marginTop: 10
+                            }}
+                        >
+
+                            <b>
+                                {a.type}
+                            </b>
 
                             <div
-                                key={a.id}
-
                                 style={{
-                                    background: "#1e293b",
-
-                                    padding: 10,
-
-                                    borderRadius: 8,
-
-                                    marginTop: 8
+                                    fontSize: 12,
+                                    color: "#64748b",
+                                    marginTop: 4
                                 }}
                             >
+                                {new Date(
+                                    a.startDate
+                                ).toLocaleDateString()}
 
-                                <b>
-                                    {a.type}
-                                </b>
+                                {" - "}
 
-                                <div
-                                    style={{
-                                        fontSize: 12,
-                                        color: "#64748b"
-                                    }}
-                                >
-                                    {a.startDate}
-                                    {" - "}
-                                    {a.endDate}
-                                </div>
-
+                                {new Date(
+                                    a.endDate
+                                ).toLocaleDateString()}
                             </div>
 
-                        ))}
+                        </div>
 
-                    </div>
+                    ))}
 
                 </div>
 
             </div>
 
-            {/* FILTER */}
+            {/* FILTERS */}
+
             <div
                 style={{
                     display: "flex",
                     gap: 10,
-                    margin: "20px 0"
+                    margin: "24px 0",
+                    flexWrap: "wrap"
                 }}
             >
 
@@ -647,7 +836,7 @@ const ManagerDashboard: React.FC = () => {
 
                             borderRadius: 20,
 
-                            padding: "6px 12px",
+                            padding: "8px 14px",
 
                             color:
 
@@ -669,13 +858,14 @@ const ManagerDashboard: React.FC = () => {
 
             </div>
 
-            {/* ROOM CARDS */}
+            {/* ROOMS */}
+
             <div
                 style={{
                     display: "grid",
 
                     gridTemplateColumns:
-                        "repeat(auto-fill, minmax(260px, 1fr))",
+                        "repeat(auto-fill, minmax(280px, 1fr))",
 
                     gap: 16,
 

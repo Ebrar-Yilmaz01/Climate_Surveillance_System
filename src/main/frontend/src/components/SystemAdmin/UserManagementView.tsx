@@ -15,7 +15,13 @@ import {
 
     updateUser,
 
-    updateUserRoles
+    updateUserRoles,
+
+    assignRoom,
+
+    getRooms,
+
+    Room
 
 } from "../../utilities/systemAdminApi";
 
@@ -52,6 +58,9 @@ const UserManagementView: React.FC = () => {
 
     const [users, setUsers] =
         useState<AdminUser[]>([]);
+
+    const [rooms, setRooms] =
+        useState<Room[]>([]);
 
     const [loading, setLoading] =
         useState(true);
@@ -90,18 +99,31 @@ const UserManagementView: React.FC = () => {
     const [roles, setRoles] =
         useState<string[]>([]);
 
+    const [roomId, setRoomId] =
+        useState<number | null>(null);
+
     // ─────────────────────────────────────────
     // LOAD USERS
     // ─────────────────────────────────────────
 
     const loadUsers = () => {
 
-        getUsers()
+        Promise.all([
 
-            .then((response) => {
+            getUsers(),
+
+            getRooms()
+
+        ])
+
+            .then(([usersRes, roomsRes]) => {
 
                 setUsers(
-                    response.data
+                    usersRes.data
+                );
+
+                setRooms(
+                    roomsRes.data
                 );
 
             })
@@ -279,6 +301,17 @@ const UserManagementView: React.FC = () => {
 
         })
 
+            .then((response) => {
+
+                if (roomId) {
+
+                    return assignRoom(
+                        response.data.id,
+                        roomId
+                    );
+                }
+            })
+
             .then(() => {
 
                 setUsername("");
@@ -292,6 +325,8 @@ const UserManagementView: React.FC = () => {
                 setEmail("");
 
                 setRoles([]);
+
+                setRoomId(null);
 
                 setErrorMessage("");
 
@@ -363,19 +398,6 @@ const UserManagementView: React.FC = () => {
             return;
         }
 
-        if (
-            user.password &&
-            user.password.length > 0 &&
-            user.password.length < 6
-        ) {
-
-            setEditErrorMessage(
-                "Passwort muss mindestens 6 Zeichen haben."
-            );
-
-            return;
-        }
-
         updateUser(
 
             user.id,
@@ -402,6 +424,15 @@ const UserManagementView: React.FC = () => {
                 return updateUserRoles(
                     user.id,
                     user.roles
+                );
+
+            })
+
+            .then(() => {
+
+                return assignRoom(
+                    user.id,
+                    user.roomId
                 );
 
             })
@@ -576,6 +607,43 @@ const UserManagementView: React.FC = () => {
                     }
                 />
 
+                {/* ROOM */}
+
+                <select
+
+                    style={inputStyle}
+
+                    value={roomId ?? ""}
+
+                    onChange={(e) =>
+
+                        setRoomId(
+
+                            e.target.value
+                                ? Number(e.target.value)
+                                : null
+                        )
+                    }
+
+                >
+
+                    <option value="">
+                        Raum auswählen
+                    </option>
+
+                    {rooms.map((room) => (
+
+                        <option
+                            key={room.id}
+                            value={room.id}
+                        >
+                            {room.name}
+                        </option>
+
+                    ))}
+
+                </select>
+
                 {/* ROLES */}
 
                 <div
@@ -640,8 +708,6 @@ const UserManagementView: React.FC = () => {
 
                 </div>
 
-                {/* CREATE ERROR */}
-
                 {errorMessage && (
 
                     <div
@@ -686,22 +752,6 @@ const UserManagementView: React.FC = () => {
 
             </div>
 
-            {/* EDIT ERROR */}
-
-            {editErrorMessage && (
-
-                <div
-                    style={{
-                        color: "#ef4444",
-                        marginTop: 20,
-                        marginBottom: 10
-                    }}
-                >
-                    {editErrorMessage}
-                </div>
-
-            )}
-
             {/* USER LIST */}
 
             <div
@@ -727,7 +777,7 @@ const UserManagementView: React.FC = () => {
                                 display: "grid",
 
                                 gridTemplateColumns:
-                                    "1.5fr 1.5fr 2fr 2fr 2fr auto auto",
+                                    "1fr 1fr 2fr 2fr 2fr 2fr auto auto",
 
                                 gap: 12,
 
@@ -751,15 +801,11 @@ const UserManagementView: React.FC = () => {
                             }}
                         >
 
-                            {/* USERNAME */}
-
                             {editing ? (
 
                                 <input
 
                                     style={inputStyle}
-
-                                    placeholder="Username"
 
                                     value={
                                         user.username
@@ -784,8 +830,6 @@ const UserManagementView: React.FC = () => {
                                 </span>
 
                             )}
-
-                            {/* PASSWORD */}
 
                             {editing ? (
 
@@ -821,8 +865,6 @@ const UserManagementView: React.FC = () => {
 
                             )}
 
-                            {/* NAME */}
-
                             {editing ? (
 
                                 <div
@@ -835,8 +877,6 @@ const UserManagementView: React.FC = () => {
                                     <input
 
                                         style={inputStyle}
-
-                                        placeholder="Vorname"
 
                                         value={
                                             user.firstName
@@ -857,8 +897,6 @@ const UserManagementView: React.FC = () => {
                                     <input
 
                                         style={inputStyle}
-
-                                        placeholder="Nachname"
 
                                         value={
                                             user.lastName
@@ -888,15 +926,11 @@ const UserManagementView: React.FC = () => {
 
                             )}
 
-                            {/* EMAIL */}
-
                             {editing ? (
 
                                 <input
 
                                     style={inputStyle}
-
-                                    placeholder="Email"
 
                                     value={
                                         user.email
@@ -918,6 +952,67 @@ const UserManagementView: React.FC = () => {
 
                                 <span>
                                     {user.email}
+                                </span>
+
+                            )}
+
+                            {/* ROOM */}
+
+                            {editing ? (
+
+                                <select
+
+                                    style={inputStyle}
+
+                                    value={user.roomId ?? ""}
+
+                                    onChange={(e) =>
+
+                                        updateField(
+
+                                            user.id,
+
+                                            "roomId",
+
+                                            e.target.value
+                                                ? Number(e.target.value)
+                                                : null
+                                        )
+                                    }
+
+                                >
+
+                                    <option value="">
+                                        Kein Raum
+                                    </option>
+
+                                    {rooms.map((room) => (
+
+                                        <option
+                                            key={room.id}
+                                            value={room.id}
+                                        >
+                                            {room.name}
+                                        </option>
+
+                                    ))}
+
+                                </select>
+
+                            ) : (
+
+                                <span>
+
+                                    {
+
+                                        rooms.find(
+                                            r =>
+                                                r.id ===
+                                                user.roomId
+                                        )?.name || "-"
+
+                                    }
+
                                 </span>
 
                             )}
@@ -1008,8 +1103,6 @@ const UserManagementView: React.FC = () => {
 
                             )}
 
-                            {/* EDIT / SAVE */}
-
                             <button
 
                                 onClick={() => {
@@ -1046,8 +1139,6 @@ const UserManagementView: React.FC = () => {
                                     : "✏️"}
 
                             </button>
-
-                            {/* ENABLE / DISABLE */}
 
                             {user.enabled ? (
 

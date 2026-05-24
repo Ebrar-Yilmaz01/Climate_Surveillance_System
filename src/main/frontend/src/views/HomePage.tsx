@@ -49,13 +49,13 @@ const HomePage: React.FC = () => {
         currentUser?.roles?.has(UserxRole.EMPLOYEE);
 
     const isManager =
-        currentUser?.roles?.has(UserxRole.MANAGER);
+        currentUser?.roles?.has(UserxRole.MANAGEMENT);
 
     const showThreshold =
         currentUser?.roles &&
         (
             currentUser.roles.has(UserxRole.ADMIN) ||
-            currentUser.roles.has(UserxRole.MANAGER)
+            currentUser.roles.has(UserxRole.EMPLOYEE)
         );
 
         return (
