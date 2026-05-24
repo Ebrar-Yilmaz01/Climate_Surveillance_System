@@ -1,31 +1,34 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass(slots=True)
 class SensorStationAssignmentDTO:
     sensor_station_id: str
-    room_id: str
-    raspberry_id: int
-    name: str
-    status: str
+    room_id: int | None = None
+    raspberry_id: int | None = None
+    name: str | None = None
+    status: str | None = None
 
     @classmethod
-    def from_dict(cls, data: dict) -> "SensorStationAssignmentDTO":
+    def from_dict(cls, data: dict[str, Any]) -> "SensorStationAssignmentDTO":
         return cls(
-            sensor_station_id=str(data["sensor_station_id"]),
-            room_id=str(data["room_id"]),
-            raspberry_id=int(data["raspberry_id"]),
-            name=str(data["name"]),
-            status=str(data["status"]),
+            sensor_station_id=str(data["sensorStationId"]),
+            room_id=int(data["roomId"]) if data.get("roomId") is not None else None,
+            raspberry_id=(
+                int(data["raspberryId"]) if data.get("raspberryId") is not None else None
+            ),
+            name=str(data["name"]) if data.get("name") is not None else None,
+            status=str(data["status"]) if data.get("status") is not None else None,
         )
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
-            "sensor_station_id": self.sensor_station_id,
-            "room_id": self.room_id,
-            "raspberry_id": self.raspberry_id,
+            "sensorStationId": self.sensor_station_id,
+            "roomId": self.room_id,
+            "raspberryId": self.raspberry_id,
             "name": self.name,
             "status": self.status,
         }

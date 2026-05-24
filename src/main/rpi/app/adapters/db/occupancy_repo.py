@@ -37,6 +37,34 @@ class OccupancyRepository:
             )
             connection.commit()
 
+    def replace_all(self, occupancies: list[RoomOccupancy]) -> None:
+        timestamp = datetime.now(timezone.utc).isoformat()
+
+        with self.database.connect() as connection:
+            connection.execute("DELETE FROM occupancies")
+
+            for occupancy in occupancies:
+                connection.execute(
+                    """
+                    INSERT INTO occupancies (
+                        room_id,
+                        min_occupancy_required,
+                        current_occupancy,
+                        privacy_active,
+                        updated_at
+                    ) VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        occupancy.room_id,
+                        occupancy.min_occupancy_required,
+                        occupancy.current_occupancy,
+                        int(occupancy.privacy_active),
+                        timestamp,
+                    ),
+                )
+
+            connection.commit()
+
     def get_occupancy(self, room_id: str | int) -> RoomOccupancy | None:
         with self.database.connect() as connection:
             row = connection.execute(
