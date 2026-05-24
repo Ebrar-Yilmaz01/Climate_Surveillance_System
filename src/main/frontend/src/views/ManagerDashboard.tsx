@@ -440,25 +440,6 @@ const ManagerDashboard: React.FC = () => {
     }, []);
 
     // ─────────────────────────────────────────
-    // LOADING
-    // ─────────────────────────────────────────
-
-    if (loading) {
-
-        return (
-
-            <div
-                style={{
-                    color: "white",
-                    padding: 40
-                }}
-            >
-                Lade Daten...
-            </div>
-        );
-    }
-
-    // ─────────────────────────────────────────
     // FILTERS
     // ─────────────────────────────────────────
 
@@ -508,6 +489,7 @@ const ManagerDashboard: React.FC = () => {
                 return 0;
             }
 
+
             return (
 
                 rooms.reduce(
@@ -553,6 +535,21 @@ const ManagerDashboard: React.FC = () => {
 
     const avgAir =
         useMemo(() => {
+
+            if (loading) {
+
+                return (
+
+                    <div
+                        style={{
+                            color: "white",
+                            padding: 40
+                        }}
+                    >
+                        Lade Daten...
+                    </div>
+                );
+            }
 
             if (rooms.length === 0) {
                 return 0;
