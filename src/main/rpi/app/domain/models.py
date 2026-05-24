@@ -99,11 +99,11 @@ class RegistrationResult:
     
 @dataclass(slots=True)
 class TransientMeasurementBuffer:
-    def __init__(self, window_size: int = 5) -> None:
-        self._window_size = window_size
-        self._buffers: dict[str, Deque[Measurement]] = defaultdict(
-            lambda: deque(maxlen=self._window_size)
-        )
+    window_size: int = 5
+    _buffers: dict[str, Deque[Measurement]] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self._buffers = defaultdict(lambda: deque(maxlen=self.window_size))
 
     def add(self, measurement: Measurement) -> None:
         if measurement.room_id is None:

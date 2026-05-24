@@ -75,6 +75,17 @@ class MeasurementRepository:
             for row in rows
         ]
 
+    def count_pending_measurements(self) -> int:
+        with self.database.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT COUNT(*) AS pending_count
+                FROM measurements
+                WHERE uploaded = 0
+                """
+            ).fetchone()
+        return int(row["pending_count"])
+
     def mark_measurements_uploaded(self, measurement_ids: list[int]) -> None:
         if not measurement_ids:
             return
@@ -88,8 +99,8 @@ class MeasurementRepository:
             connection.commit()
 
     def get_recent_measurements(self, room_id: str, limit: int = 5) -> list[Measurement]:
-        with self.database.connect() as conn:
-            rows = conn.execute(
+        with self.database.connect() as connection:
+            rows = connection.execute(
                 """
                 SELECT
                     sensor_id,
@@ -97,7 +108,8 @@ class MeasurementRepository:
                     temperature,
                     humidity,
                     air_quality,
-                    received_at
+                    received_at,
+                    sequence_number
                 FROM measurements
                 WHERE room_id = ?
                 ORDER BY received_at DESC
@@ -108,15 +120,19 @@ class MeasurementRepository:
 
         measurements = [
             Measurement(
-                sensor_id=row[0],
-                room_id=row[1],
-                temperature=row[2],
-                humidity=row[3],
-                air_quality=row[4],
-                received_at=datetime.fromisoformat(row[5]),
+                sensor_id=row["sensor_id"],
+                room_id=row["room_id"],
+                temperature=row["temperature"],
+                humidity=row["humidity"],
+                air_quality=row["air_quality"],
+                received_at=self._parse_datetime(row["received_at"]),
+                sequence_number=row["sequence_number"],
             )
             for row in rows
         ]
-
         measurements.reverse()
         return measurements
+
+    @staticmethod
+    def _parse_datetime(value: str) -> datetime:
+        return datetime.fromisoformat(value)

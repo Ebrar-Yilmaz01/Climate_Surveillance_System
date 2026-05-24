@@ -15,7 +15,7 @@ class BackendAlertService:
 
     async def report_alert(self, alert: ActiveAlert) -> None:
         alert_dto = AlertMapper.to_dto(alert)
-        self.backend_client.send_alert(alert_dto)
+        await self.backend_client.send_alert(alert_dto)
 
         logger.info(
             "Reported alert to backend for room=%s type=%s start=%s end=%s",
