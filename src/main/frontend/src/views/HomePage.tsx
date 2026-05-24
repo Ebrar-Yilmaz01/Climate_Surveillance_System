@@ -8,37 +8,12 @@ import React from "react";
 import NavbarComponent from "../components/NavbarComponent";
 import {FooterComponent} from "../components/FooterComponent";
 import Widget from "../components/Widget";
-import RoomCard from "../components/RoomCard";
 import {useUser} from "../Contexts/AuthenticatedUserContext";
 import {UserxRole} from "../generated-skeleton-api";
 
 /**
  * The home page of the application.
  */
-
-/* MOCKING ITEMS*/
-
-const demoRoom = {
-    id: 1,
-    name: "Büro 1.01",
-    floor: 1,
-    capacity: 8,
-    sensors: {
-        temperature: 23.4,
-        humidity: 58,
-        airQuality: 420
-    },
-    status: "ok"
-};
-
-const statStyle = {
-    background: "#1e293b",
-    padding: "8px 2px",
-    borderRadius: "12px",
-    minWidth: "120px",
-    textAlign: "center" as const,
-    border: "1px solid #334155"
-};
 
 
 const HomePage: React.FC = () => {
