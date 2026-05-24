@@ -8,57 +8,41 @@ import React from "react";
 import NavbarComponent from "../components/NavbarComponent";
 import {FooterComponent} from "../components/FooterComponent";
 import Widget from "../components/Widget";
-import RoomCard from "../components/RoomCard";
 import {useUser} from "../Contexts/AuthenticatedUserContext";
 import {UserxRole} from "../generated-skeleton-api";
 
 /**
  * The home page of the application.
  */
-
-/* MOCKING ITEMS*/
-
-const demoRoom = {
-    id: 1,
-    name: "Büro 1.01",
-    floor: 1,
-    capacity: 8,
-    sensors: {
-        temperature: 23.4,
-        humidity: 58,
-        airQuality: 420
-    },
-    status: "ok"
-};
-
-const statStyle = {
-    background: "#1e293b",
-    padding: "8px 2px",
-    borderRadius: "12px",
-    minWidth: "120px",
-    textAlign: "center" as const,
-    border: "1px solid #334155"
-};
-
+export const UserxRole1 = {
+    EMPLOYEE: 'EMPLOYEE',
+    DEPARTMENT_HEAD: 'DEPARTMENT_HEAD',
+    MANAGEMENT: 'MANAGEMENT',
+    BUILDING_ADMIN: 'BUILDING_ADMIN',
+    SYSTEM_ADMIN: 'BUILDING_ADMIN',
+} as const;
 
 const HomePage: React.FC = () => {
 
     const { currentUser } = useUser();
 
     const isEmployee =
-        currentUser?.roles?.has(UserxRole.EMPLOYEE);
+        currentUser?.roles?.has(UserxRole1.EMPLOYEE);
 
     const isManager =
-        currentUser?.roles?.has(UserxRole.MANAGER);
+        currentUser?.roles?.has(UserxRole1.MANAGEMENT);
 
-    const showThreshold =
-        currentUser?.roles &&
-        (
-            currentUser.roles.has(UserxRole.EMPLOYEE) ||
-            currentUser.roles.has(UserxRole.MANAGER)
-        );
+    const isDepartmentHead =
+        currentUser?.roles?.has(UserxRole1.DEPARTMENT_HEAD);
 
-        return (
+    const isBuildingAdmin =
+        currentUser?.roles?.has(UserxRole1.BUILDING_ADMIN);
+
+    const isSystemAdmin =
+        currentUser?.roles?.has(UserxRole1.SYSTEM_ADMIN);
+
+
+    return (
             <div style={{textAlign: "center"}}>
                 <NavbarComponent/>
 
@@ -71,60 +55,30 @@ const HomePage: React.FC = () => {
                     Raumklima Homepage
                 </h1>
 
-                <div style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: 20,
-                    marginTop: 30
-                }}>
 
-                    <div style={statStyle}>
-                        <p>Räume</p>
-                        <h2>6</h2>
-                    </div>
-
-                    <div style={statStyle}>
-                        <p>Warnungen</p>
-                        <h2 style={{color: "#f59e0b"}}>1</h2>
-                    </div>
-
-                    <div style={statStyle}>
-                        <p>Kritisch</p>
-                        <h2 style={{color: "#ef4444"}}>1</h2>
-                    </div>
-
-                </div>
 
                 <div className="widget-container">
-
-                    {showThreshold && (
-                        <Widget title={"Manager Dashboard"} route={"/managerdashboard"}/>
-                    )}
-
-                    {showThreshold && (
-                        <Widget title={"Threshold"} route={"/settings/thresholds"}/>
-                    )}
 
                     {isEmployee && (
                         <Widget title={"Employee Dashboard"} route={"/employeedashboard"}/>
                     )}
 
-                    {showThreshold && (
+                    {isManager && (
+                        <Widget title={"Manager Dashboard"} route={"/managerdashboard"}/>
+                    )}
+
+                    {isDepartmentHead && (
                         <Widget title={"Company Dashboard"} route={"/companydashboard"}/>
                     )}
 
-                    {showThreshold && (
+                    {isBuildingAdmin && (
                         <Widget title={"Building Admin Dashboard"} route={"/buildingadmindashboard"}/>
                     )}
 
-                    {showThreshold && (
+                    {isSystemAdmin && (
                         <Widget title={"System Admin Dashboard"} route={"/systemadmindashboard"}/>
                     )}
 
-                </div>
-
-                <div style={{marginTop: 40, display: "flex", justifyContent: "center"}}>
-                    <RoomCard room={demoRoom}/>
                 </div>
 
                 <FooterComponent/>

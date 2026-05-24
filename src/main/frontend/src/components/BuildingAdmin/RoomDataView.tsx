@@ -50,6 +50,9 @@ const RoomDataView: React.FC = () => {
     const [loading, setLoading] =
         useState(true);
 
+    const [selectedDepartment, setSelectedDepartment] =
+        useState("ALL");
+
     // ─────────────────────────────────────────
     // LOAD DATA
     // ─────────────────────────────────────────
@@ -82,6 +85,41 @@ const RoomDataView: React.FC = () => {
             });
 
     }, []);
+
+    // ─────────────────────────────────────────
+    // FILTER
+    // ─────────────────────────────────────────
+
+    const departments = [
+
+        "ALL",
+
+        ...new Set(
+
+            rooms.map(
+                (r) =>
+                    String(
+                        r.departmentId
+                    )
+            )
+        )
+    ];
+
+    const filteredRooms =
+
+        selectedDepartment === "ALL"
+
+            ? rooms
+
+            : rooms.filter(
+
+                (r) =>
+
+                    String(
+                        r.departmentId
+                    ) ===
+                    selectedDepartment
+            );
 
     // ─────────────────────────────────────────
     // LOADING
@@ -124,6 +162,58 @@ const RoomDataView: React.FC = () => {
                 Raumbezogene Messdaten
             </h1>
 
+            {/* FILTER */}
+
+            <div
+                style={{
+                    marginTop: 20
+                }}
+            >
+
+                <select
+
+                    value={selectedDepartment}
+
+                    onChange={(e) =>
+                        setSelectedDepartment(
+                            e.target.value
+                        )
+                    }
+
+                    style={{
+                        padding: 10,
+
+                        borderRadius: 8,
+
+                        background: "#1e293b",
+
+                        color: "#fff",
+
+                        border: "1px solid #334155"
+                    }}
+                >
+
+                    {departments.map((department) => (
+
+                        <option
+                            key={department}
+                            value={department}
+                        >
+                            {department === "ALL"
+
+                                ? "Alle Abteilungen"
+
+                                : `Abteilung ${department}`}
+                        </option>
+
+                    ))}
+
+                </select>
+
+            </div>
+
+            {/* ROOM CARDS */}
+
             <div
                 style={{
 
@@ -138,7 +228,7 @@ const RoomDataView: React.FC = () => {
                 }}
             >
 
-                {rooms.map((room) => (
+                {filteredRooms.map((room) => (
 
                     <div
 
@@ -163,6 +253,7 @@ const RoomDataView: React.FC = () => {
                     >
 
                         {/* HEADER */}
+
                         <div
                             style={{
                                 display: "flex",
@@ -174,9 +265,31 @@ const RoomDataView: React.FC = () => {
                             }}
                         >
 
-                            <h3>
-                                {room.roomName}
-                            </h3>
+                            <div>
+
+                                <h3
+                                    style={{
+                                        margin: 0
+                                    }}
+                                >
+                                    {room.roomName}
+                                </h3>
+
+                                <div
+                                    style={{
+                                        marginTop: 4,
+
+                                        fontSize: 12,
+
+                                        color: "#64748b"
+                                    }}
+                                >
+                                    Abteilung:
+                                    {" "}
+                                    {room.departmentId}
+                                </div>
+
+                            </div>
 
                             <span
                                 style={{
@@ -191,6 +304,7 @@ const RoomDataView: React.FC = () => {
                         </div>
 
                         {/* VALUES */}
+
                         <div
                             style={{
                                 marginTop: 14,
@@ -228,6 +342,7 @@ const RoomDataView: React.FC = () => {
                         </div>
 
                         {/* PRIVACY */}
+
                         <div
                             style={{
                                 marginTop: 14,
@@ -258,6 +373,7 @@ const RoomDataView: React.FC = () => {
                         </div>
 
                         {/* TIMESTAMP */}
+
                         <div
                             style={{
                                 marginTop: 12,
