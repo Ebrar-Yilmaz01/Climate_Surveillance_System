@@ -18,6 +18,27 @@ import {
 } from "../../utilities/buildingAdminApi";
 
 // ─────────────────────────────────────────────
+// INPUT STYLE
+// ─────────────────────────────────────────────
+
+const inputStyle: React.CSSProperties = {
+
+    width: "100%",
+
+    padding: 10,
+
+    borderRadius: 8,
+
+    border: "1px solid #334155",
+
+    background: "#1e293b",
+
+    color: "#fff",
+
+    outline: "none"
+};
+
+// ─────────────────────────────────────────────
 // COMPONENT
 // ─────────────────────────────────────────────
 
@@ -41,6 +62,12 @@ const ThresholdConfigView: React.FC = () => {
 
     const [saving, setSaving] =
         useState(false);
+
+    const [errorMessage, setErrorMessage] =
+        useState("");
+
+    const [successMessage, setSuccessMessage] =
+        useState("");
 
     // ─────────────────────────────────────────
     // LOAD ROOMS
@@ -145,6 +172,112 @@ const ThresholdConfigView: React.FC = () => {
     };
 
     // ─────────────────────────────────────────
+    // VALIDATION
+    // ─────────────────────────────────────────
+
+    const validateThresholds = () => {
+
+        if (!thresholds) {
+            return false;
+        }
+
+        // TEMPERATURE
+
+        if (
+
+            thresholds.temperatureMin < 10 ||
+
+            thresholds.temperatureMax > 35
+
+        ) {
+
+            setErrorMessage(
+                "Temperatur muss zwischen 10°C und 35°C liegen."
+            );
+
+            return false;
+        }
+
+        if (
+
+            thresholds.temperatureMin >=
+            thresholds.temperatureMax
+
+        ) {
+
+            setErrorMessage(
+                "Temperatur Min muss kleiner als Max sein."
+            );
+
+            return false;
+        }
+
+        // HUMIDITY
+
+        if (
+
+            thresholds.humidityMin < 20 ||
+
+            thresholds.humidityMax > 80
+
+        ) {
+
+            setErrorMessage(
+                "Luftfeuchte muss zwischen 20% und 80% liegen."
+            );
+
+            return false;
+        }
+
+        if (
+
+            thresholds.humidityMin >=
+            thresholds.humidityMax
+
+        ) {
+
+            setErrorMessage(
+                "Luftfeuchte Min muss kleiner als Max sein."
+            );
+
+            return false;
+        }
+
+        // AIR QUALITY
+
+        if (
+
+            thresholds.airQualityMin < 300 ||
+
+            thresholds.airQualityMax > 2000
+
+        ) {
+
+            setErrorMessage(
+                "Luftqualität muss zwischen 300 und 2000 liegen."
+            );
+
+            return false;
+        }
+
+        if (
+
+            thresholds.airQualityMin >=
+            thresholds.airQualityMax
+
+        ) {
+
+            setErrorMessage(
+                "Luftqualität Min muss kleiner als Max sein."
+            );
+
+            return false;
+        }
+
+        return true;
+    };
+
+    // ─────────────────────────────────────────
     // SAVE
     // ─────────────────────────────────────────
 
@@ -158,13 +291,29 @@ const ThresholdConfigView: React.FC = () => {
             return;
         }
 
+        setErrorMessage("");
+        setSuccessMessage("");
+
+        const valid =
+            validateThresholds();
+
+        if (!valid) {
+            return;
+        }
+
         setSaving(true);
 
         updateThresholds(
 
             selectedRoom.roomId,
 
-            thresholds
+            {
+
+                ...thresholds,
+
+                roomId:
+                selectedRoom.roomId
+            }
 
         )
 
@@ -174,6 +323,10 @@ const ThresholdConfigView: React.FC = () => {
                     response.data
                 );
 
+                setSuccessMessage(
+                    "Grenzwerte erfolgreich gespeichert."
+                );
+
             })
 
             .catch((error) => {
@@ -181,6 +334,10 @@ const ThresholdConfigView: React.FC = () => {
                 console.error(
                     "Saving thresholds failed:",
                     error
+                );
+
+                setErrorMessage(
+                    "Grenzwerte konnten nicht gespeichert werden."
                 );
 
             })
@@ -252,6 +409,7 @@ const ThresholdConfigView: React.FC = () => {
             </h1>
 
             {/* ROOM SELECT */}
+
             <div
                 style={{
                     marginTop: 20
@@ -312,6 +470,7 @@ const ThresholdConfigView: React.FC = () => {
             </div>
 
             {/* CONFIG */}
+
             <div
                 style={{
                     marginTop: 30,
@@ -331,6 +490,7 @@ const ThresholdConfigView: React.FC = () => {
                 </h3>
 
                 {/* TEMPERATURE */}
+
                 <div
                     style={{
                         marginTop: 20
@@ -338,7 +498,7 @@ const ThresholdConfigView: React.FC = () => {
                 >
 
                     <p>
-                        🌡️ Temperatur
+                        🌡️ Temperatur (10°C - 35°C)
                     </p>
 
                     <div
@@ -349,6 +509,9 @@ const ThresholdConfigView: React.FC = () => {
                     >
 
                         <input
+
+                            style={inputStyle}
+
                             type="number"
 
                             value={
@@ -366,6 +529,9 @@ const ThresholdConfigView: React.FC = () => {
                         />
 
                         <input
+
+                            style={inputStyle}
+
                             type="number"
 
                             value={
@@ -387,6 +553,7 @@ const ThresholdConfigView: React.FC = () => {
                 </div>
 
                 {/* HUMIDITY */}
+
                 <div
                     style={{
                         marginTop: 20
@@ -394,7 +561,7 @@ const ThresholdConfigView: React.FC = () => {
                 >
 
                     <p>
-                        💧 Luftfeuchte
+                        💧 Luftfeuchte (20% - 80%)
                     </p>
 
                     <div
@@ -405,6 +572,9 @@ const ThresholdConfigView: React.FC = () => {
                     >
 
                         <input
+
+                            style={inputStyle}
+
                             type="number"
 
                             value={
@@ -422,6 +592,9 @@ const ThresholdConfigView: React.FC = () => {
                         />
 
                         <input
+
+                            style={inputStyle}
+
                             type="number"
 
                             value={
@@ -443,6 +616,7 @@ const ThresholdConfigView: React.FC = () => {
                 </div>
 
                 {/* AIR QUALITY */}
+
                 <div
                     style={{
                         marginTop: 20
@@ -450,7 +624,7 @@ const ThresholdConfigView: React.FC = () => {
                 >
 
                     <p>
-                        🌬️ Luftqualität
+                        🌬️ Luftqualität (300 - 2000)
                     </p>
 
                     <div
@@ -461,6 +635,9 @@ const ThresholdConfigView: React.FC = () => {
                     >
 
                         <input
+
+                            style={inputStyle}
+
                             type="number"
 
                             value={
@@ -478,6 +655,9 @@ const ThresholdConfigView: React.FC = () => {
                         />
 
                         <input
+
+                            style={inputStyle}
+
                             type="number"
 
                             value={
@@ -498,7 +678,38 @@ const ThresholdConfigView: React.FC = () => {
 
                 </div>
 
+                {/* ERROR */}
+
+                {errorMessage && (
+
+                    <div
+                        style={{
+                            marginTop: 20,
+                            color: "#ef4444"
+                        }}
+                    >
+                        {errorMessage}
+                    </div>
+
+                )}
+
+                {/* SUCCESS */}
+
+                {successMessage && (
+
+                    <div
+                        style={{
+                            marginTop: 20,
+                            color: "#22c55e"
+                        }}
+                    >
+                        {successMessage}
+                    </div>
+
+                )}
+
                 {/* SAVE */}
+
                 <button
 
                     onClick={handleSave}
