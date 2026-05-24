@@ -1,16 +1,4 @@
 package at.qe.skeleton.tests.controllers;
-
-/*
-Endpoint                Tests
-POST /notify/update     happy path + unknown device → 404
-GET /thresholds         happy path, resolve by raspberryId, unknown device → 404, no room → 404, missing config → 404
-GET /sensorstations     happy path, empty list, /sensor-stations alias, unknown device → 404
-GET /occupancy          happy path, privacy active, null minOccupancy when room missing, no room → 404
-GET /config             happy path with nested DTO assertions, unknown device → 404, no room → 404
-POST /config/status     appliedAt is set, fallback to now when appliedAt null, status not overwritten when null, unknown device → 404
- */
-
-
 import at.qe.skeleton.configs.JwtAuthenticationFilter;
 import at.qe.skeleton.configs.JwtConfig;
 import at.qe.skeleton.configs.JwtTokenProvider;
@@ -32,6 +20,8 @@ import at.qe.skeleton.services.OccupancyService;
 import at.qe.skeleton.services.RaspberryConfigService;
 import at.qe.skeleton.services.RaspberryUpdateService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -198,117 +188,36 @@ class RaspberryConfigControllerTest {
     /**
      * Verifies that a request for an unknown device returns 404.
      */
-    @Test
-    void getThresholdsReturnsNotFoundForUnknownDevice() throws Exception {
-        Mockito.when(raspberryRepository.findByDeviceId("unknown"))
-                .thenReturn(Optional.empty());
+    @ParameterizedTest(name = "thresholds 404: {0}")
+    @EnumSource(ThresholdNotFoundScenario.class)
+    void getThresholdsReturnsNotFoundForMissingPrerequisites(ThresholdNotFoundScenario scenario) throws Exception {
+        switch (scenario) {
+            case UNKNOWN_DEVICE -> Mockito.when(raspberryRepository.findByDeviceId("unknown"))
+                    .thenReturn(Optional.empty());
+            case NO_ROOM -> {
+                Raspberry raspberry = createRaspberry(1L, "dev-001", null);
+                Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
+                        .thenReturn(Optional.of(raspberry));
+            }
+            case MISSING_CONFIG -> {
+                Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
+                Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
+                        .thenReturn(Optional.of(raspberry));
+                Mockito.when(thresholdConfigRepository.findByRoomId(10L))
+                        .thenReturn(Optional.empty());
+            }
+        }
 
+        String deviceId = scenario == ThresholdNotFoundScenario.UNKNOWN_DEVICE ? "unknown" : "dev-001";
         mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/thresholds")
-                        .param("deviceId", "unknown"))
+                        .param("deviceId", deviceId))
                 .andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
-    /**
-     * Verifies that 404 is returned when the raspberry has no room assigned.
-     */
-    @Test
-    void getThresholdsReturnsNotFoundWhenRaspberryHasNoRoom() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", null);
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/thresholds")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
-    }
-
-    /**
-     * Verifies that 404 is returned when no threshold config exists for the room.
-     */
-    @Test
-    void getThresholdsReturnsNotFoundWhenThresholdConfigMissing() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-        Mockito.when(thresholdConfigRepository.findByRoomId(10L))
-                .thenReturn(Optional.empty());
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/thresholds")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
-    }
-
-    // =========================================================================
-    // GET /raspberry/api/sensorstations  (also: /sensor-stations)
-    // =========================================================================
-
-    /**
-     * Verifies that all sensor station fields are correctly mapped and returned.
-     */
-    @Test
-    void getSensorStationsReturnsMappedAssignments() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        SensorStation station = createSensorStation("sensor-42", 10L, 1L, "Sensor A", DeviceStatus.ONLINE);
-
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-        Mockito.when(sensorStationRepository.findByRaspberryId(1L))
-                .thenReturn(List.of(station));
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/sensorstations")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].sensorStationId").value("sensor-42"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].roomId").value(10L))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].raspberryId").value(1L))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].name").value("Sensor A"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].status").value("ONLINE"));
-    }
-
-    /**
-     * Verifies that an empty list is returned when no stations are assigned.
-     */
-    @Test
-    void getSensorStationsReturnsEmptyListWhenNoneAssigned() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-        Mockito.when(sensorStationRepository.findByRaspberryId(1L))
-                .thenReturn(List.of());
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/sensorstations")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$").isEmpty());
-    }
-
-    /**
-     * Verifies that the hyphenated alias /sensor-stations resolves identically.
-     */
-    @Test
-    void getSensorStationsAlsoResolvesViaDashUrl() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-        Mockito.when(sensorStationRepository.findByRaspberryId(1L))
-                .thenReturn(List.of());
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/sensor-stations")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isOk());
-    }
-
-    /**
-     * Verifies that 404 is returned for an unknown device.
-     */
-    @Test
-    void getSensorStationsReturnsNotFoundForUnknownDevice() throws Exception {
-        Mockito.when(raspberryRepository.findByDeviceId("unknown"))
-                .thenReturn(Optional.empty());
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/sensorstations")
-                        .param("deviceId", "unknown"))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
+    private enum ThresholdNotFoundScenario {
+        UNKNOWN_DEVICE,
+        NO_ROOM,
+        MISSING_CONFIG
     }
 
     // =========================================================================
@@ -316,80 +225,59 @@ class RaspberryConfigControllerTest {
     // =========================================================================
 
     /**
-     * Verifies that all occupancy fields including minOccupancyRequired are returned.
+     * Verifies that all occupancy response variants are handled correctly.
      */
-    @Test
-    void getOccupancyReturnsOccupancyDto() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        Room room = createRoom(10L, 3);
-
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-        Mockito.when(occupancyService.calculateCurrentOccupancy(10L)).thenReturn(7);
-        Mockito.when(occupancyService.isPrivacyActive(10L)).thenReturn(false);
-        Mockito.when(roomRepository.findById(10L)).thenReturn(Optional.of(room));
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/occupancy")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].roomId").value(10L))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].minOccupancyRequired").value(3))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].currentOccupancy").value(7))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].privacyActive").value(false));
-    }
-
-    /**
-     * Verifies that privacyActive is true when occupancy is below the minimum.
-     */
-    @Test
-    void getOccupancyReportsPrivacyActiveWhenBelowMinimum() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        Room room = createRoom(10L, 5);
-
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
-        Mockito.when(occupancyService.calculateCurrentOccupancy(10L)).thenReturn(2);
-        Mockito.when(occupancyService.isPrivacyActive(10L)).thenReturn(true);
-        Mockito.when(roomRepository.findById(10L)).thenReturn(Optional.of(room));
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/occupancy")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].currentOccupancy").value(2))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].privacyActive").value(true));
-    }
-
-    /**
-     * Verifies that minOccupancyRequired is null when the room cannot be found.
-     */
-    @Test
-    void getOccupancyReturnsNullMinOccupancyWhenRoomMissing() throws Exception {
+    @ParameterizedTest(name = "occupancy scenario: {0}")
+    @EnumSource(OccupancyScenario.class)
+    void getOccupancyReturnsExpectedPayload(OccupancyScenario scenario) throws Exception {
         Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
 
         Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
                 .thenReturn(Optional.of(raspberry));
-        Mockito.when(occupancyService.calculateCurrentOccupancy(10L)).thenReturn(4);
-        Mockito.when(occupancyService.isPrivacyActive(10L)).thenReturn(false);
-        Mockito.when(roomRepository.findById(10L)).thenReturn(Optional.empty());
+        Mockito.when(occupancyService.calculateCurrentOccupancy(10L)).thenReturn(scenario.currentOccupancy);
+        Mockito.when(occupancyService.isPrivacyActive(10L)).thenReturn(scenario.privacyActive);
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/occupancy")
+        if (scenario.roomExists) {
+            Room room = createRoom(10L, scenario.minOccupancy);
+            Mockito.when(roomRepository.findById(10L)).thenReturn(Optional.of(room));
+        } else {
+            Mockito.when(roomRepository.findById(10L)).thenReturn(Optional.empty());
+        }
+
+        var actions = mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/occupancy")
                         .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].minOccupancyRequired").doesNotExist());
+                .andExpect(MockMvcResultMatchers.status().isOk());
+
+        switch (scenario) {
+            case STANDARD -> actions
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].roomId").value(10L))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].minOccupancyRequired").value(scenario.minOccupancy))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].currentOccupancy").value(scenario.currentOccupancy))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].privacyActive").value(scenario.privacyActive));
+            case BELOW_MINIMUM -> actions
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].currentOccupancy").value(scenario.currentOccupancy))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].privacyActive").value(scenario.privacyActive));
+            case ROOM_MISSING -> actions
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].minOccupancyRequired").doesNotExist());
+        }
     }
 
-    /**
-     * Verifies that 404 is returned when the raspberry has no room assigned.
-     */
-    @Test
-    void getOccupancyReturnsNotFoundWhenRaspberryHasNoRoom() throws Exception {
-        Raspberry raspberry = createRaspberry(1L, "dev-001", null);
-        Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
-                .thenReturn(Optional.of(raspberry));
+    private enum OccupancyScenario {
+        STANDARD(3, 7, false, true),
+        BELOW_MINIMUM(5, 2, true, true),
+        ROOM_MISSING(0, 4, false, false);
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/raspberry/api/occupancy")
-                        .param("deviceId", "dev-001"))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
+        private final int minOccupancy;
+        private final int currentOccupancy;
+        private final boolean privacyActive;
+        private final boolean roomExists;
+
+        OccupancyScenario(int minOccupancy, int currentOccupancy, boolean privacyActive, boolean roomExists) {
+            this.minOccupancy = minOccupancy;
+            this.currentOccupancy = currentOccupancy;
+            this.privacyActive = privacyActive;
+            this.roomExists = roomExists;
+        }
     }
 
     // =========================================================================

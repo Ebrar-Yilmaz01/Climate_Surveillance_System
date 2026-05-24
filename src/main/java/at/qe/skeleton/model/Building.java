@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Column;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serial;
@@ -25,6 +26,12 @@ public class Building implements Persistable<Long>, Serializable {
 
     private String name;
     private String address;
+
+    /**
+     * Flag indicating whether the building is active and visible in queries.
+     */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean enabled = true;
 
     /**
      * Creates an empty building instance.
@@ -58,6 +65,24 @@ public class Building implements Persistable<Long>, Serializable {
         this.address = address;
     }
 
+    /**
+     * Returns whether the building is active.
+     *
+     * @return {@code true} if the building is enabled.
+     */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**
+     * Sets whether the building is active.
+     *
+     * @param enabled {@code true} to keep the building active.
+     */
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     @Override
     public boolean isNew() {
         return id == null;
@@ -76,4 +101,3 @@ public class Building implements Persistable<Long>, Serializable {
         return Objects.hashCode(id);
     }
 }
-

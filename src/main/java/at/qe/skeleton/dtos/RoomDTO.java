@@ -11,6 +11,7 @@ import at.qe.skeleton.model.RoomType;
  * @param departmentId identifier of the department this room belongs to.
  * @param floor floor number where the room is located.
  * @param minOccupancy minimum occupancy threshold configured for the room.
+ * @param enabled whether the room is active.
  */
 public record RoomDTO(
     Long id,
@@ -18,7 +19,7 @@ public record RoomDTO(
     RoomType roomType,
     Long departmentId,
     int floor,
-    int minOccupancy
+    int minOccupancy,
+    boolean enabled
 ) {
 }
-
