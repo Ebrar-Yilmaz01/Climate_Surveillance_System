@@ -66,15 +66,44 @@ class SyncService:
             )
             return 0
 
-        measurement_ids = [measurement_id for measurement_id, _ in pending]
-        measurements = [measurement for _, measurement in pending]
-        measurement_dtos = [MeasurementMapper.to_dto(measurement) for measurement in measurements]
+        valid_pairs: list[tuple[int, object]] = []
+        skipped_ids: list[int] = []
+
+        for measurement_id, measurement in pending:
+            try:
+                dto = MeasurementMapper.to_dto(measurement)
+            except (TypeError, ValueError):
+                logger.warning(
+                    "Skipping invalid pending measurement id=%s room_id=%r sensor_id=%r for raspberry=%s",
+                    measurement_id,
+                    getattr(measurement, "room_id", None),
+                    getattr(measurement, "sensor_id", None),
+                    raspberry_id,
+                    exc_info=True,
+                )
+                skipped_ids.append(measurement_id)
+                continue
+
+            valid_pairs.append((measurement_id, dto))
+
+        if not valid_pairs:
+            logger.warning(
+                "No valid pending measurements to upload for raspberry=%s pending_total=%s skipped_invalid=%s",
+                raspberry_id,
+                pending_count,
+                len(skipped_ids),
+            )
+            return 0
+
+        measurement_ids = [measurement_id for measurement_id, _ in valid_pairs]
+        measurement_dtos = [dto for _, dto in valid_pairs]
 
         logger.info(
-            "Starting upload of %s pending measurements for raspberry=%s pending_total=%s",
-            len(measurements),
+            "Starting upload of %s valid pending measurements for raspberry=%s pending_total=%s skipped_invalid=%s",
+            len(measurement_dtos),
             raspberry_id,
             pending_count,
+            len(skipped_ids),
         )
 
         try:
@@ -93,12 +122,14 @@ class SyncService:
             logger.warning(
                 "Backend returned no uploaded ids for raspberry=%s after sending %s measurements",
                 raspberry_id,
-                len(measurements),
+                len(measurement_dtos),
             )
             return 0
 
         uploaded_id_set = set(uploaded_ids)
-        known_uploaded_ids = [measurement_id for measurement_id in measurement_ids if measurement_id in uploaded_id_set]
+        known_uploaded_ids = [
+            measurement_id for measurement_id in measurement_ids if measurement_id in uploaded_id_set
+        ]
 
         if not known_uploaded_ids:
             logger.warning(
@@ -112,19 +143,20 @@ class SyncService:
 
         remaining_count = self.measurement_repository.count_pending_measurements()
         logger.info(
-            "Uploaded %s of %s pending measurements for raspberry=%s remaining_pending=%s",
+            "Uploaded %s of %s valid pending measurements for raspberry=%s remaining_pending=%s skipped_invalid=%s",
             len(known_uploaded_ids),
-            len(measurements),
+            len(measurement_dtos),
             raspberry_id,
             remaining_count,
+            len(skipped_ids),
         )
 
-        if len(known_uploaded_ids) < len(measurements):
+        if len(known_uploaded_ids) < len(measurement_dtos):
             logger.warning(
                 "Partial measurement upload for raspberry=%s uploaded=%s batch_size=%s remaining_pending=%s",
                 raspberry_id,
                 len(known_uploaded_ids),
-                len(measurements),
+                len(measurement_dtos),
                 remaining_count,
             )
 
