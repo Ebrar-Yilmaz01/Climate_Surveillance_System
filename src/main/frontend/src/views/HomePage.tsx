@@ -54,13 +54,13 @@ const HomePage: React.FC = () => {
     const showThreshold =
         currentUser?.roles &&
         (
-            currentUser.roles.has(UserxRole.EMPLOYEE) ||
+            currentUser.roles.has(UserxRole.ADMIN) ||
             currentUser.roles.has(UserxRole.MANAGER)
         );
 
         return (
             <div style={{textAlign: "center"}}>
-                <NavbarComponent/>
+                <NavbarComponent/>m
 
                 <h1 style={{
                     fontSize: 32,

@@ -588,6 +588,7 @@ const UserManagementView: React.FC = () => {
 
                     {[
                         "EMPLOYEE",
+                        "DEPARTMENT_HEAD",
                         "BUILDING_ADMIN",
                         "SYSTEM_ADMIN",
                         "MANAGEMENT"
@@ -935,6 +936,7 @@ const UserManagementView: React.FC = () => {
 
                                     {[
                                         "EMPLOYEE",
+                                        "DEPARTMENT_HEAD",
                                         "BUILDING_ADMIN",
                                         "SYSTEM_ADMIN",
                                         "MANAGEMENT"
