@@ -341,3 +341,4 @@ __pycache__/
 .pytest_cache/
 
 src/main/rpi/data/rpi.db
+src/main/rpi/data/rpi.db
