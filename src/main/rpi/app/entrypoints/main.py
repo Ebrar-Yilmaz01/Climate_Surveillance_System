@@ -7,15 +7,17 @@ from typing import Any
 
 import uvicorn
 
+from app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.ble.command_builder import CommandBuilder
 from app.adapters.ble.scanner import scan_for_climate_station
-from app.adapters.ble.ble_client import BleClimateClient
-from app.adapters.db.database import Database
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.adapters.db.config_repo import ConfigRepository
+from app.adapters.db.database import Database
 from app.adapters.db.measurement_repo import MeasurementRepository
 from app.adapters.db.occupancy_repo import OccupancyRepository
-from app.adapters.db.sensor_station_assignment_repo import SensorStationAssignmentRepository
+from app.adapters.db.sensor_station_assignment_repo import (
+    SensorStationAssignmentRepository,
+)
 from app.adapters.db.threshold_repo import ThresholdRepository
 from app.adapters.http.backend_client import BackendClient
 from app.adapters.http.rpi_server import create_notify_app
@@ -57,7 +59,6 @@ def _compute_backoff_seconds(
 def _mark_backend_unavailable(runtime_state: RuntimeState) -> None:
     if runtime_state["backend_ok"]:
         logger.warning("Backend connectivity degraded")
-        runtime_state["initial_config_loaded"] = False
     runtime_state["backend_ok"] = False
 
 
@@ -73,35 +74,56 @@ async def _sync_initial_config_if_needed(
     if runtime_state["initial_config_loaded"]:
         return
 
+    logger.info("Attempting initial config sync for raspberry %s", raspberry_id)
     await sync_service.run_pending_syncs(raspberry_id)
-    runtime_state["initial_config_loaded"] = True
-    logger.info("Initial config sync completed for raspberry %s", raspberry_id)
+
+    if sync_service.has_any_config():
+        runtime_state["initial_config_loaded"] = True
+        logger.info("Initial config sync completed for raspberry %s", raspberry_id)
+    else:
+        logger.warning(
+            "Initial config sync finished without local config for raspberry %s",
+            raspberry_id,
+        )
 
 
 async def _periodic_heartbeat(
-    backend_client: BackendClient,
+    sync_service: SyncService,
     raspberry_id: int,
     interval_seconds: float,
     runtime_state: RuntimeState,
-    sync_service: SyncService,
 ) -> None:
     while True:
         status = _current_status(runtime_state)
+        connected_sensors = 1 if runtime_state["ble_connected"] else 0
 
         try:
-            await backend_client.send_heartbeat(
-                raspberry_id=raspberry_id,
-                status=status,
-            )
-            logger.debug(
-                "Heartbeat sent raspberry_id=%s status=%s",
-                raspberry_id,
-                status,
-            )
-
             was_degraded = not runtime_state["backend_ok"]
 
-            if was_degraded or not runtime_state["initial_config_loaded"]:
+            config_received = await sync_service.sync_config_via_heartbeat(
+                raspberry_id=raspberry_id,
+                status=status,
+                connected_sensors=connected_sensors,
+            )
+
+            logger.debug(
+                "Heartbeat processed raspberry_id=%s status=%s connected_sensors=%s config_received=%s",
+                raspberry_id,
+                status,
+                connected_sensors,
+                config_received,
+            )
+
+            runtime_state["backend_ok"] = True
+
+            if config_received or sync_service.has_any_config():
+                if not runtime_state["initial_config_loaded"]:
+                    logger.info(
+                        "Initial config is now available for raspberry %s",
+                        raspberry_id,
+                    )
+                runtime_state["initial_config_loaded"] = True
+            else:
                 await _sync_initial_config_if_needed(
                     sync_service=sync_service,
                     raspberry_id=raspberry_id,
@@ -110,8 +132,6 @@ async def _periodic_heartbeat(
 
             if was_degraded:
                 logger.info("Backend connectivity recovered")
-
-            runtime_state["backend_ok"] = True
 
         except Exception:
             logger.exception(
@@ -162,6 +182,13 @@ async def _periodic_pending_syncs(
     while True:
         try:
             await sync_service.run_pending_syncs(raspberry_id)
+
+            if sync_service.has_any_config():
+                logger.debug(
+                    "Pending sync run confirmed local config for raspberry %s",
+                    raspberry_id,
+                )
+
             failure_count = 0
             await asyncio.sleep(interval_seconds)
         except Exception:
@@ -332,11 +359,10 @@ async def run() -> None:
     hint_worker_task = asyncio.create_task(sync_service.hint_worker())
     heartbeat_task = asyncio.create_task(
         _periodic_heartbeat(
-            backend_client=backend_client,
+            sync_service=sync_service,
             raspberry_id=settings.raspberry_pi_id,
             interval_seconds=settings.heartbeat_interval_seconds,
             runtime_state=runtime_state,
-            sync_service=sync_service,
         )
     )
 

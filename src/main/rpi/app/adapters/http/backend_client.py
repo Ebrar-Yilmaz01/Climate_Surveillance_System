@@ -8,16 +8,10 @@ import requests
 
 from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
-from app.adapters.http.dto.heartbeat_dto import HeartbeatDTO
 from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
-from app.adapters.http.dto.registration_dto import (
-    RaspberryRegistrationDTO,
-    RegistrationResponseDTO,
-)
+from app.adapters.http.dto.registration_dto import (RaspberryRegistrationDTO,RegistrationResponseDTO,)
 from app.adapters.http.dto.sensor_data_dto import SensorDataBatchDTO, SensorMeasurementDTO
-from app.adapters.http.dto.sensor_station_assignment_dto import (
-    SensorStationAssignmentDTO,
-)
+from app.adapters.http.dto.sensor_station_assignment_dto import (SensorStationAssignmentDTO,)
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 
 logger = logging.getLogger(__name__)
@@ -208,7 +202,7 @@ class BackendClient:
         raspberry_id: int,
         status: str = "ONLINE",
         connected_sensors: int | None = None,
-    ) -> None:
+    ) -> RaspberryConfigDTO | None:
         logger.info(
             "Sending heartbeat raspberry_id=%s status=%s connected_sensors=%s",
             raspberry_id,
@@ -225,7 +219,7 @@ class BackendClient:
         if connected_sensors is not None:
             payload["connectedSensors"] = int(connected_sensors)
 
-        self._post("/api/raspberry/heartbeat", payload)
+        response = self._post("/api/raspberry/heartbeat", payload)
 
         logger.info(
             "Sent heartbeat raspberry_id=%s status=%s connected_sensors=%s",
@@ -233,3 +227,19 @@ class BackendClient:
             status,
             connected_sensors,
         )
+
+        if not response.content:
+            return None
+
+        body = response.json()
+        logger.info(
+        "Heartbeat payload summary roomId=%s thresholds=%s occupancy=%s sensorStations=%s",
+        body.get("roomId") if isinstance(body, dict) else None,
+        body.get("thresholds") if isinstance(body, dict) else None,
+        body.get("occupancy") if isinstance(body, dict) else None,
+        body.get("sensorStations") if isinstance(body, dict) else None,)
+        if not body:
+            return None
+
+        logger.info("Heartbeat returned config payload for raspberry_id=%s", raspberry_id)
+        return RaspberryConfigDTO.from_dict(body)
