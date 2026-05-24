@@ -14,26 +14,32 @@ import {UserxRole} from "../generated-skeleton-api";
 /**
  * The home page of the application.
  */
-
+export const UserxRole1 = {
+    EMPLOYEE: 'EMPLOYEE',
+    DEPARTMENT_HEAD: 'DEPARTMENT_HEAD',
+    MANAGEMENT: 'MANAGEMENT',
+    BUILDING_ADMIN: 'BUILDING_ADMIN',
+    SYSTEM_ADMIN: 'BUILDING_ADMIN',
+} as const;
 
 const HomePage: React.FC = () => {
 
     const { currentUser } = useUser();
 
     const isEmployee =
-        currentUser?.roles?.has(UserxRole.EMPLOYEE);
+        currentUser?.roles?.has(UserxRole1.EMPLOYEE);
 
     const isManager =
-        currentUser?.roles?.has(UserxRole.MANAGEMENT);
+        currentUser?.roles?.has(UserxRole1.MANAGEMENT);
 
     const isDepartmentHead =
-        currentUser?.roles?.has(UserxRole.DEPARTMENT_HEAD);
+        currentUser?.roles?.has(UserxRole1.DEPARTMENT_HEAD);
 
     const isBuildingAdmin =
-        currentUser?.roles?.has(UserxRole.BUILDING_ADMIN);
+        currentUser?.roles?.has(UserxRole1.BUILDING_ADMIN);
 
     const isSystemAdmin =
-        currentUser?.roles?.has(UserxRole.SYSTEM_ADMIN);
+        currentUser?.roles?.has(UserxRole1.SYSTEM_ADMIN);
 
 
     return (
