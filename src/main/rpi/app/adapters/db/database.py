@@ -115,6 +115,7 @@ class Database:
                     threshold REAL NOT NULL,
                     actual_value REAL NOT NULL,
                     severity TEXT NOT NULL,
+                    direction TEXT,
                     start_time TEXT NOT NULL,
                     end_time TEXT,
                     tip_id INTEGER,
