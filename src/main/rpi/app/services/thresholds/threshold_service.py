@@ -51,21 +51,28 @@ class ThresholdService:
         room_id = measurement.room_id
         if room_id is None:
             logger.warning(
-                "Skipping threshold evaluation because measurement has no room_id "
-                "(sensor=%s)",
+                "Skipping threshold evaluation because measurement has no room_id (sensor=%s)",
                 measurement.sensor_id,
             )
             return []
 
+        logger.debug(
+            "Starting threshold evaluation for room=%s sensor=%s privacy_active=%s",
+            room_id,
+            measurement.sensor_id,
+            privacy_active,
+        )
+
         threshold_config = self.threshold_repository.get_threshold(room_id)
         if threshold_config is None:
-            logger.debug("No threshold config found for room=%s", room_id)
+            logger.warning("No threshold config found for room=%s", room_id)
             return []
 
         recent_measurements = self._get_recent_measurements(
             room_id=room_id,
             privacy_active=privacy_active,
         )
+
         if not recent_measurements:
             logger.debug("No recent measurements found for room=%s", room_id)
             return self.get_active_alerts(room_id)
@@ -76,8 +83,9 @@ class ThresholdService:
         )
 
         logger.debug(
-            "Evaluating median measurement for room=%s: temp=%.2f humidity=%.2f air_quality=%.2f",
+            "Evaluating median measurement for room=%s using %s values: temp=%.2f humidity=%.2f air_quality=%.2f",
             room_id,
+            len(recent_measurements),
             aggregated_measurement.temperature,
             aggregated_measurement.humidity,
             aggregated_measurement.air_quality,
@@ -86,6 +94,12 @@ class ThresholdService:
         evaluations = self.evaluator.evaluate(
             aggregated_measurement,
             threshold_config,
+        )
+
+        logger.debug(
+            "Threshold evaluation completed for room=%s with %s active violations",
+            room_id,
+            len(evaluations),
         )
 
         await self._apply_alert_updates(aggregated_measurement, evaluations)
@@ -173,10 +187,23 @@ class ThresholdService:
                     measured_at=measurement.received_at,
                     existing_alert=existing_alert,
                 )
+
                 self.alert_state_repository.save_alert(alert)
 
                 if self.backend_alert_service is not None:
-                    await self.backend_alert_service.report_alert(alert)
+                    try:
+                        await self.backend_alert_service.report_alert(alert)
+                        logger.info(
+                            "Reported active threshold alert to backend room=%s type=%s",
+                            room_id,
+                            warning_type.value,
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Failed to report active threshold alert to backend room=%s type=%s",
+                            room_id,
+                            warning_type.value,
+                        )
 
                 logger.info(
                     "Active threshold violation in room=%s type=%s median=%s threshold=%s direction=%s severity=%s",
@@ -193,7 +220,19 @@ class ThresholdService:
                 existing_alert.end_time = measurement.received_at
 
                 if self.backend_alert_service is not None:
-                    await self.backend_alert_service.report_alert(existing_alert)
+                    try:
+                        await self.backend_alert_service.report_alert(existing_alert)
+                        logger.info(
+                            "Reported cleared threshold alert to backend room=%s type=%s",
+                            room_id,
+                            warning_type.value,
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Failed to report cleared threshold alert to backend room=%s type=%s",
+                            room_id,
+                            warning_type.value,
+                        )
 
                 self.alert_state_repository.clear_alert(room_id, warning_type)
 

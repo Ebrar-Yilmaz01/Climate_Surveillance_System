@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, UTC
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.adapters.db.database import Database
@@ -12,7 +12,7 @@ class ConfigRepository:
         self.database = Database(db_path)
 
     def save(self, config: RaspberryConfig) -> None:
-        updated_at = datetime.now(UTC).isoformat()
+        updated_at = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.execute(
