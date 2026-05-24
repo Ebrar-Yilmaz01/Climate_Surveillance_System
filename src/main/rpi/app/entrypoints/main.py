@@ -75,6 +75,7 @@ async def _sync_initial_config_if_needed(
         return
 
     logger.info("Attempting initial config sync for raspberry %s", raspberry_id)
+    sync_service.request_full_sync()
     await sync_service.run_pending_syncs(raspberry_id)
 
     if sync_service.has_any_config():
