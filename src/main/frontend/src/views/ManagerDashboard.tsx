@@ -6,7 +6,7 @@ import React, {
 import NavbarComponent from "../components/NavbarComponent";
 import { FooterComponent } from "../components/FooterComponent";
 
-import "../styles/dashboard.css";
+import "../styles/Dashboard.css";
 
 import {
 

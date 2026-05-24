@@ -415,32 +415,32 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- device_id format: RPI-<building>-<dept>-<seq>  (short, BLE-friendly)
 -- =============================================================================
 INSERT INTO raspberry (id, device_id, name, room_id, notify_base_url, status, last_heartbeat, last_config_update) VALUES
-                                                                                                                      (1,  'RPI-A-SW-01', 'Raspberry SW-1',  101, 'http://rpi-a-sw-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (2,  'RPI-A-SW-02', 'Raspberry SW-2',  102, 'http://rpi-a-sw-02.local:8080',  'ONLINE',  DATEADD('MINUTE', -3, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (3,  'RPI-A-QS-01', 'Raspberry QS',    201, 'http://rpi-a-qs-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -7, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (4,  'RPI-A-IT-01', 'Raspberry IT',    301, 'http://rpi-a-it-01.local:8080',  'DEGRADED',DATEADD('MINUTE', -45, CURRENT_TIMESTAMP), DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
-                                                                                                                      (5,  'RPI-A-PM-01', 'Raspberry PM',    401, 'http://rpi-a-pm-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -2, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (6,  'RPI-A-DS-01', 'Raspberry DS',    501, 'http://rpi-a-ds-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -10, CURRENT_TIMESTAMP), DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (7,  'RPI-B-MK-01', 'Raspberry MKT',   601, 'http://rpi-b-mk-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -4, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (8,  'RPI-B-VT-01', 'Raspberry VTR-1', 701, 'http://rpi-b-vt-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -6, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (9,  'RPI-B-VT-02', 'Raspberry VTR-2', 702, 'http://rpi-b-vt-02.local:8080',  'OFFLINE', DATEADD('HOUR', -3, CURRENT_TIMESTAMP),    DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
-                                                                                                                      (10, 'RPI-B-HR-01', 'Raspberry HR',    801, 'http://rpi-b-hr-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -8, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (11, 'RPI-B-FN-01', 'Raspberry FIN',   901, 'http://rpi-b-fn-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -1, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (12, 'RPI-G-FE-01', 'Raspberry FE-1', 1001, 'http://rpi-g-fe-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (13, 'RPI-G-FE-02', 'Raspberry FE-2', 1002, 'http://rpi-g-fe-02.local:8080',  'ONLINE',  DATEADD('MINUTE', -9, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (14, 'RPI-G-DA-01', 'Raspberry DA',   1101, 'http://rpi-g-da-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -3, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (15, 'RPI-G-KI-01', 'Raspberry KI',   1201, 'http://rpi-g-ki-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -2, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (16, 'RPI-G-EM-01', 'Raspberry EMB',  1301, 'http://rpi-g-em-01.local:8080',  'DEGRADED',DATEADD('MINUTE', -30, CURRENT_TIMESTAMP), DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
-                                                                                                                      (17, 'RPI-G-NT-01', 'Raspberry NET',  1401, 'http://rpi-g-nt-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (18, 'RPI-G-SC-01', 'Raspberry SEC',  1501, 'http://rpi-g-sc-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -7, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (19, 'RPI-D-VW-01', 'Raspberry VW',   1601, 'http://rpi-d-vw-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -4, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (20, 'RPI-D-FC-01', 'Raspberry FAC',  1701, 'http://rpi-d-fc-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -6, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (21, 'RPI-D-RC-01', 'Raspberry RCH',  1801, 'http://rpi-d-rc-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -3, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (22, 'RPI-D-ST-01', 'Raspberry STR',  1901, 'http://rpi-d-st-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -11, CURRENT_TIMESTAMP), DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
-                                                                                                                      (23, 'RPI-D-BU-01', 'Raspberry BUC',  2001, 'http://rpi-d-bu-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -2, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
+                                                                                                                      (1,  'RPI-A-SW-01', 'Raspberry SW-1',  101, 'http://rpi-a-sw-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (2,  'RPI-A-SW-02', 'Raspberry SW-2',  102, 'http://rpi-a-sw-02.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (3,  'RPI-A-QS-01', 'Raspberry QS',    201, 'http://rpi-a-qs-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (4,  'RPI-A-IT-01', 'Raspberry IT',    301, 'http://rpi-a-it-01.local:8080',  'DEGRADED',CURRENT_TIMESTAMP - INTERVAL '45 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+                                                                                                                      (5,  'RPI-A-PM-01', 'Raspberry PM',    401, 'http://rpi-a-pm-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (6,  'RPI-A-DS-01', 'Raspberry DS',    501, 'http://rpi-a-ds-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '10 minutes', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (7,  'RPI-B-MK-01', 'Raspberry MKT',   601, 'http://rpi-b-mk-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (8,  'RPI-B-VT-01', 'Raspberry VTR-1', 701, 'http://rpi-b-vt-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (9,  'RPI-B-VT-02', 'Raspberry VTR-2', 702, 'http://rpi-b-vt-02.local:8080',  'OFFLINE', CURRENT_TIMESTAMP - INTERVAL '3 hours',    CURRENT_TIMESTAMP - INTERVAL '5 days'),
+                                                                                                                      (10, 'RPI-B-HR-01', 'Raspberry HR',    801, 'http://rpi-b-hr-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '8 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (11, 'RPI-B-FN-01', 'Raspberry FIN',   901, 'http://rpi-b-fn-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '1 minute',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (12, 'RPI-G-FE-01', 'Raspberry FE-1', 1001, 'http://rpi-g-fe-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (13, 'RPI-G-FE-02', 'Raspberry FE-2', 1002, 'http://rpi-g-fe-02.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '9 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (14, 'RPI-G-DA-01', 'Raspberry DA',   1101, 'http://rpi-g-da-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (15, 'RPI-G-KI-01', 'Raspberry KI',   1201, 'http://rpi-g-ki-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (16, 'RPI-G-EM-01', 'Raspberry EMB',  1301, 'http://rpi-g-em-01.local:8080',  'DEGRADED',CURRENT_TIMESTAMP - INTERVAL '30 minutes', CURRENT_TIMESTAMP - INTERVAL '4 days'),
+                                                                                                                      (17, 'RPI-G-NT-01', 'Raspberry NET',  1401, 'http://rpi-g-nt-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (18, 'RPI-G-SC-01', 'Raspberry SEC',  1501, 'http://rpi-g-sc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (19, 'RPI-D-VW-01', 'Raspberry VW',   1601, 'http://rpi-d-vw-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (20, 'RPI-D-FC-01', 'Raspberry FAC',  1701, 'http://rpi-d-fc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (21, 'RPI-D-RC-01', 'Raspberry RCH',  1801, 'http://rpi-d-rc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (22, 'RPI-D-ST-01', 'Raspberry STR',  1901, 'http://rpi-d-st-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '11 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+                                                                                                                      (23, 'RPI-D-BU-01', 'Raspberry BUC',  2001, 'http://rpi-d-bu-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
 -- Common rooms also get Raspis (no privacy restriction)
-                                                                                                                      (24, 'RPI-A-SW-KR', 'Raspberry SW-Konf', 103, 'http://rpi-a-sw-kr.local:8080','ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (25, 'RPI-B-MK-KR', 'Raspberry MKT-Konf',603, 'http://rpi-b-mk-kr.local:8080','ONLINE',  DATEADD('MINUTE', -4, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP));
+                                                                                                                      (24, 'RPI-A-SW-KR', 'Raspberry SW-Konf', 103, 'http://rpi-a-sw-kr.local:8080','ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (25, 'RPI-B-MK-KR', 'Raspberry MKT-Konf',603, 'http://rpi-b-mk-kr.local:8080','ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day');
 
 -- =============================================================================
 -- SENSOR STATIONS (1 per room - one station per Raspberry per room)
@@ -571,8 +571,8 @@ SELECT
     (580 + CAST(RANDOM()*350 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -584,8 +584,8 @@ SELECT
     (550 + CAST(RANDOM()*400 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -598,8 +598,8 @@ SELECT
     (500 + CAST(RANDOM()*550 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 4, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 6705) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+         FROM generate_series(0, 6705) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -611,8 +611,8 @@ SELECT
     (560 + CAST(RANDOM()*380 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -624,8 +624,8 @@ SELECT
     (400 + CAST(RANDOM()*450 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq
 WHERE NOT (ts BETWEEN '2024-08-15' AND '2024-09-01');
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
@@ -638,8 +638,8 @@ SELECT
     (570 + CAST(RANDOM()*360 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -651,8 +651,8 @@ SELECT
     (545 + CAST(RANDOM()*370 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -664,8 +664,8 @@ SELECT
     (560 + CAST(RANDOM()*370 AS INT)),
     (EXTRACT(MONTH FROM ts) IN (7,8) AND RANDOM() > 0.5)
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -678,8 +678,8 @@ SELECT
     (500 + CAST(RANDOM()*560 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 4, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 6705) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+         FROM generate_series(0, 6705) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -691,8 +691,8 @@ SELECT
     (575 + CAST(RANDOM()*355 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -704,8 +704,8 @@ SELECT
     (565 + CAST(RANDOM()*365 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -717,8 +717,8 @@ SELECT
     (480 + CAST(RANDOM()*350 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -730,8 +730,8 @@ SELECT
     (570 + CAST(RANDOM()*360 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -743,8 +743,8 @@ SELECT
     (550 + CAST(RANDOM()*420 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -756,8 +756,8 @@ SELECT
     (558 + CAST(RANDOM()*375 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -769,8 +769,8 @@ SELECT
     (560 + CAST(RANDOM()*370 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -782,8 +782,8 @@ SELECT
     (565 + CAST(RANDOM()*365 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
@@ -795,8 +795,8 @@ SELECT
     (560 + CAST(RANDOM()*370 AS INT)),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
      ) seq;
 -- =============================================================================
 -- ALERTS (threshold violations, spread over 3 years)
@@ -828,9 +828,9 @@ INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, sever
 (19, 101, 'HUMIDITY',    30.0, 26.1, 'WARNING', '2023-01-09 09:00:00', '2023-01-09 12:00:00', 4),
 (20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4),
 -- Currently active alerts (end_time NULL)
-(21, 101, 'TEMPERATURE', 26.0, 27.2, 'WARNING', DATEADD('HOUR', -2, CURRENT_TIMESTAMP),   NULL, 1),
-(22, 603, 'AIR_QUALITY', 1000.0, 1175.0, 'WARNING', DATEADD('MINUTE', -30, CURRENT_TIMESTAMP), NULL, 9),
-(23, 1201,'HUMIDITY',    60.0, 63.5, 'WARNING', DATEADD('HOUR', -1, CURRENT_TIMESTAMP),    NULL, 3);
+(21, 101, 'TEMPERATURE', 26.0, 27.2, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '2 hours',   NULL, 1),
+(22, 603, 'AIR_QUALITY', 1000.0, 1175.0, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '30 minutes', NULL, 9),
+(23, 1201,'HUMIDITY',    60.0, 63.5, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '1 hour',    NULL, 3);
 
 -- =============================================================================
 -- FINAL: Repair self-referencing CREATE_USER_ID for admin
