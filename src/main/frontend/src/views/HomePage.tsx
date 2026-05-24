@@ -60,7 +60,7 @@ const HomePage: React.FC = () => {
 
         return (
             <div style={{textAlign: "center"}}>
-                <NavbarComponent/>m
+                <NavbarComponent/>
 
                 <h1 style={{
                     fontSize: 32,
@@ -71,38 +71,10 @@ const HomePage: React.FC = () => {
                     Raumklima Homepage
                 </h1>
 
-                <div style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: 20,
-                    marginTop: 30
-                }}>
-
-                    <div style={statStyle}>
-                        <p>Räume</p>
-                        <h2>6</h2>
-                    </div>
-
-                    <div style={statStyle}>
-                        <p>Warnungen</p>
-                        <h2 style={{color: "#f59e0b"}}>1</h2>
-                    </div>
-
-                    <div style={statStyle}>
-                        <p>Kritisch</p>
-                        <h2 style={{color: "#ef4444"}}>1</h2>
-                    </div>
-
-                </div>
-
                 <div className="widget-container">
 
                     {showThreshold && (
                         <Widget title={"Manager Dashboard"} route={"/managerdashboard"}/>
-                    )}
-
-                    {showThreshold && (
-                        <Widget title={"Threshold"} route={"/settings/thresholds"}/>
                     )}
 
                     {isEmployee && (
@@ -121,10 +93,6 @@ const HomePage: React.FC = () => {
                         <Widget title={"System Admin Dashboard"} route={"/systemadmindashboard"}/>
                     )}
 
-                </div>
-
-                <div style={{marginTop: 40, display: "flex", justifyContent: "center"}}>
-                    <RoomCard room={demoRoom}/>
                 </div>
 
                 <FooterComponent/>
