@@ -27,7 +27,11 @@ import {
 
     deleteRaspberry,
 
-    deleteSensorStation
+    deleteSensorStation,
+
+    assignRaspberryRoom,
+
+    assignSensorStationRoom
 
 } from "../../utilities/systemAdminApi";
 
@@ -203,6 +207,8 @@ const DeviceManagementView: React.FC = () => {
 
                 setEdgeDeviceName("");
 
+                setEdgeRoomId(null);
+
                 loadDevices();
 
             })
@@ -268,6 +274,8 @@ const DeviceManagementView: React.FC = () => {
 
                 setSensorName("");
 
+                setSensorRoomId(null);
+
                 loadDevices();
 
             })
@@ -289,9 +297,31 @@ const DeviceManagementView: React.FC = () => {
     ) => {
 
         updateRaspberry(
+
             device.id,
-            device
+
+            {
+
+                name: device.name,
+
+                status: device.status,
+
+                lastHeartbeat: device.lastHeartbeat,
+
+                notifyBaseUrl: device.notifyBaseUrl
+            }
+
         )
+
+            .then(() => {
+
+                return assignRaspberryRoom(
+
+                    device.id,
+
+                    device.roomId
+                );
+            })
 
             .then(() => {
 
@@ -318,9 +348,27 @@ const DeviceManagementView: React.FC = () => {
     ) => {
 
         updateSensorStation(
+
             sensor.id,
-            sensor
+
+            {
+
+                name: sensor.name,
+
+                status: sensor.status
+            }
+
         )
+
+            .then(() => {
+
+                return assignSensorStationRoom(
+
+                    sensor.id,
+
+                    sensor.roomId
+                );
+            })
 
             .then(() => {
 
@@ -477,16 +525,17 @@ const DeviceManagementView: React.FC = () => {
 
                 <select
                     style={inputStyle}
+                    value={edgeRoomId ?? ""}
                     onChange={(e) =>
                         setEdgeRoomId(
-                            Number(
-                                e.target.value
-                            )
+                            e.target.value
+                                ? Number(e.target.value)
+                                : null
                         )
                     }
                 >
 
-                    <option>
+                    <option value="">
                         Raum wählen
                     </option>
 
@@ -536,16 +585,17 @@ const DeviceManagementView: React.FC = () => {
 
                 <select
                     style={inputStyle}
+                    value={sensorRoomId ?? ""}
                     onChange={(e) =>
                         setSensorRoomId(
-                            Number(
-                                e.target.value
-                            )
+                            e.target.value
+                                ? Number(e.target.value)
+                                : null
                         )
                     }
                 >
 
-                    <option>
+                    <option value="">
                         Raum wählen
                     </option>
 
@@ -591,24 +641,6 @@ const DeviceManagementView: React.FC = () => {
             >
                 Edge Devices
             </h2>
-
-            <div
-                style={{
-                    marginTop: 12,
-                    color: "#94a3b8",
-                    display: "grid",
-                    gridTemplateColumns:
-                        "1fr 1fr 1fr auto",
-                    marginBottom: 8
-                }}
-            >
-
-                <span>Name</span>
-                <span>Raum</span>
-                <span>Status</span>
-                <span>Aktionen</span>
-
-            </div>
 
             {edgeDevices.map((device) => (
 
@@ -672,7 +704,7 @@ const DeviceManagementView: React.FC = () => {
 
                                 style={inputStyle}
 
-                                value={device.roomId}
+                                value={device.roomId ?? ""}
 
                                 onChange={(e) =>
 
@@ -685,9 +717,9 @@ const DeviceManagementView: React.FC = () => {
                                                 ? {
                                                     ...d,
                                                     roomId:
-                                                        Number(
-                                                            e.target.value
-                                                        )
+                                                        e.target.value
+                                                            ? Number(e.target.value)
+                                                            : null
                                                 }
 
                                                 : d
@@ -696,6 +728,10 @@ const DeviceManagementView: React.FC = () => {
                                 }
 
                             >
+
+                                <option value="">
+                                    Kein Raum
+                                </option>
 
                                 {rooms.map((room) => (
 
@@ -881,7 +917,7 @@ const DeviceManagementView: React.FC = () => {
 
                                 style={inputStyle}
 
-                                value={sensor.roomId}
+                                value={sensor.roomId ?? ""}
 
                                 onChange={(e) =>
 
@@ -894,9 +930,9 @@ const DeviceManagementView: React.FC = () => {
                                                 ? {
                                                     ...s,
                                                     roomId:
-                                                        Number(
-                                                            e.target.value
-                                                        )
+                                                        e.target.value
+                                                            ? Number(e.target.value)
+                                                            : null
                                                 }
 
                                                 : s
@@ -905,6 +941,10 @@ const DeviceManagementView: React.FC = () => {
                                 }
 
                             >
+
+                                <option value="">
+                                    Kein Raum
+                                </option>
 
                                 {rooms.map((room) => (
 
