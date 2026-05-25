@@ -1,3 +1,10 @@
+"""
+DTOs for reporting alerts to the backend.
+
+This module defines the payload structure used to transfer alert
+information from the Raspberry Pi runtime to the backend API.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,6 +14,10 @@ from typing import Any
 
 @dataclass(slots=True)
 class AlertReportDTO:
+    """
+    DTO for transferring an alert report to the backend.
+    """
+
     room_id: int
     message: str
     measurement_type: str
@@ -19,6 +30,11 @@ class AlertReportDTO:
     tip_text: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Converts the DTO to the backend JSON payload format.
+
+        :return: dictionary representation of the alert report
+        """
         return {
             "roomId": self.room_id,
             "message": self.message,

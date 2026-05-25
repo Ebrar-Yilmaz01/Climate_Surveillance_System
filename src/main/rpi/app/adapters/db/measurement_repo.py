@@ -1,3 +1,10 @@
+"""
+Repository for persisting and retrieving measurement records.
+
+This module stores incoming sensor measurements in SQLite and provides
+query helpers for pending uploads, recent measurements, and cleanup.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -7,10 +14,28 @@ from app.domain.models import Measurement
 
 
 class MeasurementRepository:
+    """
+    Repository for local measurement persistence.
+    """
+
     def __init__(self, database: Database) -> None:
+        """
+        Creates a measurement repository backed by SQLite.
+
+        :param database: configured database wrapper
+        """
         self.database = database
 
     def save_measurement(self, measurement: Measurement) -> int:
+        """
+        Stores a measurement as pending upload.
+
+        The measurement is inserted with uploaded=0 so it can later be
+        picked up by the synchronization logic.
+
+        :param measurement: measurement to persist
+        :return: database row id of the inserted record
+        """
         with self.database.connect() as connection:
             cursor = connection.execute(
                 """
@@ -39,6 +64,14 @@ class MeasurementRepository:
             return int(cursor.lastrowid)
 
     def get_pending_measurements(self, limit: int = 100) -> list[tuple[int, Measurement]]:
+        """
+        Returns measurements that still need to be uploaded.
+
+        Results are ordered by receive time so older measurements are sent first.
+
+        :param limit: maximum number of rows to return
+        :return: list of database ids paired with measurement objects
+        """
         with self.database.connect() as connection:
             rows = connection.execute(
                 """
@@ -76,6 +109,11 @@ class MeasurementRepository:
         ]
 
     def count_pending_measurements(self) -> int:
+        """
+        Returns the number of measurements that still need upload.
+
+        :return: count of pending measurements
+        """
         with self.database.connect() as connection:
             row = connection.execute(
                 """
@@ -87,6 +125,11 @@ class MeasurementRepository:
         return int(row["pending_count"])
 
     def mark_measurements_uploaded(self, measurement_ids: list[int]) -> None:
+        """
+        Marks a list of measurements as uploaded.
+
+        :param measurement_ids: database ids of uploaded measurements
+        """
         if not measurement_ids:
             return
 
@@ -99,6 +142,16 @@ class MeasurementRepository:
             connection.commit()
 
     def get_recent_measurements(self, room_id: str, limit: int = 5) -> list[Measurement]:
+        """
+        Returns the most recent measurements for a room.
+
+        Results are read in descending order and then reversed so the
+        returned list is in chronological order.
+
+        :param room_id: room identifier
+        :param limit: maximum number of rows to return
+        :return: list of recent measurements in ascending time order
+        """
         with self.database.connect() as connection:
             rows = connection.execute(
                 """
@@ -134,6 +187,11 @@ class MeasurementRepository:
         return measurements
 
     def delete_measurement(self, measurement_id: int) -> None:
+        """
+        Deletes a measurement by database id.
+
+        :param measurement_id: database row id
+        """
         with self.database.connect() as connection:
             connection.execute(
                 """
@@ -146,4 +204,10 @@ class MeasurementRepository:
 
     @staticmethod
     def _parse_datetime(value: str) -> datetime:
+        """
+        Parses a stored ISO datetime string.
+
+        :param value: datetime string from the database
+        :return: parsed datetime object
+        """
         return datetime.fromisoformat(value)

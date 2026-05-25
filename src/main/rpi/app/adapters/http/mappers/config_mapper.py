@@ -1,3 +1,10 @@
+"""
+Mapper for Raspberry Pi configuration data.
+
+This module converts Raspberry Pi configuration objects between domain
+models and HTTP DTOs.
+"""
+
 from __future__ import annotations
 
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
@@ -8,8 +15,18 @@ from app.domain.models import RaspberryConfig
 
 
 class ConfigMapper:
+    """
+    Maps Raspberry Pi configuration data between domain and DTO layers.
+    """
+
     @staticmethod
     def from_dto(dto: RaspberryConfigDTO) -> RaspberryConfig:
+        """
+        Converts a configuration DTO to a domain model.
+
+        :param dto: Raspberry configuration DTO
+        :return: Raspberry configuration domain model
+        """
         return RaspberryConfig(
             room_id=str(dto.room_id),
             thresholds=ThresholdMapper.from_dto(dto.thresholds)
@@ -29,6 +46,12 @@ class ConfigMapper:
 
     @staticmethod
     def to_dto(domain: RaspberryConfig) -> RaspberryConfigDTO:
+        """
+        Converts a configuration domain model to a DTO.
+
+        :param domain: Raspberry configuration domain model
+        :return: Raspberry configuration DTO
+        """
         return RaspberryConfigDTO(
             room_id=int(domain.room_id),
             thresholds=ThresholdMapper.to_dto(domain.thresholds)

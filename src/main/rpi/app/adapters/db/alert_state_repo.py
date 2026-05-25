@@ -1,3 +1,10 @@
+"""
+Repository for persisting alert state data.
+
+This module stores active alert information in SQLite and provides
+lookup, listing, and clearing operations for alert states.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -7,10 +14,27 @@ from app.domain.models import ActiveAlert, WarningType
 
 
 class AlertStateRepository:
+    """
+    Repository for storing and loading active alert state records.
+    """
+
     def __init__(self, database: Database) -> None:
+        """
+        Creates a repository backed by the given database wrapper.
+
+        :param database: configured SQLite database wrapper
+        """
         self.database = database
 
     def save_alert(self, alert: ActiveAlert) -> None:
+        """
+        Inserts or updates an alert state record.
+
+        Existing rows are updated by room and warning type so the current
+        active alert state is always kept in sync.
+
+        :param alert: alert to persist
+        """
         with self.database.connect() as connection:
             connection.execute(
                 """
@@ -64,6 +88,13 @@ class AlertStateRepository:
         room_id: str | int,
         warning_type: WarningType,
     ) -> ActiveAlert | None:
+        """
+        Loads the active alert for a room and warning type.
+
+        :param room_id: room identifier
+        :param warning_type: warning category to look up
+        :return: matching active alert, or none if no active alert exists
+        """
         with self.database.connect() as connection:
             row = connection.execute(
                 """
@@ -103,6 +134,12 @@ class AlertStateRepository:
         )
 
     def get_active_alerts(self, room_id: str | int) -> list[ActiveAlert]:
+        """
+        Loads all active alerts for a room.
+
+        :param room_id: room identifier
+        :return: list of active alerts sorted by warning type
+        """
         with self.database.connect() as connection:
             rows = connection.execute(
                 """
@@ -143,6 +180,12 @@ class AlertStateRepository:
         ]
 
     def clear_alert(self, room_id: str | int, warning_type: WarningType) -> None:
+        """
+        Marks an alert as inactive and stores its end time.
+
+        :param room_id: room identifier
+        :param warning_type: warning category to clear
+        """
         now = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
@@ -165,4 +208,10 @@ class AlertStateRepository:
 
     @staticmethod
     def _parse_datetime(value: str) -> datetime:
+        """
+        Parses an ISO 8601 datetime string.
+
+        :param value: datetime string from the database
+        :return: parsed datetime object
+        """
         return datetime.fromisoformat(value)

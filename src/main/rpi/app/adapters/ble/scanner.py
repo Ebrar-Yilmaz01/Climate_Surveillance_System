@@ -1,3 +1,10 @@
+"""
+BLE scanner for locating ClimateStation devices.
+
+This module scans for BLE advertisements that match the configured
+service UUID and optionally filters by allowed sensor station IDs.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -16,10 +23,26 @@ async def scan_for_climate_station(
     timeout_seconds: float | None = None,
     logger: logging.Logger | None = None,
 ) -> BLEDevice | None:
-    """Scan for an allowed ClimateStation and return the matching BLE device."""
+    """
+    Scans for an allowed ClimateStation BLE device and returns the first match.
+
+    The scanner only accepts devices that advertise the expected service UUID.
+    If a set of allowed sensor IDs is provided, only devices with matching
+    names are considered valid.
+
+    :param settings: runtime settings with BLE scan configuration
+    :param allowed_sensor_ids: optional set of allowed station identifiers
+    :param timeout_seconds: optional custom scan timeout
+    :param logger: optional logger instance
+    :return: matching BLE device, or none if no valid device was found
+    """
     logger = logger or logging.getLogger(__name__)
     scan_timeout = timeout_seconds or settings.ble_scan_timeout_seconds
-    allowed_ids = {sensor_id.strip() for sensor_id in (allowed_sensor_ids or set()) if sensor_id and sensor_id.strip()}
+    allowed_ids = {
+        sensor_id.strip()
+        for sensor_id in (allowed_sensor_ids or set())
+        if sensor_id and sensor_id.strip()
+    }
     expected_service_uuid = settings.ble_service_uuid.lower()
 
     logger.info(
@@ -32,6 +55,12 @@ async def scan_for_climate_station(
     stop_event = asyncio.Event()
 
     def detection_callback(device: BLEDevice, advertisement_data: AdvertisementData) -> None:
+        """
+        Handles BLE advertisements and stops at the first valid match.
+
+        :param device: discovered BLE device
+        :param advertisement_data: advertisement payload from the device
+        """
         nonlocal found_device
 
         device_name = (device.name or "").strip()
@@ -81,6 +110,9 @@ async def scan_for_climate_station(
 
 
 async def main() -> None:
+    """
+    Small standalone entrypoint for testing the BLE scanner manually.
+    """
     logging.basicConfig(level=logging.INFO)
 
     from app.config.settings import load_settings

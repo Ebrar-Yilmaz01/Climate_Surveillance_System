@@ -1,3 +1,11 @@
+"""
+Service for evaluating thresholds and managing active alert state.
+
+This module aggregates recent measurements, evaluates them against room
+thresholds, updates the locally stored alert state, and optionally reports
+alert changes to the backend.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -23,6 +31,13 @@ logger = logging.getLogger(__name__)
 
 
 class ThresholdService:
+    """
+    Service for threshold evaluation and alert lifecycle management.
+
+    The service computes median-based measurement values, evaluates them
+    against configured thresholds, and updates active alerts accordingly.
+    """
+
     def __init__(
         self,
         threshold_repository: ThresholdRepository,
@@ -34,6 +49,18 @@ class ThresholdService:
         backend_alert_service: BackendAlertService | None = None,
         median_window_size: int = 5,
     ) -> None:
+        """
+        Creates a new threshold service instance.
+
+        :param threshold_repository: repository for room threshold configuration
+        :param alert_state_repository: repository for active alert state
+        :param measurement_repository: repository for persisted measurements
+        :param transient_measurement_buffer: buffer for transient measurements
+        :param evaluator: threshold evaluator implementation
+        :param alert_factory: factory for creating alert objects
+        :param backend_alert_service: optional backend alert reporting service
+        :param median_window_size: number of recent values used for median aggregation
+        """
         self.threshold_repository = threshold_repository
         self.alert_state_repository = alert_state_repository
         self.measurement_repository = measurement_repository
@@ -48,6 +75,17 @@ class ThresholdService:
         measurement: Measurement,
         privacy_active: bool,
     ) -> list[ActiveAlert]:
+        """
+        Evaluates a measurement against the configured room thresholds.
+
+        Recent measurements are aggregated using a median window before
+        threshold evaluation is performed. The resulting alert state is
+        updated and the currently active alerts are returned.
+
+        :param measurement: current measurement to evaluate
+        :param privacy_active: whether privacy mode is active for the room
+        :return: list of currently active alerts for the room
+        """
         room_id = measurement.room_id
         if room_id is None:
             logger.warning(
@@ -106,6 +144,14 @@ class ThresholdService:
         return self.get_active_alerts(room_id)
 
     def get_active_alerts(self, room_id: str) -> list[ActiveAlert]:
+        """
+        Returns all currently active alerts for a room.
+
+        Only alerts without an end time are considered active.
+
+        :param room_id: room identifier
+        :return: list of active alerts
+        """
         alerts: list[ActiveAlert] = []
 
         for warning_type in (
@@ -124,6 +170,16 @@ class ThresholdService:
         room_id: str,
         privacy_active: bool,
     ) -> list[Measurement]:
+        """
+        Loads the recent measurements used for threshold evaluation.
+
+        If privacy mode is active, transient in-memory values are used.
+        Otherwise, persisted measurements are loaded from the repository.
+
+        :param room_id: room identifier
+        :param privacy_active: whether privacy mode is active
+        :return: list of recent measurements
+        """
         if privacy_active:
             measurements = self.transient_measurement_buffer.get_recent(room_id)
             logger.debug(
@@ -149,6 +205,17 @@ class ThresholdService:
         current_measurement: Measurement,
         recent_measurements: list[Measurement],
     ) -> Measurement:
+        """
+        Builds a median-aggregated measurement from recent values.
+
+        The returned measurement keeps the metadata of the current
+        measurement while replacing sensor values with the median of the
+        recent measurement window.
+
+        :param current_measurement: current incoming measurement
+        :param recent_measurements: recent measurements for aggregation
+        :return: median-aggregated measurement
+        """
         return Measurement(
             sensor_id=current_measurement.sensor_id,
             room_id=current_measurement.room_id,
@@ -163,6 +230,16 @@ class ThresholdService:
         measurement: Measurement,
         evaluations: list[ThresholdEvaluation],
     ) -> None:
+        """
+        Applies threshold evaluation results to the local alert state.
+
+        Active violations create or update alerts. Previously active alerts
+        that are no longer violated are cleared and optionally reported to
+        the backend.
+
+        :param measurement: aggregated measurement used for evaluation
+        :param evaluations: current threshold evaluation results
+        """
         room_id = measurement.room_id
         if room_id is None:
             return

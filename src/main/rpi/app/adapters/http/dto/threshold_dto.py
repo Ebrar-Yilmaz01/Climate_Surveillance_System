@@ -1,3 +1,10 @@
+"""
+DTOs for threshold configuration data.
+
+This module defines the payload structure used to exchange room-specific
+threshold values with the backend.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,6 +13,10 @@ from typing import Any
 
 @dataclass(slots=True)
 class ThresholdConfigDTO:
+    """
+    DTO representing room threshold configuration.
+    """
+
     room_id: int
     temperature_max: float | None = None
     temperature_min: float | None = None
@@ -16,6 +27,12 @@ class ThresholdConfigDTO:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ThresholdConfigDTO":
+        """
+        Creates a DTO from a backend response dictionary.
+
+        :param data: backend payload data
+        :return: parsed threshold configuration DTO
+        """
         return cls(
             room_id=int(data["roomId"]),
             temperature_max=data.get("temperatureMax"),
@@ -27,6 +44,11 @@ class ThresholdConfigDTO:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Converts the DTO to the backend JSON payload format.
+
+        :return: dictionary representation of the threshold configuration
+        """
         return {
             "roomId": self.room_id,
             "temperatureMax": self.temperature_max,

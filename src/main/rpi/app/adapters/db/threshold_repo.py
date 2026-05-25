@@ -1,3 +1,10 @@
+"""
+Repository for persisting threshold configuration data.
+
+This module stores and retrieves room-specific threshold values in
+SQLite and supports replacing the complete threshold set.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -7,10 +14,24 @@ from app.domain.models import ThresholdConfig
 
 
 class ThresholdRepository:
+    """
+    Repository for room threshold configuration records.
+    """
+
     def __init__(self, database: Database) -> None:
+        """
+        Creates a threshold repository backed by SQLite.
+
+        :param database: configured database wrapper
+        """
         self.database = database
 
     def save(self, threshold: ThresholdConfig) -> None:
+        """
+        Inserts or updates a single threshold configuration.
+
+        :param threshold: threshold configuration to persist
+        """
         with self.database.connect() as connection:
             connection.execute(
                 """
@@ -44,6 +65,13 @@ class ThresholdRepository:
             connection.commit()
 
     def replace_all(self, thresholds: list[ThresholdConfig]) -> None:
+        """
+        Replaces all stored thresholds with a new list.
+
+        Existing threshold rows are deleted before the new values are inserted.
+
+        :param thresholds: complete list of threshold configurations
+        """
         timestamp = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
@@ -76,6 +104,12 @@ class ThresholdRepository:
             connection.commit()
 
     def get_threshold(self, room_id: str | int) -> ThresholdConfig | None:
+        """
+        Loads the threshold configuration for a room.
+
+        :param room_id: room identifier
+        :return: matching threshold configuration, or none if no record exists
+        """
         with self.database.connect() as connection:
             row = connection.execute(
                 """
@@ -105,6 +139,11 @@ class ThresholdRepository:
         )
 
     def get_all_thresholds(self) -> list[ThresholdConfig]:
+        """
+        Returns all stored threshold configurations.
+
+        :return: list of threshold configurations sorted by room id
+        """
         with self.database.connect() as connection:
             rows = connection.execute(
                 """
