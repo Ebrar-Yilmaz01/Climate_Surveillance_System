@@ -61,8 +61,13 @@ ENV JAVA_OPTS="-Xmx256m"
 
 EXPOSE 8080
 
-RUN useradd -ms /bin/bash appuser
-RUN echo '#!/bin/sh\nexec java $JAVA_OPTS -Dspring.profiles.active=prod -jar /app/app.jar' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh && chown appuser:appuser /app/app.jar /app/entrypoint.sh
+RUN useradd -ms /bin/bash appuser \
+    && mkdir -p /app/logs \
+    && chown -R appuser:appuser /app
+
+RUN echo '#!/bin/sh\nexec java $JAVA_OPTS -Dspring.profiles.active=prod -jar /app/app.jar' > /app/entrypoint.sh \
+    && chmod +x /app/entrypoint.sh
+
 USER appuser
 
 ENTRYPOINT ["/app/entrypoint.sh"]

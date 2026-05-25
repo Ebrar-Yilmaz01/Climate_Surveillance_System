@@ -415,32 +415,32 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- device_id format: RPI-<building>-<dept>-<seq>  (short, BLE-friendly)
 -- =============================================================================
 INSERT INTO raspberry (id, device_id, name, room_id, notify_base_url, status, last_heartbeat, last_config_update) VALUES
-                                                                                                                      (1,  'RPI-A-SW-01', 'Raspberry SW-1',  101, 'http://rpi-a-sw-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (2,  'RPI-A-SW-02', 'Raspberry SW-2',  102, 'http://rpi-a-sw-02.local:8080',  'ONLINE',  DATEADD('MINUTE', -3, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (3,  'RPI-A-QS-01', 'Raspberry QS',    201, 'http://rpi-a-qs-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -7, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (4,  'RPI-A-IT-01', 'Raspberry IT',    301, 'http://rpi-a-it-01.local:8080',  'DEGRADED',DATEADD('MINUTE', -45, CURRENT_TIMESTAMP), DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
-                                                                                                                      (5,  'RPI-A-PM-01', 'Raspberry PM',    401, 'http://rpi-a-pm-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -2, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (6,  'RPI-A-DS-01', 'Raspberry DS',    501, 'http://rpi-a-ds-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -10, CURRENT_TIMESTAMP), DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (7,  'RPI-B-MK-01', 'Raspberry MKT',   601, 'http://rpi-b-mk-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -4, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (8,  'RPI-B-VT-01', 'Raspberry VTR-1', 701, 'http://rpi-b-vt-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -6, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (9,  'RPI-B-VT-02', 'Raspberry VTR-2', 702, 'http://rpi-b-vt-02.local:8080',  'OFFLINE', DATEADD('HOUR', -3, CURRENT_TIMESTAMP),    DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
-                                                                                                                      (10, 'RPI-B-HR-01', 'Raspberry HR',    801, 'http://rpi-b-hr-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -8, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (11, 'RPI-B-FN-01', 'Raspberry FIN',   901, 'http://rpi-b-fn-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -1, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (12, 'RPI-G-FE-01', 'Raspberry FE-1', 1001, 'http://rpi-g-fe-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (13, 'RPI-G-FE-02', 'Raspberry FE-2', 1002, 'http://rpi-g-fe-02.local:8080',  'ONLINE',  DATEADD('MINUTE', -9, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (14, 'RPI-G-DA-01', 'Raspberry DA',   1101, 'http://rpi-g-da-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -3, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (15, 'RPI-G-KI-01', 'Raspberry KI',   1201, 'http://rpi-g-ki-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -2, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (16, 'RPI-G-EM-01', 'Raspberry EMB',  1301, 'http://rpi-g-em-01.local:8080',  'DEGRADED',DATEADD('MINUTE', -30, CURRENT_TIMESTAMP), DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
-                                                                                                                      (17, 'RPI-G-NT-01', 'Raspberry NET',  1401, 'http://rpi-g-nt-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (18, 'RPI-G-SC-01', 'Raspberry SEC',  1501, 'http://rpi-g-sc-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -7, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (19, 'RPI-D-VW-01', 'Raspberry VW',   1601, 'http://rpi-d-vw-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -4, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP)),
-                                                                                                                      (20, 'RPI-D-FC-01', 'Raspberry FAC',  1701, 'http://rpi-d-fc-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -6, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (21, 'RPI-D-RC-01', 'Raspberry RCH',  1801, 'http://rpi-d-rc-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -3, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (22, 'RPI-D-ST-01', 'Raspberry STR',  1901, 'http://rpi-d-st-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -11, CURRENT_TIMESTAMP), DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
-                                                                                                                      (23, 'RPI-D-BU-01', 'Raspberry BUC',  2001, 'http://rpi-d-bu-01.local:8080',  'ONLINE',  DATEADD('MINUTE', -2, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
+                                                                                                                      (1,  'RPI-A-SW-01', 'Raspberry SW-1',  101, 'http://rpi-a-sw-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (2,  'RPI-A-SW-02', 'Raspberry SW-2',  102, 'http://rpi-a-sw-02.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (3,  'RPI-A-QS-01', 'Raspberry QS',    201, 'http://rpi-a-qs-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (4,  'RPI-A-IT-01', 'Raspberry IT',    301, 'http://rpi-a-it-01.local:8080',  'DEGRADED',CURRENT_TIMESTAMP - INTERVAL '45 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+                                                                                                                      (5,  'RPI-A-PM-01', 'Raspberry PM',    401, 'http://rpi-a-pm-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (6,  'RPI-A-DS-01', 'Raspberry DS',    501, 'http://rpi-a-ds-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '10 minutes', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (7,  'RPI-B-MK-01', 'Raspberry MKT',   601, 'http://rpi-b-mk-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (8,  'RPI-B-VT-01', 'Raspberry VTR-1', 701, 'http://rpi-b-vt-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (9,  'RPI-B-VT-02', 'Raspberry VTR-2', 702, 'http://rpi-b-vt-02.local:8080',  'OFFLINE', CURRENT_TIMESTAMP - INTERVAL '3 hours',    CURRENT_TIMESTAMP - INTERVAL '5 days'),
+                                                                                                                      (10, 'RPI-B-HR-01', 'Raspberry HR',    801, 'http://rpi-b-hr-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '8 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (11, 'RPI-B-FN-01', 'Raspberry FIN',   901, 'http://rpi-b-fn-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '1 minute',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (12, 'RPI-G-FE-01', 'Raspberry FE-1', 1001, 'http://rpi-g-fe-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (13, 'RPI-G-FE-02', 'Raspberry FE-2', 1002, 'http://rpi-g-fe-02.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '9 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (14, 'RPI-G-DA-01', 'Raspberry DA',   1101, 'http://rpi-g-da-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (15, 'RPI-G-KI-01', 'Raspberry KI',   1201, 'http://rpi-g-ki-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (16, 'RPI-G-EM-01', 'Raspberry EMB',  1301, 'http://rpi-g-em-01.local:8080',  'DEGRADED',CURRENT_TIMESTAMP - INTERVAL '30 minutes', CURRENT_TIMESTAMP - INTERVAL '4 days'),
+                                                                                                                      (17, 'RPI-G-NT-01', 'Raspberry NET',  1401, 'http://rpi-g-nt-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (18, 'RPI-G-SC-01', 'Raspberry SEC',  1501, 'http://rpi-g-sc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (19, 'RPI-D-VW-01', 'Raspberry VW',   1601, 'http://rpi-d-vw-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (20, 'RPI-D-FC-01', 'Raspberry FAC',  1701, 'http://rpi-d-fc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (21, 'RPI-D-RC-01', 'Raspberry RCH',  1801, 'http://rpi-d-rc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (22, 'RPI-D-ST-01', 'Raspberry STR',  1901, 'http://rpi-d-st-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '11 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+                                                                                                                      (23, 'RPI-D-BU-01', 'Raspberry BUC',  2001, 'http://rpi-d-bu-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
 -- Common rooms also get Raspis (no privacy restriction)
-                                                                                                                      (24, 'RPI-A-SW-KR', 'Raspberry SW-Konf', 103, 'http://rpi-a-sw-kr.local:8080','ONLINE',  DATEADD('MINUTE', -5, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP)),
-                                                                                                                      (25, 'RPI-B-MK-KR', 'Raspberry MKT-Konf',603, 'http://rpi-b-mk-kr.local:8080','ONLINE',  DATEADD('MINUTE', -4, CURRENT_TIMESTAMP),  DATEADD('DAY', -1, CURRENT_TIMESTAMP));
+                                                                                                                      (24, 'RPI-A-SW-KR', 'Raspberry SW-Konf', 103, 'http://rpi-a-sw-kr.local:8080','ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (25, 'RPI-B-MK-KR', 'Raspberry MKT-Konf',603, 'http://rpi-b-mk-kr.local:8080','ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day');
 
 -- =============================================================================
 -- SENSOR STATIONS (1 per room - one station per Raspberry per room)
@@ -553,251 +553,396 @@ INSERT INTO absence (id, user_id, start_date, end_date, type) VALUES
 (25, (SELECT id FROM userx WHERE username='emp_da1101_4'),'2024-06-01 00:00:00', '2024-12-01 23:59:59', 'PARENTAL_LEAVE');
 
 -- =============================================================================
--- CLIMATE DATA POINTS (~3 years, 4x daily per room for key office rooms)
+-- CLIMATE DATA POINTS
+-- 3 years, 4x daily per room for key office rooms
 -- We use generate_series for efficient bulk inserts (PostgreSQL)
 -- Rooms covered: 101,102,201,301,401,501,601,701,801,901,1001,1101,1201,1301,1501,1601,1901,2001
--- Common rooms: 103, 603 (no privacy restriction)
+-- Common rooms: 103, 603
 -- =============================================================================
 
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     101,
     ts,
-    ROUND((21.5 + 4.0 * SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + 1.5*SIN(2*PI()*EXTRACT(HOUR FROM ts)/24.0)
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.0 + 10.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 + 0.3))
-        + (RANDOM()-0.5)*5.0), 2),
-    (580 + CAST(RANDOM()*350 AS INT)),
+    ROUND((
+        21.5 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + 1.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.0 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
+        + (RANDOM() - 0.5) * 5.0
+    )::numeric, 2),
+    580 + CAST(RANDOM() * 350 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    102, ts,
-    ROUND((20.8 + 3.8*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.5), 2),
-    ROUND((47.0 + 8.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 + 0.3))
-        + (RANDOM()-0.5)*4.0), 2),
-    (550 + CAST(RANDOM()*400 AS INT)),
+    102,
+    ts,
+    ROUND((
+        20.8 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.5
+    )::numeric, 2),
+    ROUND((
+        47.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    550 + CAST(RANDOM() * 400 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    103, ts,
-    ROUND((19.5 + 5.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + 2.0*SIN(2*PI()*EXTRACT(HOUR FROM ts)/24.0)
-        + (RANDOM()-0.5)*2.0), 2),
-    ROUND((50.0 + 12.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*8.0), 2),
-    (500 + CAST(RANDOM()*550 AS INT)),
+    103,
+    ts,
+    ROUND((
+        19.5 + 5.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + 2.0 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+        + (RANDOM() - 0.5) * 2.0
+    )::numeric, 2),
+    ROUND((
+        50.0 + 12.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 8.0
+    )::numeric, 2),
+    500 + CAST(RANDOM() * 550 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 4, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 6705) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+    FROM generate_series(0, 6705) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    201, ts,
-    ROUND((21.0 + 4.2*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.3), 2),
-    ROUND((44.0 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*5.0), 2),
-    (560 + CAST(RANDOM()*380 AS INT)),
+    201,
+    ts,
+    ROUND((
+        21.0 + 4.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        44.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 5.0
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 380 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    301, ts,
-    ROUND((22.5 + 3.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.1))
-        + (RANDOM()-0.5)*2.5), 2),
-    ROUND((38.0 + 6.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (400 + CAST(RANDOM()*450 AS INT)),
+    301,
+    ts,
+    ROUND((
+        22.5 + 3.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+        + (RANDOM() - 0.5) * 2.5
+    )::numeric, 2),
+    ROUND((
+        38.0 + 6.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    400 + CAST(RANDOM() * 450 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq
-WHERE NOT (ts BETWEEN '2024-08-15' AND '2024-09-01');
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq
+WHERE NOT ts BETWEEN TIMESTAMP '2024-08-15 00:00:00' AND TIMESTAMP '2024-09-01 00:00:00';
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    401, ts,
-    ROUND((21.2 + 4.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((46.0 + 9.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (570 + CAST(RANDOM()*360 AS INT)),
+    401,
+    ts,
+    ROUND((
+        21.2 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    570 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    501, ts,
-    ROUND((20.9 + 3.9*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.1), 2),
-    ROUND((45.5 + 8.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (545 + CAST(RANDOM()*370 AS INT)),
+    501,
+    ts,
+    ROUND((
+        20.9 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.1
+    )::numeric, 2),
+    ROUND((
+        45.5 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    545 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    601, ts,
-    ROUND((21.5 + 4.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.4), 2),
-    ROUND((46.5 + 10.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*5.0), 2),
-    (560 + CAST(RANDOM()*370 AS INT)),
-    (EXTRACT(MONTH FROM ts) IN (7,8) AND RANDOM() > 0.5)
+    601,
+    ts,
+    ROUND((
+        21.5 + 4.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.4
+    )::numeric, 2),
+    ROUND((
+        46.5 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 5.0
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 370 AS INT),
+    (EXTRACT(MONTH FROM ts) IN (7, 8) AND RANDOM() < 0.5)
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    603, ts,
-    ROUND((20.0 + 5.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.15))
-        + 2.5*SIN(2*PI()*EXTRACT(HOUR FROM ts)/24.0)
-        + (RANDOM()-0.5)*2.0), 2),
-    ROUND((48.0 + 11.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*7.0), 2),
-    (500 + CAST(RANDOM()*560 AS INT)),
+    603,
+    ts,
+    ROUND((
+        20.0 + 5.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.15))
+        + 2.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+        + (RANDOM() - 0.5) * 2.0
+    )::numeric, 2),
+    ROUND((
+        48.0 + 11.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 7.0
+    )::numeric, 2),
+    500 + CAST(RANDOM() * 560 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 4, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 6705) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+    FROM generate_series(0, 6705) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    701, ts,
-    ROUND((21.8 + 4.1*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.5), 2),
-    ROUND((44.5 + 9.2*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (575 + CAST(RANDOM()*355 AS INT)),
+    701,
+    ts,
+    ROUND((
+        21.8 + 4.1 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.5
+    )::numeric, 2),
+    ROUND((
+        44.5 + 9.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    575 + CAST(RANDOM() * 355 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    901, ts,
-    ROUND((21.3 + 3.7*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.0 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (565 + CAST(RANDOM()*365 AS INT)),
+    801,
+    ts,
+    ROUND((
+        21.4 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.2
+    )::numeric, 2),
+    555 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1001, ts,
-    ROUND((20.5 + 2.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*0.8), 2),
-    ROUND((42.0 + 7.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*3.5), 2),
-    (480 + CAST(RANDOM()*350 AS INT)),
+    901,
+    ts,
+    ROUND((
+        21.3 + 3.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    565 + CAST(RANDOM() * 365 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1101, ts,
-    ROUND((21.6 + 4.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.3), 2),
-    ROUND((46.0 + 9.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (570 + CAST(RANDOM()*360 AS INT)),
+    1001,
+    ts,
+    ROUND((
+        20.5 + 2.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 0.8
+    )::numeric, 2),
+    ROUND((
+        42.0 + 7.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 3.5
+    )::numeric, 2),
+    480 + CAST(RANDOM() * 350 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1201, ts,
-    ROUND((22.0 + 2.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.1))
-        + (RANDOM()-0.5)*1.5), 2),
-    ROUND((43.0 + 8.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (550 + CAST(RANDOM()*420 AS INT)),
+    1101,
+    ts,
+    ROUND((
+        21.6 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    570 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1501, ts,
-    ROUND((21.4 + 3.6*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.3), 2),
-    ROUND((44.0 + 8.5*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.5), 2),
-    (558 + CAST(RANDOM()*375 AS INT)),
+    1201,
+    ts,
+    ROUND((
+        22.0 + 2.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+        + (RANDOM() - 0.5) * 1.5
+    )::numeric, 2),
+    ROUND((
+        43.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    550 + CAST(RANDOM() * 420 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1601, ts,
-    ROUND((21.1 + 4.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.5 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.0), 2),
-    (560 + CAST(RANDOM()*370 AS INT)),
+    1301,
+    ts,
+    ROUND((
+        22.2 + 3.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+        + (RANDOM() - 0.5) * 1.8
+    )::numeric, 2),
+    ROUND((
+        44.0 + 8.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    540 + CAST(RANDOM() * 430 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    1901, ts,
-    ROUND((21.0 + 4.3*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.4), 2),
-    ROUND((46.0 + 9.0*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.2), 2),
-    (565 + CAST(RANDOM()*365 AS INT)),
+    1501,
+    ts,
+    ROUND((
+        21.4 + 3.6 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.3
+    )::numeric, 2),
+    ROUND((
+        44.0 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.5
+    )::numeric, 2),
+    558 + CAST(RANDOM() * 375 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
-    2001, ts,
-    ROUND((21.2 + 3.8*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0 - 0.2))
-        + (RANDOM()-0.5)*1.2), 2),
-    ROUND((45.0 + 8.8*SIN(2*PI()*(EXTRACT(DAY_OF_YEAR FROM ts)/365.0))
-        + (RANDOM()-0.5)*4.2), 2),
-    (560 + CAST(RANDOM()*370 AS INT)),
+    1601,
+    ts,
+    ROUND((
+        21.1 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.5 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.0
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-         SELECT n, DATEADD('HOUR', n * 6, TIMESTAMP '2022-05-01 06:00:00') AS ts
-         FROM SYSTEM_RANGE(0, 4470) AS seq(n)
-     ) seq;
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
+INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
+SELECT
+    1901,
+    ts,
+    ROUND((
+        21.0 + 4.3 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.4
+    )::numeric, 2),
+    ROUND((
+        46.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.2
+    )::numeric, 2),
+    565 + CAST(RANDOM() * 365 AS INT),
+    FALSE
+FROM (
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
+
+INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
+SELECT
+    2001,
+    ts,
+    ROUND((
+        21.2 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+        + (RANDOM() - 0.5) * 1.2
+    )::numeric, 2),
+    ROUND((
+        45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+        + (RANDOM() - 0.5) * 4.2
+    )::numeric, 2),
+    560 + CAST(RANDOM() * 370 AS INT),
+    FALSE
+FROM (
+    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+    FROM generate_series(0, 4470) AS seq(n)
+) seq;
 -- =============================================================================
 -- ALERTS (threshold violations, spread over 3 years)
 -- Based on tip IDs; end_time NULL = still active
@@ -826,10 +971,11 @@ INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, sever
 (18, 1001,'HUMIDITY',    55.0, 58.3, 'WARNING', '2023-10-05 08:30:00', '2023-10-05 09:45:00', 8),
 -- Humidity too low (winter dry air)
 (19, 101, 'HUMIDITY',    30.0, 26.1, 'WARNING', '2023-01-09 09:00:00', '2023-01-09 12:00:00', 4),
-(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4);
-
-ALTER TABLE alert ALTER COLUMN id RESTART WITH 21;
-
+(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4),
+-- Currently active alerts (end_time NULL)
+(21, 101, 'TEMPERATURE', 26.0, 27.2, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '2 hours',   NULL, 1),
+(22, 603, 'AIR_QUALITY', 1000.0, 1175.0, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '30 minutes', NULL, 9),
+(23, 1201,'HUMIDITY',    60.0, 63.5, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '1 hour',    NULL, 3);
 
 -- =============================================================================
 -- FINAL: Repair self-referencing CREATE_USER_ID for admin
