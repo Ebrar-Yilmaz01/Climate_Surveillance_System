@@ -68,7 +68,6 @@ class RaspberryConfigServiceTest {
         threshold.setTemperatureMin(19.0);
         threshold.setHumidityMax(65.0);
         threshold.setHumidityMin(35.0);
-        threshold.setAirQualityMax(120);
         threshold.setAirQualityMin(40);
 
         SensorStation station = new SensorStation();
@@ -97,7 +96,6 @@ class RaspberryConfigServiceTest {
         assertEquals(19.0, dto.thresholds().temperatureMin());
         assertEquals(65.0, dto.thresholds().humidityMax());
         assertEquals(35.0, dto.thresholds().humidityMin());
-        assertEquals(120, dto.thresholds().airQualityMax());
         assertEquals(40, dto.thresholds().airQualityMin());
         assertEquals(1, dto.sensorStations().size());
         assertEquals("SS-11", dto.sensorStations().get(0).sensorStationId());

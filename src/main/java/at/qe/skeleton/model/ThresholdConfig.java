@@ -39,9 +39,6 @@ public class ThresholdConfig implements Persistable<Long>, Serializable {
     @Column
     private Double humidityMin;
 
-    @Column(nullable = false)
-    private Integer airQualityMax;
-
     @Column
     private Integer airQualityMin;
 
@@ -157,24 +154,6 @@ public class ThresholdConfig implements Persistable<Long>, Serializable {
     }
 
     /**
-     * Returns the maximum accepted air-quality value.
-     *
-     * @return upper air-quality threshold
-     */
-    public Integer getAirQualityMax() {
-        return airQualityMax;
-    }
-
-    /**
-     * Sets the maximum accepted air-quality value.
-     *
-     * @param airQualityMax upper air-quality threshold
-     */
-    public void setAirQualityMax(Integer airQualityMax) {
-        this.airQualityMax = airQualityMax;
-    }
-
-    /**
      * Returns the minimum accepted air-quality value.
      *
      * @return lower air-quality threshold or {@code null}
@@ -210,5 +189,3 @@ public class ThresholdConfig implements Persistable<Long>, Serializable {
         return Objects.hashCode(id);
     }
 }
-
-

@@ -246,7 +246,6 @@ public class RaspberryConfigController {
             thresholdConfig.getTemperatureMin(),
             thresholdConfig.getHumidityMax(),
             thresholdConfig.getHumidityMin(),
-            thresholdConfig.getAirQualityMax(),
             thresholdConfig.getAirQualityMin()
         );
     }

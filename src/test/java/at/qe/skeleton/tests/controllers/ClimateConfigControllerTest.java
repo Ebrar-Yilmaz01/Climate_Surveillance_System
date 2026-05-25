@@ -59,7 +59,7 @@ class ClimateConfigControllerTest {
     @Test
     @WithMockUser(username = "building", authorities = {"BUILDING_ADMIN"})
     void getThresholds() throws Exception {
-        ThresholdConfigDTO thresholdConfigDTO = new ThresholdConfigDTO(3L, 25.0, 19.0, 60.0, 30.0, 1200, 400);
+        ThresholdConfigDTO thresholdConfigDTO = new ThresholdConfigDTO(3L, 25.0, 19.0, 60.0, 30.0, 400);
         Mockito.when(climateConfigService.getThresholds(3L)).thenReturn(thresholdConfigDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/building/rooms/3/thresholds"))
@@ -98,4 +98,3 @@ class ClimateConfigControllerTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$[0].measurementType").value("HUMIDITY"));
     }
 }
-

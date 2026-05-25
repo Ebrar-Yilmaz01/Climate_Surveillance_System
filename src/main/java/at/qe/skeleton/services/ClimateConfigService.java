@@ -76,7 +76,6 @@ public class ClimateConfigService {
         thresholdConfig.setTemperatureMin(thresholdConfigDTO.temperatureMin());
         thresholdConfig.setHumidityMax(thresholdConfigDTO.humidityMax());
         thresholdConfig.setHumidityMin(thresholdConfigDTO.humidityMin());
-        thresholdConfig.setAirQualityMax(thresholdConfigDTO.airQualityMax());
         thresholdConfig.setAirQualityMin(thresholdConfigDTO.airQualityMin());
 
         ThresholdConfig saved = thresholdConfigRepository.save(thresholdConfig);
@@ -162,7 +161,6 @@ public class ClimateConfigService {
             thresholdConfig.getTemperatureMin(),
             thresholdConfig.getHumidityMax(),
             thresholdConfig.getHumidityMin(),
-            thresholdConfig.getAirQualityMax(),
             thresholdConfig.getAirQualityMin()
         );
     }
@@ -195,10 +193,6 @@ public class ClimateConfigService {
         if (thresholdConfigDTO.humidityMin() != null
             && thresholdConfigDTO.humidityMin() > thresholdConfigDTO.humidityMax()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "humidityMin must be <= humidityMax");
-        }
-        if (thresholdConfigDTO.airQualityMin() != null
-            && thresholdConfigDTO.airQualityMin() > thresholdConfigDTO.airQualityMax()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "airQualityMin must be <= airQualityMax");
         }
     }
 }
