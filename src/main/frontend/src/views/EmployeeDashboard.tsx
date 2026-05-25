@@ -235,7 +235,7 @@ const EmployeeDashboard: React.FC = () => {
                     padding: 40
                 }}
             >
-                Keine Daten verfügbar
+                You are not assigned to a room or department.
             </div>
         );
     }
