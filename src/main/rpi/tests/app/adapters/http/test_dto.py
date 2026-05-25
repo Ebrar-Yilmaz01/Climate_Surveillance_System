@@ -31,8 +31,6 @@ def test_alert_report_dto_to_dict_serializes_datetimes() -> None:
         severity="HIGH",
         start_time=start,
         end_time=end,
-        tip_id=1,
-        tip_text="Open a window",
     )
 
     assert dto.to_dict() == {
@@ -44,8 +42,7 @@ def test_alert_report_dto_to_dict_serializes_datetimes() -> None:
         "severity": "HIGH",
         "startTime": start.isoformat(),
         "endTime": end.isoformat(),
-        "tipId": 1,
-        "tipText": "Open a window",
+        "tipText": None,
     }
 
 
@@ -222,6 +219,7 @@ def test_sensor_measurement_dto_to_dict() -> None:
         "humidity": 45.5,
         "airQuality": 125183,
         "timestamp": timestamp.isoformat(),
+        "localId": None,
     }
 
 
@@ -245,9 +243,9 @@ def test_sensor_data_batch_dto_to_dict() -> None:
 
 def test_sensor_station_assignment_dto_from_dict_and_to_dict() -> None:
     data = {
-        "sensor_station_id": "ClimateStation",
-        "room_id": "101",
-        "raspberry_id": 1,
+        "sensorStationId": "ClimateStation",
+        "roomId": 101,
+        "raspberryId": 1,
         "name": "Station A",
         "status": "ACTIVE",
     }
@@ -255,7 +253,7 @@ def test_sensor_station_assignment_dto_from_dict_and_to_dict() -> None:
     dto = AssignmentDTO.from_dict(data)
 
     assert dto.sensor_station_id == "ClimateStation"
-    assert dto.room_id == "101"
+    assert dto.room_id == 101
     assert dto.raspberry_id == 1
     assert dto.name == "Station A"
     assert dto.status == "ACTIVE"

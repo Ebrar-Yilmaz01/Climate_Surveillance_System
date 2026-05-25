@@ -265,9 +265,9 @@ async def test_fetch_sensor_station_assignments_calls_get_and_maps_list(
     response = make_response(
         json_data=[
             {
-                "sensor_station_id": "ClimateStation",
-                "room_id": "101",
-                "raspberry_id": 1,
+                "sensorStationId": "ClimateStation",
+                "roomId": 101,
+                "raspberryId": 1,
                 "name": "Station A",
                 "status": "ACTIVE",
             }
@@ -283,7 +283,7 @@ async def test_fetch_sensor_station_assignments_calls_get_and_maps_list(
     )
     assert len(result) == 1
     assert result[0].sensor_station_id == "ClimateStation"
-    assert result[0].room_id == "101"
+    assert result[0].room_id == 101
 
 
 @pytest.mark.asyncio
@@ -297,8 +297,6 @@ async def test_send_alert_posts_payload(client: BackendClient) -> None:
         severity="HIGH",
         start_time=datetime(2026, 5, 24, 20, 30, 0),
         end_time=None,
-        tip_id=1,
-        tip_text="Open a window",
     )
     client._post = Mock(return_value=make_response(json_data=None))
 

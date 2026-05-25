@@ -74,8 +74,6 @@ def active_alert():
             direction="above",
             start_time=datetime(2026, 5, 22, 0, 0, 0, tzinfo=timezone.utc),
             end_time=end_time,
-            tip_id=None,
-            tip_text=None,
         )
 
     return _make

@@ -33,5 +33,4 @@ class AlertMapper:
             severity=domain.severity,
             start_time=domain.start_time.replace(tzinfo=None),
             end_time=domain.end_time.replace(tzinfo=None) if domain.end_time else None,
-            tip_text=domain.tip_text,
         )
