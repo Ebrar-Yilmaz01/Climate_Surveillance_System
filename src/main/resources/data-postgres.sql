@@ -971,11 +971,7 @@ INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, sever
 (18, 1001,'HUMIDITY',    55.0, 58.3, 'WARNING', '2023-10-05 08:30:00', '2023-10-05 09:45:00', 8),
 -- Humidity too low (winter dry air)
 (19, 101, 'HUMIDITY',    30.0, 26.1, 'WARNING', '2023-01-09 09:00:00', '2023-01-09 12:00:00', 4),
-(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4),
--- Currently active alerts (end_time NULL)
-(21, 101, 'TEMPERATURE', 26.0, 27.2, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '2 hours',   NULL, 1),
-(22, 603, 'AIR_QUALITY', 1000.0, 1175.0, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '30 minutes', NULL, 9),
-(23, 1201,'HUMIDITY',    60.0, 63.5, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '1 hour',    NULL, 3);
+(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4);
 
 -- =============================================================================
 -- FINAL: Repair self-referencing CREATE_USER_ID for admin
@@ -984,3 +980,27 @@ UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME='admin')
 WHERE CREATE_USER_ID IS NULL OR CREATE_USER_ID = ID;
 
 ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
+
+SELECT setval(pg_get_serial_sequence('building', 'id'), COALESCE(MAX(id), 1)) FROM building;
+
+SELECT setval(pg_get_serial_sequence('department', 'id'), COALESCE(MAX(id), 1)) FROM department;
+
+SELECT setval(pg_get_serial_sequence('room', 'id'), COALESCE(MAX(id), 1)) FROM room;
+
+SELECT setval(pg_get_serial_sequence('tip', 'id'), COALESCE(MAX(id), 1)) FROM tip;
+
+SELECT setval(pg_get_serial_sequence('raspberry', 'id'), COALESCE(MAX(id), 1)) FROM raspberry;
+
+SELECT setval(pg_get_serial_sequence('sensor_station', 'id'), COALESCE(MAX(id), 1)) FROM sensor_station;
+
+SELECT setval(pg_get_serial_sequence('threshold_config', 'id'), COALESCE(MAX(id), 1)) FROM threshold_config;
+
+SELECT setval(pg_get_serial_sequence('absence', 'id'), COALESCE(MAX(id), 1)) FROM absence;
+
+SELECT setval(pg_get_serial_sequence('alert', 'id'), COALESCE(MAX(id), 1)) FROM alert;
+
+SELECT setval(pg_get_serial_sequence('userx', 'id'), COALESCE(MAX(id), 1)) FROM userx;
+
+CREATE UNIQUE INDEX uq_alert_one_open_per_room_type
+    ON alert (room_id, measurement_type)
+    WHERE end_time IS NULL;
