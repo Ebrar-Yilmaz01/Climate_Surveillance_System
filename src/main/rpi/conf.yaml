@@ -1,10 +1,10 @@
 server:
-  base_url: "http://192.168.0.20:8080"
+  base_url: "http://192.168.178.105:8080"
   upload_interval_seconds: 60
 
 raspberry_pi:
-  id: "RPI-001"
-  room_id: "B-2.14"
+  id: 1
+  room_id: "101"
 
 database:
   path: "data/rpi.db"

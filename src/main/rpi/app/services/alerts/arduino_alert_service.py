@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import logging
 
-from main.rpi.app.adapters.ble.command_builder import CommandBuilder
-from main.rpi.app.adapters.ble.ble_client import BleClimateClient
+from app.adapters.ble.command_builder import CommandBuilder
+from app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.domain.models import ActiveAlert, WarningType
 

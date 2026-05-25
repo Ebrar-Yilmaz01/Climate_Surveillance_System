@@ -3,6 +3,7 @@ from __future__ import annotations
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 from app.domain.models import ThresholdConfig
 
+
 class ThresholdMapper:
     @staticmethod
     def from_dto(dto: ThresholdConfigDTO) -> ThresholdConfig:
@@ -12,8 +13,9 @@ class ThresholdMapper:
             temperature_min=dto.temperature_min,
             humidity_max=dto.humidity_max,
             humidity_min=dto.humidity_min,
-            air_quality_max=float(dto.air_quality_max) if dto.air_quality_max is not None else None,
-            air_quality_min=float(dto.air_quality_min) if dto.air_quality_min is not None else None,
+            air_quality_min=float(dto.air_quality_min)
+            if dto.air_quality_min is not None
+            else None,
         )
 
     @staticmethod
@@ -24,6 +26,8 @@ class ThresholdMapper:
             temperature_min=domain.temperature_min,
             humidity_max=domain.humidity_max,
             humidity_min=domain.humidity_min,
-            air_quality_max=int(domain.air_quality_max) if domain.air_quality_max is not None else None,
-            air_quality_min=int(domain.air_quality_min) if domain.air_quality_min is not None else None,
+            air_quality_max=None,
+            air_quality_min=int(domain.air_quality_min)
+            if domain.air_quality_min is not None
+            else None,
         )

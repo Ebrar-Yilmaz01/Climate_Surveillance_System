@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import timezone, datetime
 from pathlib import Path
 
 from app.adapters.db.database import Database
@@ -8,11 +8,11 @@ from app.domain.models import SensorStationAssignment
 
 
 class SensorStationAssignmentRepository:
-    def __init__(self, db_path: str | Path) -> None:
-        self.database = Database(db_path)
+    def __init__(self, database: Database) -> None:
+        self.database = database
 
     def save(self, assignment: SensorStationAssignment) -> None:
-        updated_at = datetime.now(UTC).isoformat()
+        updated_at = datetime.now (timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.execute(
@@ -45,7 +45,7 @@ class SensorStationAssignmentRepository:
             connection.commit()
 
     def save_all(self, assignments: list[SensorStationAssignment]) -> None:
-        updated_at = datetime.now(UTC).isoformat()
+        updated_at = datetime.now (timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.executemany(
@@ -144,7 +144,7 @@ class SensorStationAssignmentRepository:
         room_id: str,
         assignments: list[SensorStationAssignment],
     ) -> None:
-        updated_at = datetime.now(UTC).isoformat()
+        updated_at = datetime.now (timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.execute(

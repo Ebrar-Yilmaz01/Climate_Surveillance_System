@@ -1,24 +1,4 @@
 package at.qe.skeleton.tests.service;
-/*
-| Test-Name                                                                       | Was getestet wird                       | Erwartetes Verhalten                                              |
-| ------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------- |
-| checkThresholds_shouldReturnEmptyList_whenRoomIdIsNull                          | roomId = null                           | Leere Liste, Repository wird nie aufgerufen [Test 1]              |
-| checkThresholds_shouldReturnEmptyList_whenConfigNotFound                        | Keine Konfiguration für Raum            | Leere Liste, AlertService nie aufgerufen [Test 2]                 |
-| checkThresholds_shouldReturnActiveAlerts_whenConfigExists                       | Konfiguration existiert + aktive Alerts | Liste mit Alerts zurückgeben, Repository wird aufgerufen [Test 3] |
-| checkThresholds_shouldNotCreateAlert_whenTemperatureWithinThresholds            | Temperatur 22°C (within 18–26°C)        | Kein Alert erstellt [Test 4]                                      |
-| checkThresholds_shouldNotCreateAlertImmediately_whenTemperatureExceedsMax       | 27°C (> 26°C Max), erste Verletzung     | Kein Alert (braucht 3 aufeinanderfolgende) [Test 5]               |
-| checkThresholds_shouldCreateAlert_whenConsecutiveViolationsExceedThreshold      | 3x Temperatur > Max (27 → 27.5 → 28°C)  | 1 Alert für TEMPERATURE erstellt [Test 6]                         |
-| checkThresholds_shouldNotCreateAlert_whenTemperatureExceedsMin                  | 17°C (< 18°C Min), erste Verletzung     | Kein Alert (braucht 3) [Test 7]                                   |
-| checkThresholds_shouldCreateAlert_whenConsecutiveMinViolationsExceedThreshold   | 3x Temperatur < Min (17 → 16.5 → 16°C)  | 1 Alert für TEMPERATURE (low) erstellt [Test 8]                   |
-| checkThresholds_shouldResetViolationCount_whenMeasurementReturnsToNormal        | 2x Violation, dann normal               | Zähler zurückgesetzt, kein Alert [Test 9]                         |
-| checkThresholds_shouldHandleNullValues_forOptionalMeasurements                  | airQuality = null                       | Kein Exception, Liste nicht null [Test 10]                        |
-| checkThresholds_shouldHandleHumidityViolations                                  | 3x Feuchtigkeit > 70% (71 → 72 → 75%)   | 1 Alert für HUMIDITY erstellt [Test 11]                           |
-| checkThresholds_shouldHandleAirQualityViolations                                | 3x Luftqualität > 100 (101 → 102 → 105) | 1 Alert für AIR_QUALITY erstellt [Test 12]                        |
-| checkThresholds_shouldResolveAlert_whenConsecutiveNormalReadingsExceedThreshold | 3x Violation → Alert, dann 3x normal    | Alert erstellt und später gelöst (resolveActiveAlert) [Test 13]   |
-| checkThresholds_shouldHandleMultipleMeasurementViolationsSimultaneously         | Alle 3 Werte gleichzeitig violated      | 3 Alerts (TEMP, HUM, AQ) erstellt [Test 14]                       |
-| checkThresholds_shouldHandleNullThresholds                                      | airQualityMin/Max = null                | Kein Exception, Liste nicht null [Test 15]                        |
-| checkThresholds_shouldHandleIntegerAirQualityConversion                         | Integer 101 als Luftqualität            | Wird zu 101.0 konvertiert, Alert erstellt [Test 16]               |
- */
 import at.qe.skeleton.dtos.AlertDTO;
 import at.qe.skeleton.model.Alert;
 import at.qe.skeleton.model.MeasurementType;
@@ -140,10 +120,10 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 28.0, 50.0, 50);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.TEMPERATURE),
-                eq(28.0),
-                eq(26.0));
+                roomId,
+                MeasurementType.TEMPERATURE,
+                28.0,
+                26.0);
     }
 
     @Test
@@ -168,10 +148,10 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 16.0, 50.0, 50);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.TEMPERATURE),
-                eq(16.0),
-                eq(18.0));
+                roomId,
+                MeasurementType.TEMPERATURE,
+                16.0,
+                18.0);
     }
 
     @Test
@@ -210,10 +190,10 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 22.0, 75.0, 50);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.HUMIDITY),
-                eq(75.0),
-                eq(70.0));
+                roomId,
+                MeasurementType.HUMIDITY,
+                75.0,
+                70.0);
     }
 
     @Test
@@ -227,10 +207,10 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 22.0, 50.0, 105);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.AIR_QUALITY),
-                eq(105.0),
-                eq(100.0));
+                roomId,
+                MeasurementType.AIR_QUALITY,
+                105.0,
+                100.0);
     }
 
     @Test

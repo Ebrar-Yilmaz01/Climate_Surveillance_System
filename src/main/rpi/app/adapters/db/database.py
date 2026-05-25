@@ -115,6 +115,7 @@ class Database:
                     threshold REAL NOT NULL,
                     actual_value REAL NOT NULL,
                     severity TEXT NOT NULL,
+                    direction TEXT,
                     start_time TEXT NOT NULL,
                     end_time TEXT,
                     tip_id INTEGER,
@@ -131,6 +132,21 @@ class Database:
                 CREATE INDEX IF NOT EXISTS idx_alert_states_room_active
                 ON alert_states(room_id, active)
                 """
+            )
+
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO sensor_station_assignments (
+                    sensor_station_id,
+                    room_id,
+                    raspberry_id,
+                    name,
+                    status,
+                    updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """,
+                ("ClimateStation", "B-2.14", 1, "ClimateStation", "active"),
             )
 
             connection.commit()

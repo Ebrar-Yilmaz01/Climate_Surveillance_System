@@ -29,9 +29,11 @@ class SensorMeasurementDTO:
     humidity: float
     air_quality: int
     timestamp: datetime
+    local_id: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "localId": self.local_id,
             "sensorStationId": self.sensor_station_id,
             "roomId": self.room_id,
             "temperature": self.temperature,

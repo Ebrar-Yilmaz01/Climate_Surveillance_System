@@ -12,13 +12,15 @@ export interface AdminUser {
 
     username: string;
 
+    password?: string;
+
     firstName: string;
 
     lastName: string;
 
     email: string;
 
-    phone: string;
+    phone?: string;
 
     enabled: boolean;
 
@@ -40,16 +42,10 @@ export interface CreateUserRequest {
     lastName: string;
 
     email: string;
-}
 
-export interface UpdateUserRolesRequest {
+    roles?: string[];
 
-    roles: string[];
-}
-
-export interface AssignRoomRequest {
-
-    roomId: number | null;
+    roomId?: number | null;
 }
 
 // ─────────────────────────────
@@ -63,6 +59,8 @@ export interface Building {
     name: string;
 
     address: string;
+
+    enabled?: boolean;
 }
 
 export interface CreateBuildingRequest {
@@ -83,6 +81,8 @@ export interface Department {
     name: string;
 
     buildingId: number;
+
+    enabled?: boolean;
 }
 
 export interface CreateDepartmentRequest {
@@ -113,6 +113,8 @@ export interface Room {
     floor: number;
 
     minOccupancy: number;
+
+    enabled?: boolean;
 }
 
 export interface CreateRoomRequest {
@@ -128,11 +130,6 @@ export interface CreateRoomRequest {
     minOccupancy: number;
 }
 
-export interface UpdateRoomTypeRequest {
-
-    roomType: RoomType;
-}
-
 // ─────────────────────────────
 // DEVICE TYPES
 // ─────────────────────────────
@@ -143,7 +140,7 @@ export type DeviceStatus =
     | "WARNING";
 
 // ─────────────────────────────
-// RASPBERRY
+// EDGE DEVICE
 // ─────────────────────────────
 
 export interface Raspberry {
@@ -156,9 +153,13 @@ export interface Raspberry {
 
     roomId: number | null;
 
+    room?: Room;
+
     status: DeviceStatus;
 
     lastHeartbeat: string | null;
+
+    notifyBaseUrl?: string;
 }
 
 export interface CreateRaspberryRequest {
@@ -166,6 +167,19 @@ export interface CreateRaspberryRequest {
     name: string;
 
     status?: DeviceStatus;
+
+    roomId?: number | null;
+}
+
+export interface UpdateRaspberryRequest {
+
+    name: string;
+
+    status: DeviceStatus;
+
+    lastHeartbeat?: string | null;
+
+    notifyBaseUrl?: string;
 }
 
 // ─────────────────────────────
@@ -192,17 +206,15 @@ export interface CreateSensorStationRequest {
     name: string;
 
     status?: DeviceStatus;
-}
-
-// ─────────────────────────────
-// ASSIGNMENT TYPES
-// ─────────────────────────────
-
-export interface AssignmentRequest {
 
     roomId?: number | null;
+}
 
-    raspberryId?: number | null;
+export interface UpdateSensorStationRequest {
+
+    name: string;
+
+    status: DeviceStatus;
 }
 
 // ─────────────────────────────
@@ -213,28 +225,36 @@ export const getUsers =
     (): Promise<AxiosResponse<AdminUser[]>> =>
         api.get("/admin/users");
 
-export const getUser =
-    (id: number) =>
-        api.get(`/admin/users/${id}`);
-
 export const createUser =
-    (user: CreateUserRequest) =>
-        api.post("/admin/users", user);
+    (
+        user: CreateUserRequest
+    ) =>
+        api.post(
+            "/admin/users",
+            user
+        );
 
 export const updateUser =
     (
         id: number,
+
         user: Partial<AdminUser>
     ) =>
-        api.put(`/admin/users/${id}`, user);
+        api.put(
+            `/admin/users/${id}`,
+            user
+        );
 
 export const deleteUser =
     (id: number) =>
-        api.delete(`/admin/users/${id}`);
+        api.delete(
+            `/admin/users/${id}`
+        );
 
 export const updateUserRoles =
     (
         id: number,
+
         roles: string[]
     ) =>
         api.patch(
@@ -249,6 +269,7 @@ export const updateUserRoles =
 export const assignRoom =
     (
         id: number,
+
         roomId: number | null
     ) =>
         api.put(
@@ -261,7 +282,7 @@ export const assignRoom =
         );
 
 // ─────────────────────────────
-// BUILDING ENDPOINTS
+// BUILDINGS
 // ─────────────────────────────
 
 export const getBuildings =
@@ -272,17 +293,30 @@ export const createBuilding =
     (
         building: CreateBuildingRequest
     ) =>
-        api.post("/admin/buildings", building);
+        api.post(
+            "/admin/buildings",
+            building
+        );
 
 export const updateBuilding =
     (
         id: number,
+
         building: Partial<Building>
     ) =>
-        api.put(`/admin/buildings/${id}`, building);
+        api.put(
+            `/admin/buildings/${id}`,
+            building
+        );
+
+export const deleteBuilding =
+    (id: number) =>
+        api.delete(
+            `/admin/buildings/${id}`
+        );
 
 // ─────────────────────────────
-// DEPARTMENT ENDPOINTS
+// DEPARTMENTS
 // ─────────────────────────────
 
 export const getDepartments =
@@ -293,10 +327,30 @@ export const createDepartment =
     (
         department: CreateDepartmentRequest
     ) =>
-        api.post("/admin/departments", department);
+        api.post(
+            "/admin/departments",
+            department
+        );
+
+export const updateDepartment =
+    (
+        id: number,
+
+        department: Partial<Department>
+    ) =>
+        api.put(
+            `/admin/departments/${id}`,
+            department
+        );
+
+export const deleteDepartment =
+    (id: number) =>
+        api.delete(
+            `/admin/departments/${id}`
+        );
 
 // ─────────────────────────────
-// ROOM ENDPOINTS
+// ROOMS
 // ─────────────────────────────
 
 export const getRooms =
@@ -307,31 +361,30 @@ export const createRoom =
     (
         room: CreateRoomRequest
     ) =>
-        api.post("/admin/rooms", room);
+        api.post(
+            "/admin/rooms",
+            room
+        );
 
 export const updateRoom =
     (
         id: number,
+
         room: Partial<Room>
     ) =>
-        api.put(`/admin/rooms/${id}`, room);
+        api.put(
+            `/admin/rooms/${id}`,
+            room
+        );
 
-export const updateRoomType =
-    (
-        id: number,
-        roomType: RoomType
-    ) =>
-        api.patch(
-
-            `/admin/rooms/${id}/type`,
-
-            {
-                roomType
-            }
+export const deleteRoom =
+    (id: number) =>
+        api.delete(
+            `/admin/rooms/${id}`
         );
 
 // ─────────────────────────────
-// RASPBERRY ENDPOINTS
+// EDGE DEVICES
 // ─────────────────────────────
 
 export const getRaspberries =
@@ -342,22 +395,26 @@ export const createRaspberry =
     (
         raspberry: CreateRaspberryRequest
     ) =>
-        api.post("/admin/raspberries", raspberry);
+        api.post(
+            "/admin/raspberries",
+            raspberry
+        );
 
 export const updateRaspberry =
     (
         id: number,
-        raspberry: Partial<Raspberry>
-    ) =>
-        api.put(`/admin/raspberries/${id}`, raspberry);
 
-export const deleteRaspberry =
-    (id: number) =>
-        api.delete(`/admin/raspberries/${id}`);
+        raspberry: UpdateRaspberryRequest
+    ) =>
+        api.put(
+            `/admin/raspberries/${id}`,
+            raspberry
+        );
 
 export const assignRaspberryRoom =
     (
         id: number,
+
         roomId: number | null
     ) =>
         api.put(
@@ -365,12 +422,19 @@ export const assignRaspberryRoom =
             `/admin/raspberries/${id}/room`,
 
             {
-                roomId
+                roomId,
+                raspberryId: id
             }
         );
 
+export const deleteRaspberry =
+    (id: number) =>
+        api.delete(
+            `/admin/raspberries/${id}`
+        );
+
 // ─────────────────────────────
-// SENSOR STATION ENDPOINTS
+// SENSOR STATIONS
 // ─────────────────────────────
 
 export const getSensorStations =
@@ -389,22 +453,33 @@ export const createSensorStation =
 export const updateSensorStation =
     (
         id: number,
-        sensorStation: Partial<SensorStation>
+
+        sensorStation: UpdateSensorStationRequest
     ) =>
         api.put(
             `/admin/sensorstations/${id}`,
             sensorStation
         );
 
-export const deleteSensorStation =
-    (id: number) =>
-        api.delete(
-            `/admin/sensorstations/${id}`
+export const assignSensorStationRoom =
+    (
+        id: number,
+
+        roomId: number | null
+    ) =>
+        api.put(
+
+            `/admin/sensorstations/${id}/room`,
+
+            {
+                roomId
+            }
         );
 
 export const assignSensorStationToRaspberry =
     (
         id: number,
+
         raspberryId: number | null
     ) =>
         api.post(
@@ -416,16 +491,8 @@ export const assignSensorStationToRaspberry =
             }
         );
 
-export const assignSensorStationRoom =
-    (
-        id: number,
-        roomId: number | null
-    ) =>
-        api.put(
-
-            `/admin/sensorstations/${id}/room`,
-
-            {
-                roomId
-            }
+export const deleteSensorStation =
+    (id: number) =>
+        api.delete(
+            `/admin/sensorstations/${id}`
         );

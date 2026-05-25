@@ -1,22 +1,4 @@
 package at.qe.skeleton.tests.controllers;
-
-/*
-GET /api/building/rooms returns all rooms with their latest climate values and privacy status.
-
-GET /api/building/rooms/{id}/data returns climate history for one room.
-
-It checks raw history for common rooms.
-It checks hourly aggregation.
-It checks invalid time ranges.
-It checks missing rooms.
-It checks invalid granularity values.
-It checks that office rooms reject unsupported raw/hourly requests.
-
-GET /api/building/alerts returns alerts sorted by newest startTime first.
-
-It uses standalone controller testing only, so it does not test Spring Security or full persistence behavior.
- */
-
 import at.qe.skeleton.controllers.BuildingDataController;
 import at.qe.skeleton.dtos.ClimateDataPointDTO;
 import at.qe.skeleton.dtos.ClimateHistoryDTO;
