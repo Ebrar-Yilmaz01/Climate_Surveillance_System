@@ -21,8 +21,6 @@ def _alert() -> ActiveAlert:
         direction="low",
         start_time=datetime(2026, 5, 20, 12, 0, 0),
         end_time=None,
-        tip_id=3,
-        tip_text="Stoßlüften empfohlen.",
     )
 
 
@@ -42,8 +40,6 @@ async def test_report_alert_maps_alert_and_sends_it_to_backend_client():
         severity=alert.severity,
         start_time=alert.start_time,
         end_time=alert.end_time,
-        tip_id=alert.tip_id,
-        tip_text=alert.tip_text,
     )
 
     with patch(
@@ -60,7 +56,7 @@ async def test_report_alert_maps_alert_and_sends_it_to_backend_client():
 async def test_report_alert_propagates_client_exception():
     alert = _alert()
     backend_client = Mock()
-    backend_client.send_alert.side_effect = RuntimeError("backend failed")
+    backend_client.send_alert = AsyncMock(side_effect=RuntimeError("backend failed"))
     service = BackendAlertService(backend_client)
 
     dto = AlertReportDTO(
@@ -72,8 +68,6 @@ async def test_report_alert_propagates_client_exception():
         severity=alert.severity,
         start_time=alert.start_time,
         end_time=alert.end_time,
-        tip_id=alert.tip_id,
-        tip_text=alert.tip_text,
     )
 
     with patch(

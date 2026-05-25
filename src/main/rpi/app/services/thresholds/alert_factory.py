@@ -2,7 +2,7 @@
 Factory for creating active alert objects from threshold evaluations.
 
 This module converts threshold evaluation results into alert instances
-with severity, user-facing message, and hint text.
+with severity and user-facing message.
 """
 
 from __future__ import annotations
@@ -47,8 +47,6 @@ class AlertFactory:
             direction=evaluation.direction,
             start_time=existing_alert.start_time if existing_alert is not None else measured_at,
             end_time=None,
-            tip_id=None,
-            tip_text=self._build_tip_text(evaluation),
         )
 
     def _build_severity(self, evaluation: ThresholdEvaluation) -> str:
@@ -109,28 +107,6 @@ class AlertFactory:
             f"{label} ist {relation} dem Grenzwert "
             f"({evaluation.actual_value:.2f} bei Grenzwert {evaluation.threshold:.2f})."
         )
-
-    def _build_tip_text(self, evaluation: ThresholdEvaluation) -> str:
-        """
-        Builds a short recommendation text for the alert.
-
-        :param evaluation: threshold evaluation result
-        :return: short action hint for the user or device side
-        """
-        if evaluation.warning_type == WarningType.TEMPERATURE:
-            if evaluation.direction == "high":
-                return "Stoßlüften oder Heiz-/Kühlleistung prüfen."
-            return "Heizung prüfen und Raumtemperatur erhöhen."
-
-        if evaluation.warning_type == WarningType.HUMIDITY:
-            if evaluation.direction == "high":
-                return "Lüften empfohlen, um die Luftfeuchtigkeit zu senken."
-            return "Luftfeuchtigkeit erhöhen, z.B. durch Befeuchter oder Pflanzen."
-
-        if evaluation.warning_type == WarningType.AIR_QUALITY:
-            return "Stoßlüften empfohlen. Der Air-Quality-Wert liegt unter dem Grenzwert."
-
-        return "Raumklima prüfen."
 
     @staticmethod
     def _label_for_warning_type(warning_type: WarningType) -> str:
