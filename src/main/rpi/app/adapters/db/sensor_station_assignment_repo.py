@@ -8,8 +8,8 @@ from app.domain.models import SensorStationAssignment
 
 
 class SensorStationAssignmentRepository:
-    def __init__(self, db_path: str | Path) -> None:
-        self.database = Database(db_path)
+    def __init__(self, database: Database) -> None:
+        self.database = database
 
     def save(self, assignment: SensorStationAssignment) -> None:
         updated_at = datetime.now (timezone.utc).isoformat()

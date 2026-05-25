@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, Mock, call, patch
 import pytest
 
 from app.services.sync_service import PendingUpdates, SyncService
+from app.domain.models import RaspberryConfig, RoomOccupancy, SensorStationAssignment, ThresholdConfig
 
 
 @pytest.fixture
@@ -356,21 +357,51 @@ async def test_save_full_config_saves_everything_when_all_optional_fields_exist(
     occupancy_repository,
     sensor_station_assignment_repository,
 ):
-    config = SimpleNamespace(
-        room_id=123,
-        thresholds=["t1", "t2"],
-        occupancy=["o1"],
-        sensor_station_assignments=["a1", "a2"],
+    thresholds = ThresholdConfig(
+        room_id="123",
+        temperature_max=28.5,
+        temperature_min=18.0,
+        humidity_max=60.0,
+        humidity_min=30.0,
+        air_quality_min=300.0,
+    )
+    occupancy = RoomOccupancy(
+        room_id="123",
+        min_occupancy_required=2,
+        current_occupancy=3,
+        privacy_active=True,
+    )
+    assignments = [
+        SensorStationAssignment(
+            sensor_station_id="ClimateStation",
+            room_id="123",
+            raspberry_id=1,
+            name="Station A",
+            status="ACTIVE",
+        ),
+        SensorStationAssignment(
+            sensor_station_id="ClimateStation-2",
+            room_id="123",
+            raspberry_id=1,
+            name="Station B",
+            status="ACTIVE",
+        ),
+    ]
+    config = RaspberryConfig(
+        room_id="123",
+        thresholds=thresholds,
+        occupancy=occupancy,
+        sensor_stations=assignments,
     )
 
     await sync_service.save_full_config(config)
 
     config_repository.save.assert_called_once_with(config)
-    threshold_repository.replace_all.assert_called_once_with(["t1", "t2"])
-    occupancy_repository.replace_all.assert_called_once_with(["o1"])
+    threshold_repository.save.assert_called_once_with(thresholds)
+    occupancy_repository.save.assert_called_once_with(occupancy)
     sensor_station_assignment_repository.replace_for_room.assert_called_once_with(
-        123,
-        ["a1", "a2"],
+        "123",
+        assignments,
     )
 
 

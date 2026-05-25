@@ -3,38 +3,47 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import suppress
-from typing import Any, Callable
+from typing import Any
 
 import uvicorn
 
+from app.adapters.ble.ble_client import BleClimateClient
 from app.adapters.ble.command_builder import CommandBuilder
 from app.adapters.ble.scanner import scan_for_climate_station
-from app.adapters.ble.ble_client import BleClimateClient
-from app.adapters.db.database import Database
 from app.adapters.db.alert_state_repo import AlertStateRepository
 from app.adapters.db.config_repo import ConfigRepository
+from app.adapters.db.database import Database
 from app.adapters.db.measurement_repo import MeasurementRepository
 from app.adapters.db.occupancy_repo import OccupancyRepository
-from app.adapters.db.sensor_station_assignment_repo import SensorStationAssignmentRepository
+from app.adapters.db.sensor_station_assignment_repo import (
+    SensorStationAssignmentRepository,
+)
 from app.adapters.db.threshold_repo import ThresholdRepository
 from app.adapters.http.backend_client import BackendClient
+from app.adapters.http.rpi_server import create_notify_app
+from app.config.logging_config import configure_logging
 from app.config.settings import load_settings
 from app.domain.models import TransientMeasurementBuffer
-from app.services.measurement_service import MeasurementService
 from app.services.alerts.arduino_alert_service import ArduinoAlertService
 from app.services.alerts.backend_alert_service import BackendAlertService
 from app.services.arduino_hint_service import ArduinoHintService
-from app.adapters.http.rpi_server import create_notify_app
+from app.services.measurement_service import MeasurementService
 from app.services.sync_service import SyncService
 from app.services.thresholds.alert_factory import AlertFactory
 from app.services.thresholds.threshold_evaluator import ThresholdEvaluator
 from app.services.thresholds.threshold_service import ThresholdService
-from app.config.logging_config import configure_logging
-
 
 logger = logging.getLogger(__name__)
 
 RuntimeState = dict[str, Any]
+
+
+def _create_runtime_state() -> RuntimeState:
+    return {
+        "ble_connected": False,
+        "backend_ok": True,
+        "initial_config_loaded": False,
+    }
 
 
 def _compute_backoff_seconds(
@@ -47,12 +56,6 @@ def _compute_backoff_seconds(
     return min(max_seconds, base_seconds * (2 ** (normalized_attempt - 1)))
 
 
-def _mark_backend_available(runtime_state: RuntimeState) -> None:
-    if not runtime_state["backend_ok"]:
-        logger.info("Backend connectivity recovered")
-    runtime_state["backend_ok"] = True
-
-
 def _mark_backend_unavailable(runtime_state: RuntimeState) -> None:
     if runtime_state["backend_ok"]:
         logger.warning("Backend connectivity degraded")
@@ -63,26 +66,74 @@ def _current_status(runtime_state: RuntimeState) -> str:
     return "ONLINE" if runtime_state["ble_connected"] and runtime_state["backend_ok"] else "DEGRADED"
 
 
+async def _sync_initial_config_if_needed(
+    sync_service: SyncService,
+    raspberry_id: int,
+    runtime_state: RuntimeState,
+) -> None:
+    if runtime_state["initial_config_loaded"]:
+        return
+
+    logger.info("Attempting initial config sync for raspberry %s", raspberry_id)
+    sync_service.request_full_sync()
+    await sync_service.run_pending_syncs(raspberry_id)
+
+    if sync_service.has_any_config():
+        runtime_state["initial_config_loaded"] = True
+        logger.info("Initial config sync completed for raspberry %s", raspberry_id)
+    else:
+        logger.warning(
+            "Initial config sync finished without local config for raspberry %s",
+            raspberry_id,
+        )
+
+
 async def _periodic_heartbeat(
-    backend_client: BackendClient,
+    sync_service: SyncService,
     raspberry_id: int,
     interval_seconds: float,
     runtime_state: RuntimeState,
 ) -> None:
     while True:
         status = _current_status(runtime_state)
+        connected_sensors = 1 if runtime_state["ble_connected"] else 0
 
         try:
-            await backend_client.send_heartbeat(
+            was_degraded = not runtime_state["backend_ok"]
+
+            config_received = await sync_service.sync_config_via_heartbeat(
                 raspberry_id=raspberry_id,
                 status=status,
+                connected_sensors=connected_sensors,
             )
+
             logger.debug(
-                "Heartbeat sent raspberry_id=%s status=%s",
+                "Heartbeat processed raspberry_id=%s status=%s connected_sensors=%s config_received=%s",
                 raspberry_id,
                 status,
+                connected_sensors,
+                config_received,
             )
-            _mark_backend_available(runtime_state)
+
+            runtime_state["backend_ok"] = True
+
+            if config_received or sync_service.has_any_config():
+                if not runtime_state["initial_config_loaded"]:
+                    logger.info(
+                        "Initial config is now available for raspberry %s",
+                        raspberry_id,
+                    )
+                runtime_state["initial_config_loaded"] = True
+            else:
+                await _sync_initial_config_if_needed(
+                    sync_service=sync_service,
+                    raspberry_id=raspberry_id,
+                    runtime_state=runtime_state,
+                )
+
+            if was_degraded:
+                logger.info("Backend connectivity recovered")
+
         except Exception:
             logger.exception(
                 "Heartbeat failed raspberry_id=%s status=%s",
@@ -98,7 +149,6 @@ async def _periodic_measurement_upload(
     sync_service: SyncService,
     raspberry_id: int,
     interval_seconds: float,
-    runtime_state: RuntimeState,
     backoff_max_seconds: float,
 ) -> None:
     failure_count = 0
@@ -106,12 +156,10 @@ async def _periodic_measurement_upload(
     while True:
         try:
             await sync_service.upload_pending_measurements(raspberry_id)
-            _mark_backend_available(runtime_state)
             failure_count = 0
             await asyncio.sleep(interval_seconds)
         except Exception:
             failure_count += 1
-            _mark_backend_unavailable(runtime_state)
             delay = _compute_backoff_seconds(
                 failure_count,
                 base_seconds=interval_seconds,
@@ -128,7 +176,6 @@ async def _periodic_pending_syncs(
     sync_service: SyncService,
     raspberry_id: int,
     interval_seconds: float,
-    runtime_state: RuntimeState,
     backoff_max_seconds: float,
 ) -> None:
     failure_count = 0
@@ -136,12 +183,17 @@ async def _periodic_pending_syncs(
     while True:
         try:
             await sync_service.run_pending_syncs(raspberry_id)
-            _mark_backend_available(runtime_state)
+
+            if sync_service.has_any_config():
+                logger.debug(
+                    "Pending sync run confirmed local config for raspberry %s",
+                    raspberry_id,
+                )
+
             failure_count = 0
             await asyncio.sleep(interval_seconds)
         except Exception:
             failure_count += 1
-            _mark_backend_unavailable(runtime_state)
             delay = _compute_backoff_seconds(
                 failure_count,
                 base_seconds=interval_seconds,
@@ -175,10 +227,10 @@ def _load_allowed_sensor_ids(
     assignments = sensor_station_assignment_repository.list_by_raspberry_id(raspberry_pi_id)
 
     allowed_ids = {
-        str(assignment.sensorstationid).strip()
+        str(assignment.sensor_station_id).strip()
         for assignment in assignments
-        if assignment.sensorstationid
-        and str(assignment.sensorstationid).strip()
+        if assignment.sensor_station_id
+        and str(assignment.sensor_station_id).strip()
         and (
             assignment.status is None
             or str(assignment.status).strip().upper() in {"ACTIVE", "ASSIGNED"}
@@ -186,6 +238,7 @@ def _load_allowed_sensor_ids(
     }
 
     return allowed_ids
+
 
 async def _wait_for_sensor_assignments(
     sensor_station_assignment_repository: SensorStationAssignmentRepository,
@@ -224,14 +277,12 @@ async def run() -> None:
     database = Database(settings.database_path)
     database.initialize()
 
-    measurement_repository = MeasurementRepository(settings.database_path)
-    occupancy_repository = OccupancyRepository(settings.database_path)
-    threshold_repository = ThresholdRepository(settings.database_path)
-    alert_state_repository = AlertStateRepository(settings.database_path)
-    config_repository = ConfigRepository(settings.database_path)
-    sensor_station_assignment_repository = SensorStationAssignmentRepository(
-        settings.database_path
-    )
+    measurement_repository = MeasurementRepository(database)
+    occupancy_repository = OccupancyRepository(database)
+    threshold_repository = ThresholdRepository(database)
+    alert_state_repository = AlertStateRepository(database)
+    config_repository = ConfigRepository(database)
+    sensor_station_assignment_repository = SensorStationAssignmentRepository(database)
 
     transient_measurement_buffer = TransientMeasurementBuffer(window_size=5)
 
@@ -256,10 +307,7 @@ async def run() -> None:
         backend_alert_service=backend_alert_service,
     )
 
-    runtime_state: RuntimeState = {
-        "ble_connected": False,
-        "backend_ok": True,
-    }
+    runtime_state = _create_runtime_state()
 
     ble_client: BleClimateClient | None = None
     measurement_service: MeasurementService | None = None
@@ -312,7 +360,7 @@ async def run() -> None:
     hint_worker_task = asyncio.create_task(sync_service.hint_worker())
     heartbeat_task = asyncio.create_task(
         _periodic_heartbeat(
-            backend_client=backend_client,
+            sync_service=sync_service,
             raspberry_id=settings.raspberry_pi_id,
             interval_seconds=settings.heartbeat_interval_seconds,
             runtime_state=runtime_state,
@@ -409,7 +457,6 @@ async def run() -> None:
                         sync_service=sync_service,
                         raspberry_id=settings.raspberry_pi_id,
                         interval_seconds=settings.server_upload_interval_seconds,
-                        runtime_state=runtime_state,
                         backoff_max_seconds=settings.backend_retry_max_seconds,
                     )
                 )
@@ -419,7 +466,6 @@ async def run() -> None:
                         sync_service=sync_service,
                         raspberry_id=settings.raspberry_pi_id,
                         interval_seconds=settings.pending_sync_interval_seconds,
-                        runtime_state=runtime_state,
                         backoff_max_seconds=settings.backend_retry_max_seconds,
                     )
                 )
@@ -468,7 +514,10 @@ async def run() -> None:
 def main() -> None:
     settings = load_settings()
     configure_logging(settings.log_level, settings.log_file_path)
-    asyncio.run(run())
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        logger.info("Shutdown requested by user")
 
 
 if __name__ == "__main__":
