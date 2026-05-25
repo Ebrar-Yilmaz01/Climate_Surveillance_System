@@ -44,8 +44,7 @@ class ThresholdServiceTest {
         thresholdConfig.setTemperatureMax(26.0);
         thresholdConfig.setHumidityMin(30.0);
         thresholdConfig.setHumidityMax(70.0);
-        thresholdConfig.setAirQualityMin(0);
-        thresholdConfig.setAirQualityMax(100);
+        thresholdConfig.setAirQualityMin(50);
     }
 
     @Test
@@ -202,15 +201,15 @@ class ThresholdServiceTest {
         when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
         when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
 
-        thresholdService.checkThresholds(roomId, 22.0, 50.0, 101);
-        thresholdService.checkThresholds(roomId, 22.0, 50.0, 102);
-        thresholdService.checkThresholds(roomId, 22.0, 50.0, 105);
+        thresholdService.checkThresholds(roomId, 22.0, 50.0, 45);
+        thresholdService.checkThresholds(roomId, 22.0, 50.0, 40);
+        thresholdService.checkThresholds(roomId, 22.0, 50.0, 35);
 
         verify(alertService, times(1)).createOrUpdateAlert(
                 roomId,
                 MeasurementType.AIR_QUALITY,
-                105.0,
-                100.0);
+                35.0,
+                50.0);
     }
 
     @Test
@@ -242,9 +241,9 @@ class ThresholdServiceTest {
         when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
         when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
 
-        thresholdService.checkThresholds(roomId, 27.0, 71.0, 101);
-        thresholdService.checkThresholds(roomId, 27.5, 72.0, 102);
-        thresholdService.checkThresholds(roomId, 28.0, 75.0, 105);
+        thresholdService.checkThresholds(roomId, 27.0, 71.0, 45);
+        thresholdService.checkThresholds(roomId, 27.5, 72.0, 40);
+        thresholdService.checkThresholds(roomId, 28.0, 75.0, 35);
 
         verify(alertService, times(1)).createOrUpdateAlert(
                 eq(roomId),
@@ -267,7 +266,6 @@ class ThresholdServiceTest {
     void checkThresholds_shouldHandleNullThresholds() {
         Long roomId = 1L;
         thresholdConfig.setAirQualityMin(null);
-        thresholdConfig.setAirQualityMax(null);
         when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
         when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
 
@@ -282,7 +280,7 @@ class ThresholdServiceTest {
         when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
         when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
 
-        Integer airQuality = 101;
+        Integer airQuality = 45;
         thresholdService.checkThresholds(roomId, 22.0, 50.0, airQuality);
         thresholdService.checkThresholds(roomId, 22.0, 50.0, airQuality);
         thresholdService.checkThresholds(roomId, 22.0, 50.0, airQuality);
@@ -290,7 +288,7 @@ class ThresholdServiceTest {
         verify(alertService, times(1)).createOrUpdateAlert(
                 eq(roomId),
                 eq(MeasurementType.AIR_QUALITY),
-                eq(101.0),
-                anyDouble());
+                eq(45.0),
+                eq(50.0));
     }
 }

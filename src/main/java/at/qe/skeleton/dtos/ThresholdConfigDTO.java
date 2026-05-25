@@ -10,7 +10,6 @@ import jakarta.validation.constraints.NotNull;
  * @param temperatureMin minimum temperature threshold.
  * @param humidityMax maximum humidity threshold.
  * @param humidityMin minimum humidity threshold.
- * @param airQualityMax maximum air-quality threshold.
  * @param airQualityMin minimum air-quality threshold.
  */
 public record ThresholdConfigDTO(
@@ -21,9 +20,6 @@ public record ThresholdConfigDTO(
     @NotNull
     Double humidityMax,
     Double humidityMin,
-    @NotNull
-    Integer airQualityMax,
     Integer airQualityMin
 ) {
 }
-
