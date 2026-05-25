@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.context.ConfigurableApplicationContext;
 
 /**
  * Spring boot application. Execute maven with <code>mvn spring-boot:run</code>
@@ -20,7 +21,14 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class Main extends SpringBootServletInitializer {
 
+    public static ConfigurableApplicationContext run(String[] args) {
+        return SpringApplication.run(Main.class, args);
+    }
+
     public static void main(String[] args) {
-            SpringApplication.run(Main.class, args);
+        ConfigurableApplicationContext context = run(args);
+        if (Boolean.getBoolean("app.close-on-start")) {
+            context.close();
+        }
     }
 }
