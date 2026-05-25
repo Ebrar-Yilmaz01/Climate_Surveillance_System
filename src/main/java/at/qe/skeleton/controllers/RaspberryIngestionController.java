@@ -216,19 +216,13 @@ public class RaspberryIngestionController {
     @PostMapping("/alerts")
     public ResponseEntity<AlertDTO> submitAlert(@Valid @RequestBody AlertReportDTO alertReportDTO) {
         MeasurementType measurementType = resolveMeasurementType(alertReportDTO.measurementType());
-        Long tipId = resolveTipId(alertReportDTO, measurementType);
 
-        Alert alert = new Alert();
-        alert.setRoomId(alertReportDTO.roomId());
-        alert.setMeasurementType(measurementType.name());
-        alert.setThreshold(alertReportDTO.threshold());
-        alert.setActualValue(alertReportDTO.actualValue());
-        alert.setSeverity(alertReportDTO.severity() != null ? alertReportDTO.severity() : "low");
-        alert.setStartTime(alertReportDTO.startTime());
-        alert.setEndTime(alertReportDTO.endTime());
-        alert.setTipId(tipId);
-
-        Alert saved = alertRepository.save(alert);
+        Alert saved = alertService.createOrUpdateAlert(
+                alertReportDTO.roomId(),
+                measurementType,
+                alertReportDTO.actualValue(),
+                alertReportDTO.threshold()
+        );
         log.info("Threshold violation reported: roomId={} measurementType={} actualValue={} threshold={}",
             saved.getRoomId(),
             saved.getMeasurementType(),
