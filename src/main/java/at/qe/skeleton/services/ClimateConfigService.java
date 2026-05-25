@@ -79,8 +79,12 @@ public class ClimateConfigService {
         thresholdConfig.setAirQualityMin(thresholdConfigDTO.airQualityMin());
 
         ThresholdConfig saved = thresholdConfigRepository.save(thresholdConfig);
-        raspberryChangeNotifyService.notifyThresholdsForRoom(roomId);
-        raspberryChangeNotifyService.notifyConfigForRoom(roomId);
+        try {
+            raspberryChangeNotifyService.notifyThresholdsForRoom(roomId);
+            raspberryChangeNotifyService.notifyConfigForRoom(roomId);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not notify thresholds for " + roomId);
+        }
         return mapThreshold(saved);
     }
 
