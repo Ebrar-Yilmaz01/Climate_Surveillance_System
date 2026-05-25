@@ -216,18 +216,21 @@ public class RaspberryIngestionController {
     @PostMapping("/alerts")
     public ResponseEntity<AlertDTO> submitAlert(@Valid @RequestBody AlertReportDTO alertReportDTO) {
         MeasurementType measurementType = resolveMeasurementType(alertReportDTO.measurementType());
+        Long tipId = resolveTipId(alertReportDTO, measurementType);
 
-        Alert saved = alertService.createOrUpdateAlert(
-                alertReportDTO.roomId(),
-                measurementType,
-                alertReportDTO.actualValue(),
-                alertReportDTO.threshold()
-        );
-        log.info("Threshold violation reported: roomId={} measurementType={} actualValue={} threshold={}",
-            saved.getRoomId(),
-            saved.getMeasurementType(),
-            saved.getActualValue(),
-            saved.getThreshold());
+        Alert alert = new Alert();
+        alert.setRoomId(alertReportDTO.roomId());
+        alert.setMeasurementType(measurementType.name());
+        alert.setThreshold(alertReportDTO.threshold());
+        alert.setActualValue(alertReportDTO.actualValue());
+        String severity = alertReportDTO.severity();
+        alert.setSeverity((severity == null || severity.isBlank()) ? "low" : severity);
+        alert.setStartTime(alertReportDTO.startTime());
+        alert.setEndTime(alertReportDTO.endTime());
+        alert.setTipId(tipId);
+
+        Alert saved = alertRepository.save(alert);
+        log.info("Threshold violation reported: roomId={} measurementType={} actualValue={} threshold={}", saved.getRoomId(), saved.getMeasurementType(), saved.getActualValue(), saved.getThreshold());
         return ResponseEntity.status(HttpStatus.CREATED).body(alertService.toDto(saved));
     }
 
