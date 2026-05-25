@@ -48,11 +48,9 @@ class AlertStateRepository:
                     direction,
                     start_time,
                     end_time,
-                    tip_id,
-                    tip_text,
                     updated_at,
                     active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
                 ON CONFLICT(room_id, warning_type) DO UPDATE SET
                     message = excluded.message,
                     threshold = excluded.threshold,
@@ -61,8 +59,6 @@ class AlertStateRepository:
                     direction = excluded.direction,
                     start_time = excluded.start_time,
                     end_time = excluded.end_time,
-                    tip_id = excluded.tip_id,
-                    tip_text = excluded.tip_text,
                     updated_at = excluded.updated_at,
                     active = excluded.active
                 """,
@@ -76,8 +72,6 @@ class AlertStateRepository:
                     alert.direction,
                     alert.start_time.isoformat(),
                     alert.end_time.isoformat() if alert.end_time else None,
-                    alert.tip_id,
-                    alert.tip_text,
                     datetime.now(timezone.utc).isoformat(),
                 ),
             )
@@ -107,9 +101,7 @@ class AlertStateRepository:
                     severity,
                     direction,
                     start_time,
-                    end_time,
-                    tip_id,
-                    tip_text
+                    end_time
                 FROM alert_states
                 WHERE room_id = ? AND warning_type = ? AND active = 1
                 """,
@@ -129,8 +121,6 @@ class AlertStateRepository:
             direction=row["direction"],
             start_time=self._parse_datetime(row["start_time"]),
             end_time=self._parse_datetime(row["end_time"]) if row["end_time"] else None,
-            tip_id=row["tip_id"],
-            tip_text=row["tip_text"],
         )
 
     def get_active_alerts(self, room_id: str | int) -> list[ActiveAlert]:
@@ -152,9 +142,7 @@ class AlertStateRepository:
                     severity,
                     direction,
                     start_time,
-                    end_time,
-                    tip_id,
-                    tip_text
+                    end_time
                 FROM alert_states
                 WHERE room_id = ? AND active = 1
                 ORDER BY warning_type
@@ -173,8 +161,6 @@ class AlertStateRepository:
                 direction=row["direction"],
                 start_time=self._parse_datetime(row["start_time"]),
                 end_time=self._parse_datetime(row["end_time"]) if row["end_time"] else None,
-                tip_id=row["tip_id"],
-                tip_text=row["tip_text"],
             )
             for row in rows
         ]

@@ -47,7 +47,7 @@ class Database:
         Creates the local database schema if it does not already exist.
 
         This includes tables for measurements, thresholds, occupancies,
-        Raspberry Pi configuration, sensor station assignments, and alert
+        Edge Device configuration, sensor station assignments, and alert
         state tracking, as well as supporting indexes and a default
         development assignment entry.
         """
@@ -153,8 +153,6 @@ class Database:
                     direction TEXT,
                     start_time TEXT NOT NULL,
                     end_time TEXT,
-                    tip_id INTEGER,
-                    tip_text TEXT,
                     updated_at TEXT NOT NULL,
                     active INTEGER NOT NULL DEFAULT 1,
                     PRIMARY KEY (room_id, warning_type)

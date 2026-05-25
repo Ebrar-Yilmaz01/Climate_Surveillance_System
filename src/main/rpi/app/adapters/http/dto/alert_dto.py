@@ -2,7 +2,7 @@
 DTOs for reporting alerts to the backend.
 
 This module defines the payload structure used to transfer alert
-information from the Raspberry Pi runtime to the backend API.
+information from the Edge Device runtime to the backend API.
 """
 
 from __future__ import annotations
@@ -26,7 +26,6 @@ class AlertReportDTO:
     severity: str
     start_time: datetime
     end_time: datetime | None = None
-    tip_id: int | None = None
     tip_text: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -44,6 +43,5 @@ class AlertReportDTO:
             "severity": self.severity,
             "startTime": self.start_time.isoformat(),
             "endTime": self.end_time.isoformat() if self.end_time else None,
-            "tipId": self.tip_id,
             "tipText": self.tip_text,
         }

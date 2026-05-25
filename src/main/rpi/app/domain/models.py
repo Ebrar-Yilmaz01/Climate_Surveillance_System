@@ -70,8 +70,6 @@ class ActiveAlert:
     direction: str
     start_time: datetime
     end_time: datetime | None = None
-    tip_id: int | None = None
-    tip_text: str | None = None
 
 
 @dataclass(slots=True)
