@@ -166,13 +166,15 @@ public class RaspberryIngestionController {
         Raspberry raspberry = raspberryRepository.findById(batch.raspberryId())
             .orElseThrow(() -> new EntityNotFoundException(RASPBERRY_NOT_FOUND));
 
-        List<Long> uploadedIds = new ArrayList<>();
+        List<Integer> uploadedIds = new ArrayList<>();
         Map<Long, AlertDTO> activeAlerts = new LinkedHashMap<>();
         for (SensorMeasurementDTO measurement : batch.measurements()) {
             Long roomId = measurement.roomId() != null ? measurement.roomId() : raspberry.getRoomId();
             if (roomId == null) {
                 continue;
             }
+
+            uploadedIds.add(measurement.localId());
 
             boolean privacyActive = occupancyService.isPrivacyActive(roomId);
             if (!privacyActive) {
@@ -183,8 +185,7 @@ public class RaspberryIngestionController {
                 dataPoint.setHumidity(measurement.humidity());
                 dataPoint.setAirQuality(measurement.airQuality());
 
-                climateDataPointService.storeClimateDataPoint(dataPoint)
-                    .ifPresent(saved -> uploadedIds.add(saved.getId()));
+                climateDataPointService.storeClimateDataPoint(dataPoint);
             }
 
             List<AlertDTO> alerts = thresholdService.checkThresholds(

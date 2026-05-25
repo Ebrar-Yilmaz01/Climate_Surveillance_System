@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 /**
  * Data transfer object representing one sensor station measurement.
  *
+ * @param localId raspberry-local measurement identifier
  * @param sensorStationId sensor station device identifier
  * @param roomId room identifier where the measurement was taken
  * @param temperature measured temperature value
@@ -15,6 +16,8 @@ import java.time.LocalDateTime;
  * @param timestamp timestamp when the measurement was recorded
  */
 public record SensorMeasurementDTO(
+    @NotNull
+    Integer localId,
     @NotNull
     String sensorStationId,
     @NotNull

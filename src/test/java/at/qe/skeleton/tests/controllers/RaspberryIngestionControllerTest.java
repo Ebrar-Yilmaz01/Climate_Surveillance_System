@@ -282,8 +282,8 @@ class RaspberryIngestionControllerTest {
         AlertDTO alertDuplicate = new AlertDTO(11L, 10L, "TEMPERATURE", 25.0, 30.0, "high", LocalDateTime.of(2026, 5, 18, 20, 5), null, 5L, "Ventilate");
         AlertDTO alert2 = new AlertDTO(12L, 10L, "HUMIDITY", 70.0, 80.0, "medium", LocalDateTime.of(2026, 5, 18, 20, 5), null, 6L, "Dehumidify");
 
-        SensorMeasurementDTO measurement1 = new SensorMeasurementDTO("s1", 10L, 24.0, 50.0, 400, LocalDateTime.of(2026, 5, 18, 20, 5));
-        SensorMeasurementDTO measurement2 = new SensorMeasurementDTO("s2", 10L, 26.0, 80.0, 900, LocalDateTime.of(2026, 5, 18, 20, 6));
+        SensorMeasurementDTO measurement1 = new SensorMeasurementDTO(101, "s1", 10L, 24.0, 50.0, 400, LocalDateTime.of(2026, 5, 18, 20, 5));
+        SensorMeasurementDTO measurement2 = new SensorMeasurementDTO(102, "s2", 10L, 26.0, 80.0, 900, LocalDateTime.of(2026, 5, 18, 20, 6));
         SensorDataBatchDTO batch = new SensorDataBatchDTO(1L, List.of(measurement1, measurement2));
 
         when(raspberryRepository.findById(1L)).thenReturn(Optional.of(raspberry));
@@ -297,8 +297,8 @@ class RaspberryIngestionControllerTest {
                         .content(objectMapper.writeValueAsString(batch)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.uploaded_ids", hasSize(2)))
-                .andExpect(jsonPath("$.uploaded_ids[0]").value(100))
-                .andExpect(jsonPath("$.uploaded_ids[1]").value(100))
+                .andExpect(jsonPath("$.uploaded_ids[0]").value(101))
+                .andExpect(jsonPath("$.uploaded_ids[1]").value(102))
                 .andExpect(jsonPath("$.alerts", hasSize(2)))
                 .andExpect(jsonPath("$.alerts[0].id").value(11))
                 .andExpect(jsonPath("$.alerts[1].id").value(12));
@@ -312,7 +312,7 @@ class RaspberryIngestionControllerTest {
         raspberry.setId(1L);
         raspberry.setRoomId(10L);
 
-        SensorMeasurementDTO measurement = new SensorMeasurementDTO("s1", 10L, 27.0, 60.0, 500, LocalDateTime.of(2026, 5, 18, 20, 10));
+        SensorMeasurementDTO measurement = new SensorMeasurementDTO(201, "s1", 10L, 27.0, 60.0, 500, LocalDateTime.of(2026, 5, 18, 20, 10));
         SensorDataBatchDTO batch = new SensorDataBatchDTO(1L, List.of(measurement));
 
         AlertDTO alert = new AlertDTO(21L, 10L, "TEMPERATURE", 25.0, 27.0, "medium", LocalDateTime.of(2026, 5, 18, 20, 10), null, 8L, "Open window");
@@ -325,7 +325,8 @@ class RaspberryIngestionControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(batch)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.uploaded_ids", hasSize(0)))
+                .andExpect(jsonPath("$.uploaded_ids", hasSize(1)))
+                .andExpect(jsonPath("$.uploaded_ids[0]").value(201))
                 .andExpect(jsonPath("$.alerts", hasSize(1)))
                 .andExpect(jsonPath("$.alerts[0].id").value(21));
 
@@ -343,6 +344,7 @@ class RaspberryIngestionControllerTest {
                   "raspberryId": 1,
                   "measurements": [
                     {
+                      "localId": 301,
                       "sensorStationId": "s1",
                       "roomId": null,
                       "temperature": 22.5,
@@ -366,14 +368,14 @@ class RaspberryIngestionControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.uploaded_ids[0]").value(200))
+                .andExpect(jsonPath("$.uploaded_ids[0]").value(301))
                 .andExpect(jsonPath("$.alerts", hasSize(0)));
     }
 
     @Test
     void submitSensorData_shouldReturnNotFoundWhenRaspberryMissing() throws Exception {
         SensorMeasurementDTO measurement = new SensorMeasurementDTO(
-                "s1", 10L, 23.0, 50.0, 400, LocalDateTime.of(2026, 5, 18, 20, 20)
+                401, "s1", 10L, 23.0, 50.0, 400, LocalDateTime.of(2026, 5, 18, 20, 20)
         );
         SensorDataBatchDTO batch = new SensorDataBatchDTO(99L, List.of(measurement));
 
