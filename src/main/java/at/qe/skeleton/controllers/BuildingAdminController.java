@@ -37,6 +37,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * REST controller for managing building structure entities as a system administrator.
  *
@@ -47,6 +49,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin")
 @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+@Slf4j
 public class BuildingAdminController {
 
     private final BuildingRepository buildingRepository;
@@ -226,7 +229,11 @@ public class BuildingAdminController {
         existingRoom.setMinOccupancy(roomUpdateDTO.minOccupancy());
 
         Room savedRoom = roomRepository.save(existingRoom);
-        raspberryChangeNotifyService.notifyOccupancyForRoom(savedRoom.getId());
+        try {
+            raspberryChangeNotifyService.notifyOccupancyForRoom(savedRoom.getId());
+        } catch (Exception ex) {
+            log.warn("Raspberry notify failed for room {}", savedRoom.getId(), ex);
+        }
         return ResponseEntity.ok(mapRoom(savedRoom));
     }
 
@@ -247,7 +254,11 @@ public class BuildingAdminController {
         existingRoom.setRoomType(roomTypeDTO.roomType());
 
         Room savedRoom = roomRepository.save(existingRoom);
-        raspberryChangeNotifyService.notifyOccupancyForRoom(savedRoom.getId());
+        try {
+            raspberryChangeNotifyService.notifyOccupancyForRoom(savedRoom.getId());
+        } catch (Exception ex) {
+            log.warn("Raspberry notify failed for room {}", savedRoom.getId(), ex);
+        }
         return ResponseEntity.ok(mapRoom(savedRoom));
     }
 
@@ -386,4 +397,3 @@ public class BuildingAdminController {
         }
     }
 }
-
