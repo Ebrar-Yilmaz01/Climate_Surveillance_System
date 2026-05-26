@@ -4,7 +4,6 @@ export const ROUTES = {
     LOGIN: "/login",
     LOGOUT: "/logout",
     DASHBOARD: "/managerdashboard",
-    THRESHOLD_SETTINGS: "/settings/thresholds",
     ROOM_DETAIL: "/room-detail",
     EMPLOYEE_DASHBOARD: "/employeedashboard",
     COMPANY_DASHBOARD: "/companydashboard",
