@@ -92,7 +92,6 @@ public class RaspberryConfigService {
             thresholdConfig.getTemperatureMin(),
             thresholdConfig.getHumidityMax(),
             thresholdConfig.getHumidityMin(),
-            thresholdConfig.getAirQualityMax(),
             thresholdConfig.getAirQualityMin()
         );
     }

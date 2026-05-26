@@ -223,17 +223,14 @@ public class RaspberryIngestionController {
         alert.setMeasurementType(measurementType.name());
         alert.setThreshold(alertReportDTO.threshold());
         alert.setActualValue(alertReportDTO.actualValue());
-        alert.setSeverity(alertReportDTO.severity() != null ? alertReportDTO.severity() : "low");
+        String severity = alertReportDTO.severity();
+        alert.setSeverity((severity == null || severity.isBlank()) ? "low" : severity);
         alert.setStartTime(alertReportDTO.startTime());
         alert.setEndTime(alertReportDTO.endTime());
         alert.setTipId(tipId);
 
         Alert saved = alertRepository.save(alert);
-        log.info("Threshold violation reported: roomId={} measurementType={} actualValue={} threshold={}",
-            saved.getRoomId(),
-            saved.getMeasurementType(),
-            saved.getActualValue(),
-            saved.getThreshold());
+        log.info("Threshold violation reported: roomId={} measurementType={} actualValue={} threshold={}", saved.getRoomId(), saved.getMeasurementType(), saved.getActualValue(), saved.getThreshold());
         return ResponseEntity.status(HttpStatus.CREATED).body(alertService.toDto(saved));
     }
 

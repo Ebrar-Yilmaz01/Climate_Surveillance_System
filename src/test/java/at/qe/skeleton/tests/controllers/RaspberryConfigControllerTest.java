@@ -147,7 +147,7 @@ class RaspberryConfigControllerTest {
     @Test
     void getThresholdsReturnsThresholdList() throws Exception {
         Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        ThresholdConfig config = createThresholdConfig(10L, 30.0, 18.0, 70.0, 30.0, 1000, 400);
+        ThresholdConfig config = createThresholdConfig(10L, 30.0, 18.0, 70.0, 30.0, 400);
 
         Mockito.when(raspberryRepository.findByDeviceId("dev-001"))
                 .thenReturn(Optional.of(raspberry));
@@ -162,7 +162,6 @@ class RaspberryConfigControllerTest {
                 .andExpect(MockMvcResultMatchers.jsonPath("$[0].temperatureMin").value(18.0))
                 .andExpect(MockMvcResultMatchers.jsonPath("$[0].humidityMax").value(70.0))
                 .andExpect(MockMvcResultMatchers.jsonPath("$[0].humidityMin").value(30.0))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].airQualityMax").value(1000))
                 .andExpect(MockMvcResultMatchers.jsonPath("$[0].airQualityMin").value(400));
     }
 
@@ -172,7 +171,7 @@ class RaspberryConfigControllerTest {
     @Test
     void getThresholdsResolvesRaspberryByDatabaseId() throws Exception {
         Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        ThresholdConfig config = createThresholdConfig(10L, 25.0, 15.0, 60.0, 20.0, 900, 300);
+        ThresholdConfig config = createThresholdConfig(10L, 25.0, 15.0, 60.0, 20.0, 300);
 
         Mockito.when(raspberryRepository.findById(1L))
                 .thenReturn(Optional.of(raspberry));
@@ -290,7 +289,7 @@ class RaspberryConfigControllerTest {
     @Test
     void getConfigReturnsBundledConfigDto() throws Exception {
         Raspberry raspberry = createRaspberry(1L, "dev-001", 10L);
-        ThresholdConfigDTO thresholdDTO = new ThresholdConfigDTO(10L, 30.0, 18.0, 70.0, 30.0, 1000, 400);
+        ThresholdConfigDTO thresholdDTO = new ThresholdConfigDTO(10L, 30.0, 18.0, 70.0, 30.0, 400);
         RoomOccupancyDTO occupancyDTO = new RoomOccupancyDTO(10L, 5, 8, false);
         RaspberryConfigDTO configDTO = new RaspberryConfigDTO(10L, thresholdDTO, List.of(), occupancyDTO, 60, 300, false);
 
@@ -496,14 +495,13 @@ class RaspberryConfigControllerTest {
      * @param tempMin    minimum temperature
      * @param humMax     maximum humidity
      * @param humMin     minimum humidity
-     * @param aqMax      maximum air quality
      * @param aqMin      minimum air quality
      * @return configured threshold entity
      */
     private ThresholdConfig createThresholdConfig(Long roomId,
                                                   Double tempMax, Double tempMin,
                                                   Double humMax, Double humMin,
-                                                  Integer aqMax, Integer aqMin) {
+                                                  Integer aqMin) {
         ThresholdConfig config = new ThresholdConfig();
         config.setId(1L);
         config.setRoomId(roomId);
@@ -511,7 +509,6 @@ class RaspberryConfigControllerTest {
         config.setTemperatureMin(tempMin);
         config.setHumidityMax(humMax);
         config.setHumidityMin(humMin);
-        config.setAirQualityMax(aqMax);
         config.setAirQualityMin(aqMin);
         return config;
     }

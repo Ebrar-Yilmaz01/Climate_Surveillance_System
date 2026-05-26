@@ -95,39 +95,39 @@ INSERT INTO room (id, name, room_type, department_id, floor, min_occupancy) VALU
 (901, 'Büro FIN-1',         'OFFICE',  9, 4, 5),
 (902, 'Besprechungsraum FIN','COMMON', 9, 4, 0),
 -- Building 3 / Dept 10 F&E
-(1001,'Büro FE-1',          'OFFICE', 10, 1, 5),
-(1002,'Büro FE-2',          'OFFICE', 10, 1, 5),
-(1003,'Laborbesprechung',   'COMMON', 10, 1, 0),
+(1001,'Büro FE-1',          'OFFICE',  10, 1, 5),
+(1002,'Büro FE-2',          'OFFICE',  10, 1, 5),
+(1003,'Laborbesprechung',   'COMMON',  10, 1, 0),
 -- Building 3 / Dept 11 Datenanalyse
-(1101,'Büro DA-1',          'OFFICE', 11, 2, 5),
-(1102,'Daten-Lab',          'COMMON', 11, 2, 0),
+(1101,'Büro DA-1',          'OFFICE',  11, 2, 5),
+(1102,'Daten-Lab',          'COMMON',  11, 2, 0),
 -- Building 3 / Dept 12 KI-Labor
-(1201,'Büro KI-1',          'OFFICE', 12, 2, 5),
-(1202,'KI-Testumgebung',    'COMMON', 12, 2, 0),
+(1201,'Büro KI-1',          'OFFICE',  12, 2, 5),
+(1202,'KI-Testumgebung',    'COMMON',  12, 2, 0),
 -- Building 3 / Dept 13 Embedded
-(1301,'Büro EMB',           'OFFICE', 13, 3, 5),
-(1302,'Hardware-Lab',       'COMMON', 13, 3, 0),
+(1301,'Büro EMB',           'OFFICE',  13, 3, 5),
+(1302,'Hardware-Lab',       'COMMON',  13, 3, 0),
 -- Building 3 / Dept 14 Netzwerktechnik
-(1401,'Büro NET',           'OFFICE', 14, 3, 5),
-(1402,'NOC-Raum',           'COMMON', 14, 3, 0),
+(1401,'Büro NET',           'OFFICE',  14, 3, 5),
+(1402,'NOC-Raum',           'COMMON',  14, 3, 0),
 -- Building 3 / Dept 15 Cybersecurity
-(1501,'Büro SEC',           'OFFICE', 15, 4, 5),
-(1502,'Pentest-Lab',        'COMMON', 15, 4, 0),
+(1501,'Büro SEC',           'OFFICE',  15, 4, 5),
+(1502,'Pentest-Lab',        'COMMON',  15, 4, 0),
 -- Building 4 / Dept 16 Verwaltung
-(1601,'Büro VW-1',          'OFFICE', 16, 1, 5),
-(1602,'Empfangsbereich',    'COMMON', 16, 1, 0),
+(1601,'Büro VW-1',          'OFFICE',  16, 1, 5),
+(1602,'Empfangsbereich',    'COMMON',  16, 1, 0),
 -- Building 4 / Dept 17 Facility
-(1701,'Büro FAC',           'OFFICE', 17, 1, 5),
-(1702,'Lagerraum',          'COMMON', 17, 0, 0),
+(1701,'Büro FAC',           'OFFICE',  17, 1, 5),
+(1702,'Lagerraum',          'COMMON',  17, 0, 0),
 -- Building 4 / Dept 18 Recht
-(1801,'Büro RCH-1',         'OFFICE', 18, 2, 5),
-(1802,'Aktenlager',         'COMMON', 18, 2, 0),
+(1801,'Büro RCH-1',         'OFFICE',  18, 2, 5),
+(1802,'Aktenlager',         'COMMON',  18, 2, 0),
 -- Building 4 / Dept 19 Strategie
-(1901,'Büro STR',           'OFFICE', 19, 3, 5),
-(1902,'Strategieraum',      'COMMON', 19, 3, 0),
+(1901,'Büro STR',           'OFFICE',  19, 3, 5),
+(1902,'Strategieraum',      'COMMON',  19, 3, 0),
 -- Building 4 / Dept 20 Buchhaltung
-(2001,'Büro BUC-1',         'OFFICE', 20, 4, 5),
-(2002,'Pausenraum Delta',   'COMMON', 20, 4, 0);
+(2001,'Büro BUC-1',         'OFFICE',  20, 4, 5),
+(2002,'Pausenraum Delta',   'COMMON',  20, 4, 0);
 
 -- =============================================================================
 -- USERS
@@ -477,32 +477,32 @@ INSERT INTO sensor_station (id, device_id, name, room_id, raspberry_id, status) 
 -- THRESHOLD CONFIGURATIONS (all monitored rooms)
 -- Upper thresholds required; lower optional but included for realism
 -- =============================================================================
-INSERT INTO threshold_config (id, room_id, temperature_max, temperature_min, humidity_max, humidity_min, air_quality_max, air_quality_min) VALUES
-                                                                                                                                               (1,  101,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (2,  102,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (3,  201,  26.0, 18.0, 65.0, 25.0, 1000, 400),
-                                                                                                                                               (4,  301,  24.0, 16.0, 70.0, 20.0, 1200, 300),  -- IT rooms run hotter
-                                                                                                                                               (5,  401,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (6,  501,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (7,  601,  25.0, 18.0, 58.0, 30.0,  950, 380),
-                                                                                                                                               (8,  701,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (9,  702,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (10, 801,  26.0, 19.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (11, 901,  25.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (12,1001,  23.0, 17.0, 55.0, 35.0,  900, 450),  -- Lab: tight control
-                                                                                                                                               (13,1002,  23.0, 17.0, 55.0, 35.0,  900, 450),
-                                                                                                                                               (14,1101,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (15,1201,  24.0, 17.0, 60.0, 28.0, 1000, 400),
-                                                                                                                                               (16,1301,  25.0, 17.0, 65.0, 25.0, 1100, 350),
-                                                                                                                                               (17,1401,  24.0, 16.0, 65.0, 25.0, 1100, 350),
-                                                                                                                                               (18,1501,  25.0, 17.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (19,1601,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (20,1701,  28.0, 15.0, 70.0, 20.0, 1200, 300),  -- Facility: wider range
-                                                                                                                                               (21,1801,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (22,1901,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (23,2001,  26.0, 18.0, 60.0, 30.0, 1000, 400),
-                                                                                                                                               (24, 103,  26.0, 16.0, 65.0, 25.0, 1000, 350),  -- Conference rooms
-                                                                                                                                               (25, 603,  26.0, 16.0, 65.0, 25.0, 1000, 350);
+INSERT INTO threshold_config (id, room_id, temperature_max, temperature_min, humidity_max, humidity_min, air_quality_min) VALUES
+    (1,  101,  26.0, 18.0, 60.0, 30.0, 400),
+    (2,  102,  26.0, 18.0, 60.0, 30.0, 400),
+    (3,  201,  26.0, 18.0, 65.0, 25.0, 400),
+    (4,  301,  24.0, 16.0, 70.0, 20.0, 300),  -- IT rooms run hotter
+    (5,  401,  26.0, 18.0, 60.0, 30.0, 400),
+    (6,  501,  26.0, 18.0, 60.0, 30.0, 400),
+    (7,  601,  25.0, 18.0, 58.0, 30.0, 380),
+    (8,  701,  26.0, 18.0, 60.0, 30.0, 400),
+    (9,  702,  26.0, 18.0, 60.0, 30.0, 400),
+    (10, 801,  26.0, 19.0, 60.0, 30.0, 400),
+    (11, 901,  25.0, 18.0, 60.0, 30.0, 400),
+    (12,1001,  23.0, 17.0, 55.0, 35.0, 450),  -- Lab: tight control
+    (13,1002,  23.0, 17.0, 55.0, 35.0, 450),
+    (14,1101,  26.0, 18.0, 60.0, 30.0, 400),
+    (15,1201,  24.0, 17.0, 60.0, 28.0, 400),
+    (16,1301,  25.0, 17.0, 65.0, 25.0, 350),
+    (17,1401,  24.0, 16.0, 65.0, 25.0, 350),
+    (18,1501,  25.0, 17.0, 60.0, 30.0, 400),
+    (19,1601,  26.0, 18.0, 60.0, 30.0, 400),
+    (20,1701,  28.0, 15.0, 70.0, 20.0, 300),  -- Facility: wider range
+    (21,1801,  26.0, 18.0, 60.0, 30.0, 400),
+    (22,1901,  26.0, 18.0, 60.0, 30.0, 400),
+    (23,2001,  26.0, 18.0, 60.0, 30.0, 400),
+    (24, 103,  26.0, 16.0, 65.0, 25.0, 350),  -- Conference rooms
+    (25, 603,  26.0, 16.0, 65.0, 25.0, 350);
 
 -- =============================================================================
 -- TIPS (created by building admins, referenced by alerts)
@@ -589,7 +589,7 @@ SELECT
         + (RANDOM() - 0.5) * 1.5
     )::numeric, 2),
     ROUND((
-        47.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
+        47.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
         + (RANDOM() - 0.5) * 4.0
     )::numeric, 2),
     550 + CAST(RANDOM() * 400 AS INT),
@@ -971,11 +971,7 @@ INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, sever
 (18, 1001,'HUMIDITY',    55.0, 58.3, 'WARNING', '2023-10-05 08:30:00', '2023-10-05 09:45:00', 8),
 -- Humidity too low (winter dry air)
 (19, 101, 'HUMIDITY',    30.0, 26.1, 'WARNING', '2023-01-09 09:00:00', '2023-01-09 12:00:00', 4),
-(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4),
--- Currently active alerts (end_time NULL)
-(21, 101, 'TEMPERATURE', 26.0, 27.2, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '2 hours',   NULL, 1),
-(22, 603, 'AIR_QUALITY', 1000.0, 1175.0, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '30 minutes', NULL, 9),
-(23, 1201,'HUMIDITY',    60.0, 63.5, 'WARNING', CURRENT_TIMESTAMP - INTERVAL '1 hour',    NULL, 3);
+(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4);
 
 -- =============================================================================
 -- FINAL: Repair self-referencing CREATE_USER_ID for admin
@@ -984,3 +980,27 @@ UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME='admin')
 WHERE CREATE_USER_ID IS NULL OR CREATE_USER_ID = ID;
 
 ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
+
+SELECT setval(pg_get_serial_sequence('building', 'id'), COALESCE(MAX(id), 1)) FROM building;
+
+SELECT setval(pg_get_serial_sequence('department', 'id'), COALESCE(MAX(id), 1)) FROM department;
+
+SELECT setval(pg_get_serial_sequence('room', 'id'), COALESCE(MAX(id), 1)) FROM room;
+
+SELECT setval(pg_get_serial_sequence('tip', 'id'), COALESCE(MAX(id), 1)) FROM tip;
+
+SELECT setval(pg_get_serial_sequence('raspberry', 'id'), COALESCE(MAX(id), 1)) FROM raspberry;
+
+SELECT setval(pg_get_serial_sequence('sensor_station', 'id'), COALESCE(MAX(id), 1)) FROM sensor_station;
+
+SELECT setval(pg_get_serial_sequence('threshold_config', 'id'), COALESCE(MAX(id), 1)) FROM threshold_config;
+
+SELECT setval(pg_get_serial_sequence('absence', 'id'), COALESCE(MAX(id), 1)) FROM absence;
+
+SELECT setval(pg_get_serial_sequence('alert', 'id'), COALESCE(MAX(id), 1)) FROM alert;
+
+SELECT setval(pg_get_serial_sequence('userx', 'id'), COALESCE(MAX(id), 1)) FROM userx;
+
+CREATE UNIQUE INDEX uq_alert_one_open_per_room_type
+    ON alert (room_id, measurement_type)
+    WHERE end_time IS NULL;

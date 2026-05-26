@@ -74,13 +74,12 @@ class ClimateConfigServiceTest {
         thresholdConfig.setHumidityMin(30.0);
         thresholdConfig.setHumidityMax(60.0);
         thresholdConfig.setAirQualityMin(0);
-        thresholdConfig.setAirQualityMax(100);
 
         validThresholdDTO = new ThresholdConfigDTO(
                 ROOM_ID,
                 26.0, 18.0,
                 60.0, 30.0,
-                100, 0
+                0
         );
 
         tip = new Tip();
@@ -112,7 +111,6 @@ class ClimateConfigServiceTest {
             assertThat(result.humidityMin()).isEqualTo(30.0);
             assertThat(result.humidityMax()).isEqualTo(60.0);
             assertThat(result.airQualityMin()).isZero();
-            assertThat(result.airQualityMax()).isEqualTo(100);
         }
 
         @Test
@@ -191,7 +189,7 @@ class ClimateConfigServiceTest {
         @Test
         @DisplayName("wirft 400 wenn temperatureMin > temperatureMax")
         void invalidTemperatureRange() {
-            ThresholdConfigDTO invalid = new ThresholdConfigDTO(ROOM_ID, 20.0, 25.0, 60.0, 30.0, 100, 0);
+            ThresholdConfigDTO invalid = new ThresholdConfigDTO(ROOM_ID, 20.0, 25.0, 60.0, 30.0, 0);
             when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
 
             assertThatThrownBy(() -> climateConfigService.upsertThresholds(ROOM_ID, invalid))
@@ -206,7 +204,7 @@ class ClimateConfigServiceTest {
         @Test
         @DisplayName("wirft 400 wenn humidityMin > humidityMax")
         void invalidHumidityRange() {
-            ThresholdConfigDTO invalid = new ThresholdConfigDTO(ROOM_ID, 26.0, 18.0, 30.0, 60.0, 100, 0);
+            ThresholdConfigDTO invalid = new ThresholdConfigDTO(ROOM_ID, 26.0, 18.0, 30.0, 60.0, 0);
             when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
 
             assertThatThrownBy(() -> climateConfigService.upsertThresholds(ROOM_ID, invalid))
@@ -219,24 +217,9 @@ class ClimateConfigServiceTest {
         }
 
         @Test
-        @DisplayName("wirft 400 wenn airQualityMin > airQualityMax")
-        void invalidAirQualityRange() {
-            ThresholdConfigDTO invalid = new ThresholdConfigDTO(ROOM_ID, 26.0, 18.0, 60.0, 30.0, 50, 80);
-            when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
-
-            assertThatThrownBy(() -> climateConfigService.upsertThresholds(ROOM_ID, invalid))
-                    .isInstanceOf(ResponseStatusException.class)
-                    .satisfies(ex -> {
-                        ResponseStatusException rse = (ResponseStatusException) ex;
-                        assertThat(rse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-                        assertThat(rse.getReason()).contains("airQualityMin");
-                    });
-        }
-
-        @Test
         @DisplayName("akzeptiert null für optionale Min-Werte")
         void nullMinValuesAreAccepted() {
-            ThresholdConfigDTO withNulls = new ThresholdConfigDTO(ROOM_ID, 26.0, null, 60.0, null, 100, null);
+            ThresholdConfigDTO withNulls = new ThresholdConfigDTO(ROOM_ID, 26.0, null, 60.0, null, null);
             when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
             when(thresholdConfigRepository.findByRoomId(ROOM_ID)).thenReturn(Optional.of(thresholdConfig));
             when(thresholdConfigRepository.save(any())).thenReturn(thresholdConfig);
@@ -249,7 +232,7 @@ class ClimateConfigServiceTest {
         @Test
         @DisplayName("akzeptiert Min == Max (Grenzwert)")
         void minEqualsMaxIsValid() {
-            ThresholdConfigDTO boundary = new ThresholdConfigDTO(ROOM_ID, 22.0, 22.0, 50.0, 50.0, 50, 50);
+            ThresholdConfigDTO boundary = new ThresholdConfigDTO(ROOM_ID, 22.0, 22.0, 50.0, 50.0, 50);
             when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
             when(thresholdConfigRepository.findByRoomId(ROOM_ID)).thenReturn(Optional.of(thresholdConfig));
             when(thresholdConfigRepository.save(any())).thenReturn(thresholdConfig);

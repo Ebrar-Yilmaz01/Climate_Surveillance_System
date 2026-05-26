@@ -14,10 +14,13 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * Service implementing employee-scoped absence management.
  */
 @Service
+@Slf4j
 public class AbsenceService {
 
     private final AbsenceRepository absenceRepository;
@@ -140,7 +143,11 @@ public class AbsenceService {
             .map(Userx::getRoomId)
             .ifPresent(roomId -> {
                 occupancyService.calculateCurrentOccupancy(roomId);
-                raspberryChangeNotifyService.notifyOccupancyForRoom(roomId);
+                try {
+                    raspberryChangeNotifyService.notifyOccupancyForRoom(roomId);
+                } catch (Exception ex) {
+                    log.warn("Raspberry notify failed for room {}", roomId, ex);
+                }
             });
     }
 
@@ -154,4 +161,3 @@ public class AbsenceService {
         return new AbsenceDTO(absence.getId(), absence.getStartDate(), absence.getEndDate(), absence.getType());
     }
 }
-

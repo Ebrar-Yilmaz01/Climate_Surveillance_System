@@ -64,7 +64,7 @@ public class ThresholdService {
             MeasurementType.AIR_QUALITY,
             airQuality != null ? airQuality.doubleValue() : null,
             config.getAirQualityMin() != null ? config.getAirQualityMin().doubleValue() : null,
-            config.getAirQualityMax() != null ? config.getAirQualityMax().doubleValue() : null
+            null
         );
 
         return alertService.getActiveAlerts(roomId).stream().map(alertService::toDto).toList();

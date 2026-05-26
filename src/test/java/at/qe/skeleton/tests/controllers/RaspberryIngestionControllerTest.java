@@ -136,7 +136,7 @@ class RaspberryIngestionControllerTest {
 
         RaspberryConfigDTO config = new RaspberryConfigDTO(
                 10L,
-                new ThresholdConfigDTO(10L, 28.0, 18.0, 70.0, 30.0, 1200, 300),
+                new ThresholdConfigDTO(10L, 28.0, 18.0, 70.0, 30.0, 300),
                 List.of(),
                 new RoomOccupancyDTO(10L, 5, 3, true),
                 30,
@@ -230,7 +230,7 @@ class RaspberryIngestionControllerTest {
 
         RaspberryConfigDTO config = new RaspberryConfigDTO(
                 10L,
-                new ThresholdConfigDTO(10L, 28.0, 18.0, 70.0, 30.0, 1200, 300),
+                new ThresholdConfigDTO(10L, 28.0, 18.0, 70.0, 30.0, 300),
                 List.of(),
                 new RoomOccupancyDTO(10L, 5, 2, false),
                 null,
