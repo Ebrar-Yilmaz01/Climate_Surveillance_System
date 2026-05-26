@@ -10,17 +10,27 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from http.client import RemoteDisconnected
 from typing import Any
 
 import requests
 from requests import Response
-from requests.exceptions import ConnectionError, ConnectTimeout, HTTPError, ReadTimeout, Timeout
+from requests.exceptions import (
+    ConnectionError,
+    ConnectTimeout,
+    HTTPError,
+    ReadTimeout,
+    Timeout,
+)
 
 from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
-from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
-from app.adapters.http.dto.registration_dto import RaspberryRegistrationDTO, RegistrationResponseDTO
 from app.adapters.http.dto.measurement_dto import SensorDataBatchDTO, SensorMeasurementDTO
+from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
+from app.adapters.http.dto.registration_dto import (
+    RaspberryRegistrationDTO,
+    RegistrationResponseDTO,
+)
 from app.adapters.http.dto.sensor_station_assignment_dto import SensorStationAssignmentDTO
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 
@@ -54,6 +64,26 @@ class BackendClient:
 
     def _request_timeout(self) -> tuple[float, float]:
         return (self.connect_timeout_seconds, self.read_timeout_seconds)
+
+    def _is_remote_disconnect(self, exc: ConnectionError) -> bool:
+        current: BaseException | None = exc
+        while current is not None:
+            if isinstance(current, RemoteDisconnected):
+                return True
+            current = current.__cause__ or current.__context__
+        return "Remote end closed connection without response" in str(exc)
+
+    def _response_preview(self, response: Response | None, max_len: int = 300) -> str | None:
+        if response is None:
+            return None
+        try:
+            text = response.text
+        except Exception:
+            return None
+        if not text:
+            return None
+        text = " ".join(text.split())
+        return text[:max_len]
 
     def _get(
         self,
@@ -108,22 +138,32 @@ class BackendClient:
                 params,
             )
             raise
-        except HTTPError:
-            logger.exception(
-                "HTTP GET returned error status url=%s device_id=%s params=%s",
+        except HTTPError as exc:
+            logger.error(
+                "HTTP GET returned error status url=%s device_id=%s params=%s status=%s response_preview=%s",
                 url,
                 self.device_id,
                 params,
+                exc.response.status_code if exc.response is not None else None,
+                self._response_preview(exc.response),
             )
             raise
-        except ConnectionError:
-            logger.warning(
-                "HTTP GET connection error url=%s device_id=%s params=%s",
-                url,
-                self.device_id,
-                params,
-                exc_info=True,
-            )
+        except ConnectionError as exc:
+            if self._is_remote_disconnect(exc):
+                logger.warning(
+                    "HTTP GET aborted by backend before response url=%s device_id=%s params=%s",
+                    url,
+                    self.device_id,
+                    params,
+                )
+            else:
+                logger.warning(
+                    "HTTP GET connection error url=%s device_id=%s params=%s error=%s",
+                    url,
+                    self.device_id,
+                    params,
+                    exc,
+                )
             raise
         except Timeout:
             logger.warning(
@@ -131,7 +171,6 @@ class BackendClient:
                 url,
                 self.device_id,
                 params,
-                exc_info=True,
             )
             raise
 
@@ -169,40 +208,53 @@ class BackendClient:
             return response
         except ConnectTimeout:
             logger.warning(
-                "HTTP POST connect timeout url=%s device_id=%s",
-                url,
-                self.device_id,
-            )
-            raise
-        except ReadTimeout:
-            logger.warning(
-                "HTTP POST read timeout url=%s device_id=%s",
-                url,
-                self.device_id,
-            )
-            raise
-        except HTTPError:
-            logger.exception(
-                "HTTP POST returned error status url=%s device_id=%s payload=%s",
+                "HTTP POST connect timeout url=%s device_id=%s payload=%s",
                 url,
                 self.device_id,
                 payload,
             )
             raise
-        except ConnectionError:
+        except ReadTimeout:
             logger.warning(
-                "HTTP POST connection error url=%s device_id=%s",
+                "HTTP POST read timeout url=%s device_id=%s payload=%s",
                 url,
                 self.device_id,
-                exc_info=True,
+                payload,
             )
+            raise
+        except HTTPError as exc:
+            logger.error(
+                "HTTP POST returned error status url=%s device_id=%s status=%s payload=%s response_preview=%s",
+                url,
+                self.device_id,
+                exc.response.status_code if exc.response is not None else None,
+                payload,
+                self._response_preview(exc.response),
+            )
+            raise
+        except ConnectionError as exc:
+            if self._is_remote_disconnect(exc):
+                logger.warning(
+                    "HTTP POST aborted by backend before response url=%s device_id=%s payload=%s",
+                    url,
+                    self.device_id,
+                    payload,
+                )
+            else:
+                logger.warning(
+                    "HTTP POST connection error url=%s device_id=%s payload=%s error=%s",
+                    url,
+                    self.device_id,
+                    payload,
+                    exc,
+                )
             raise
         except Timeout:
             logger.warning(
-                "HTTP POST timeout url=%s device_id=%s",
+                "HTTP POST timeout url=%s device_id=%s payload=%s",
                 url,
                 self.device_id,
-                exc_info=True,
+                payload,
             )
             raise
 
@@ -391,7 +443,33 @@ class BackendClient:
         if connected_sensors is not None:
             payload["connectedSensors"] = int(connected_sensors)
 
-        response = self._post("/api/raspberry/heartbeat", payload)
+        try:
+            response = self._post("/api/raspberry/heartbeat", payload)
+        except ConnectionError as exc:
+            if self._is_remote_disconnect(exc):
+                logger.warning(
+                    "Heartbeat could not be delivered because backend closed the connection before sending a response raspberry_id=%s status=%s connected_sensors=%s",
+                    raspberry_id,
+                    status,
+                    connected_sensors,
+                )
+            else:
+                logger.warning(
+                    "Heartbeat could not be delivered because backend was unreachable or connection failed raspberry_id=%s status=%s connected_sensors=%s error=%s",
+                    raspberry_id,
+                    status,
+                    connected_sensors,
+                    exc,
+                )
+            raise
+        except Timeout:
+            logger.warning(
+                "Heartbeat timed out waiting for backend response raspberry_id=%s status=%s connected_sensors=%s",
+                raspberry_id,
+                status,
+                connected_sensors,
+            )
+            raise
 
         logger.info(
             "Sent heartbeat raspberry_id=%s status=%s connected_sensors=%s",

@@ -8,8 +8,8 @@ Requires=docker.service
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/climatecanary-rpi
-ExecStart=/usr/bin/docker compose -f /opt/climatecanary-rpi/docker.rpi.yml up -d --build
-ExecStop=/usr/bin/docker compose -f /opt/climatecanary-rpi/docker.rpi.yml down
+ExecStart=/usr/bin/docker compose -f /opt/climatecanary-rpi/docker-compose.rpi.yml up -d
+ExecStop=/usr/bin/docker compose -f /opt/climatecanary-rpi/docker-compose.rpi.yml down
 TimeoutStartSec=0
 
 [Install]

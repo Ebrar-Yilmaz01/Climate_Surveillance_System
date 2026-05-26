@@ -21,7 +21,6 @@ COPY src/main/rpi/requirements.txt ./requirements.txt
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY src ./src
-COPY src/main/rpi/conf.yaml ./conf.yaml
 
 RUN mkdir -p /app/data /app/logs
 

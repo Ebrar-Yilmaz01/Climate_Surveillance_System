@@ -13,7 +13,7 @@ services:
       PYTHONPATH: /app/src:/app/src/main/rpi
       DBUS_SYSTEM_BUS_ADDRESS: unix:path=/run/dbus/system_bus_socket
     volumes:
-      - ./src/main/rpi/conf.yaml:/app/conf.yaml:ro
+      - ./conf.yaml:/app/conf.yaml:ro
       - ./data:/app/data
       - ./logs:/app/logs
       - /run/dbus:/run/dbus:ro
