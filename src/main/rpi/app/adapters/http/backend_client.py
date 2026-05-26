@@ -13,6 +13,8 @@ from datetime import datetime
 from typing import Any
 
 import requests
+from requests import Response
+from requests.exceptions import ConnectionError, ConnectTimeout, HTTPError, ReadTimeout, Timeout
 
 from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
@@ -41,18 +43,23 @@ class BackendClient:
 
         :param base_url: backend base URL
         :param device_id: logical Raspberry Pi device identifier
-        :param timeout_seconds: request timeout in seconds
+        :param timeout_seconds: read timeout in seconds
         """
         self.base_url = base_url.rstrip("/")
         self.device_id = device_id
         self.timeout_seconds = timeout_seconds
+        self.connect_timeout_seconds = 2.0
+        self.read_timeout_seconds = timeout_seconds
         self.session = requests.Session()
+
+    def _request_timeout(self) -> tuple[float, float]:
+        return (self.connect_timeout_seconds, self.read_timeout_seconds)
 
     def _get(
         self,
         path: str,
         params: dict[str, Any] | None = None,
-    ) -> requests.Response:
+    ) -> Response:
         """
         Executes a GET request against the backend.
 
@@ -62,19 +69,21 @@ class BackendClient:
         :raises requests.RequestException: if the request fails
         """
         url = f"{self.base_url}{path}"
+        timeout = self._request_timeout()
+
         logger.info(
             "HTTP GET start url=%s device_id=%s params=%s timeout=%s",
             url,
             self.device_id,
             params,
-            self.timeout_seconds,
+            timeout,
         )
 
         try:
             response = self.session.get(
                 url,
                 params=params,
-                timeout=self.timeout_seconds,
+                timeout=timeout,
             )
             logger.info(
                 "HTTP GET response url=%s status=%s",
@@ -83,16 +92,50 @@ class BackendClient:
             )
             response.raise_for_status()
             return response
-        except requests.RequestException:
-            logger.exception(
-                "HTTP GET failed url=%s device_id=%s params=%s",
+        except ConnectTimeout:
+            logger.warning(
+                "HTTP GET connect timeout url=%s device_id=%s params=%s",
                 url,
                 self.device_id,
                 params,
             )
             raise
+        except ReadTimeout:
+            logger.warning(
+                "HTTP GET read timeout url=%s device_id=%s params=%s",
+                url,
+                self.device_id,
+                params,
+            )
+            raise
+        except HTTPError:
+            logger.exception(
+                "HTTP GET returned error status url=%s device_id=%s params=%s",
+                url,
+                self.device_id,
+                params,
+            )
+            raise
+        except ConnectionError:
+            logger.warning(
+                "HTTP GET connection error url=%s device_id=%s params=%s",
+                url,
+                self.device_id,
+                params,
+                exc_info=True,
+            )
+            raise
+        except Timeout:
+            logger.warning(
+                "HTTP GET timeout url=%s device_id=%s params=%s",
+                url,
+                self.device_id,
+                params,
+                exc_info=True,
+            )
+            raise
 
-    def _post(self, path: str, payload: dict[str, Any]) -> requests.Response:
+    def _post(self, path: str, payload: dict[str, Any]) -> Response:
         """
         Executes a POST request against the backend.
 
@@ -102,18 +145,20 @@ class BackendClient:
         :raises requests.RequestException: if the request fails
         """
         url = f"{self.base_url}{path}"
+        timeout = self._request_timeout()
+
         logger.info(
             "HTTP POST start url=%s device_id=%s timeout=%s",
             url,
             self.device_id,
-            self.timeout_seconds,
+            timeout,
         )
 
         try:
             response = self.session.post(
                 url,
                 json=payload,
-                timeout=self.timeout_seconds,
+                timeout=timeout,
             )
             logger.info(
                 "HTTP POST response url=%s status=%s",
@@ -122,11 +167,42 @@ class BackendClient:
             )
             response.raise_for_status()
             return response
-        except requests.RequestException:
-            logger.exception(
-                "HTTP POST failed url=%s device_id=%s",
+        except ConnectTimeout:
+            logger.warning(
+                "HTTP POST connect timeout url=%s device_id=%s",
                 url,
                 self.device_id,
+            )
+            raise
+        except ReadTimeout:
+            logger.warning(
+                "HTTP POST read timeout url=%s device_id=%s",
+                url,
+                self.device_id,
+            )
+            raise
+        except HTTPError:
+            logger.exception(
+                "HTTP POST returned error status url=%s device_id=%s payload=%s",
+                url,
+                self.device_id,
+                payload,
+            )
+            raise
+        except ConnectionError:
+            logger.warning(
+                "HTTP POST connection error url=%s device_id=%s",
+                url,
+                self.device_id,
+                exc_info=True,
+            )
+            raise
+        except Timeout:
+            logger.warning(
+                "HTTP POST timeout url=%s device_id=%s",
+                url,
+                self.device_id,
+                exc_info=True,
             )
             raise
 

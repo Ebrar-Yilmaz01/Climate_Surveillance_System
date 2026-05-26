@@ -13,6 +13,8 @@ import logging
 from dataclasses import dataclass, fields
 from typing import Any
 
+import requests
+
 from app.adapters.db.config_repo import ConfigRepository
 from app.adapters.db.measurement_repo import MeasurementRepository
 from app.adapters.db.occupancy_repo import OccupancyRepository
@@ -158,9 +160,27 @@ class SyncService:
                 raspberry_id=raspberry_id,
                 measurements=measurement_dtos,
             )
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            logger.warning(
+                "Backend unavailable while uploading pending measurements for raspberry=%s; keeping measurements buffered locally",
+                raspberry_id,
+                exc_info=True,
+            )
+            return 0
+        except requests.exceptions.HTTPError:
+            logger.exception(
+                "Backend rejected pending measurement upload for raspberry=%s",
+                raspberry_id,
+            )
+            return 0
         except Exception:
             logger.exception(
-                "Failed to upload pending measurements for raspberry=%s",
+                "Unexpected error while uploading pending measurements for raspberry=%s",
                 raspberry_id,
             )
             return 0
@@ -231,6 +251,22 @@ class SyncService:
                 raspberry_id,
                 len(thresholds),
             )
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            logger.warning(
+                "Threshold sync skipped because backend is unreachable for raspberry=%s",
+                raspberry_id,
+                exc_info=True,
+            )
+        except requests.exceptions.HTTPError:
+            logger.exception(
+                "Threshold sync failed with backend HTTP error for raspberry=%s",
+                raspberry_id,
+            )
         except Exception:
             logger.exception("Threshold sync failed for raspberry=%s", raspberry_id)
 
@@ -253,6 +289,22 @@ class SyncService:
                 "Occupancy sync completed for raspberry=%s with %s entries",
                 raspberry_id,
                 len(occupancies),
+            )
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            logger.warning(
+                "Occupancy sync skipped because backend is unreachable for raspberry=%s",
+                raspberry_id,
+                exc_info=True,
+            )
+        except requests.exceptions.HTTPError:
+            logger.exception(
+                "Occupancy sync failed with backend HTTP error for raspberry=%s",
+                raspberry_id,
             )
         except Exception:
             logger.exception("Occupancy sync failed for raspberry=%s", raspberry_id)
@@ -282,6 +334,22 @@ class SyncService:
                 raspberry_id,
                 len(assignments),
             )
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            logger.warning(
+                "Sensor station assignment sync skipped because backend is unreachable for raspberry=%s",
+                raspberry_id,
+                exc_info=True,
+            )
+        except requests.exceptions.HTTPError:
+            logger.exception(
+                "Sensor station assignment sync failed with backend HTTP error for raspberry=%s",
+                raspberry_id,
+            )
         except Exception:
             logger.exception(
                 "Sensor station assignment sync failed for raspberry=%s",
@@ -304,6 +372,22 @@ class SyncService:
             await self.save_full_config(config)
             self.pending_updates.config = False
             logger.info("Config sync completed for raspberry=%s", raspberry_id)
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            logger.warning(
+                "Config sync skipped because backend is unreachable for raspberry=%s",
+                raspberry_id,
+                exc_info=True,
+            )
+        except requests.exceptions.HTTPError:
+            logger.exception(
+                "Config sync failed with backend HTTP error for raspberry=%s",
+                raspberry_id,
+            )
         except Exception:
             logger.exception("Config sync failed for raspberry=%s", raspberry_id)
 
@@ -337,12 +421,36 @@ class SyncService:
                 status=status,
                 connected_sensors=connected_sensors,
             )
-        except Exception:
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            logger.warning(
+                "Heartbeat skipped because backend is unreachable for raspberry=%s; continuing with local state",
+                raspberry_id,
+                exc_info=True,
+            )
+            self.pending_updates.config = True
+            self.pending_updates.thresholds = True
+            self.pending_updates.occupancy = True
+            self.pending_updates.sensor_station_assignments = True
+            return False
+        except requests.exceptions.HTTPError:
             logger.exception(
-                "Heartbeat config sync failed for raspberry=%s",
+                "Heartbeat failed with backend HTTP error for raspberry=%s",
                 raspberry_id,
             )
-            raise
+            self.pending_updates.config = True
+            return False
+        except Exception:
+            logger.exception(
+                "Heartbeat config sync failed unexpectedly for raspberry=%s",
+                raspberry_id,
+            )
+            self.pending_updates.config = True
+            return False
 
         if config_dto is None:
             logger.debug("Heartbeat returned no config for raspberry=%s", raspberry_id)
