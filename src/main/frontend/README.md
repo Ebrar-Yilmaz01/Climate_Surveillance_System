@@ -1,70 +1,110 @@
-# Getting Started with Create React App
+# Core Frontend Features
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Log in with the username / password: mgmt_ceo / passwd. Assign the mgmt_ceo to a room.
 
-## Available Scripts
 
-In the project directory, you can run:
-# npm install recharts
-### `npm start`
+### Supported Roles
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- SYSTEM_ADMIN
+- BUILDING_ADMIN
+- DEPARTMENT_HEAD
+- MANAGEMENT
+- EMPLOYEE
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+# System Admin
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## User Management
 
-### `npm run build`
+- Create/Edit users
+- Disable / enable users
+- Assign roles / room to users
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Building Management
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- Create/Edit/Delete buildings, departments and rooms
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+# Device Management
 
-### `npm run eject`
+## Edge Devices
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+- Create/Edit edge devices
+- Assign rooms
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Sensor Stations
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+- Create/Edit sensor stations
+- Assign rooms
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+---
 
-## Learn More
+# Employee Dashboard
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Absence Management
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- Overview of assigned room and common workplaces of your department
+- Create/Delete absences
 
-### Code Splitting
+## Room Visibility
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+- View assigned room
+- View common areas in your department
 
-### Analyzing the Bundle Size
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+# Manager Dashboard
 
-### Making a Progressive Web App
+## Department Monitoring
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+- Department occupancy
+- Alerts
+- Room overview
+- Employee absences
 
-### Advanced Configuration
+## KPI Monitoring
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+- Temperature overview
+- Humidity overview
+- Air quality overview
 
-### Deployment
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+# Department Head Dashboard
 
-### `npm run build` fails to minify
+- Overview of your department
+- Overview of all alerts
+- Overview of average Room Quality
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+---
+
+# Building Admin
+
+- Data of all rooms
+- Configures threshold for edge devices
+- Manages tips
+
+
+---
+
+
+# Technology Stack
+
+## Frontend
+
+- React
+- TypeScript
+- Axios
+
+## Backend
+
+- Spring Boot
+- Spring Security
+- JWT Authentication
+
+## Database
+
+- H2 Database
+- JPA / Hibernate
+
+---
