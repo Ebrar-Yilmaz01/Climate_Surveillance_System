@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Room, Thresholds, getAllRooms, getThresholds, saveThresholds } from "../services/climateApi";
+import { Room, Thresholds, getAllRooms, getThresholds, saveThresholds } from "../utilities/climateApi";
 import { useNavigate } from "react-router-dom";
 import NavbarComponent from "../components/NavbarComponent";
 import {FooterComponent} from "../components/FooterComponent";
@@ -155,7 +155,7 @@ const ThresholdSettings: React.FC<ThresholdSettingsProps> = ({ onBack }) => {
               background:  selectedRoom.id === room.id ? "#1e293b" : "transparent",
               borderLeft:  selectedRoom.id === room.id ? "3px solid #60a5fa" : "3px solid transparent",
               transition: "all .1s",
-            }}>
+            }} role="button">
               {room.name}
             </div>
           ))}
