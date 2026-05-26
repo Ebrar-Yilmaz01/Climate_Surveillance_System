@@ -37,6 +37,14 @@ from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 logger = logging.getLogger(__name__)
 
 
+class BackendUnavailableError(Exception):
+    """
+    Raised when the backend cannot be reached over the network.
+    """
+
+    pass
+
+
 class BackendClient:
     """
     Client for HTTP communication with the ClimateCanary backend.
@@ -85,6 +93,12 @@ class BackendClient:
         text = " ".join(text.split())
         return text[:max_len]
 
+    def _backend_unreachable_message(self, url: str) -> str:
+        return (
+            f"Backend unter {self.base_url} ist aktuell nicht erreichbar. "
+            f"Anfrage an {url} konnte nicht aufgebaut werden."
+        )
+
     def _get(
         self,
         path: str,
@@ -96,7 +110,8 @@ class BackendClient:
         :param path: backend path relative to the base URL
         :param params: optional query parameters
         :return: successful HTTP response
-        :raises requests.RequestException: if the request fails
+        :raises BackendUnavailableError: if the backend is unreachable
+        :raises requests.RequestException: if another request error occurs
         """
         url = f"{self.base_url}{path}"
         timeout = self._request_timeout()
@@ -122,22 +137,27 @@ class BackendClient:
             )
             response.raise_for_status()
             return response
-        except ConnectTimeout:
+        except ConnectTimeout as exc:
+            message = self._backend_unreachable_message(url)
             logger.warning(
-                "HTTP GET connect timeout url=%s device_id=%s params=%s",
-                url,
+                "%s device_id=%s params=%s reason=connect-timeout",
+                message,
                 self.device_id,
                 params,
             )
-            raise
-        except ReadTimeout:
+            raise BackendUnavailableError(message) from exc
+        except ReadTimeout as exc:
+            message = (
+                f"Backend unter {self.base_url} antwortet zu langsam. "
+                f"GET {url} hat das Timeout überschritten."
+            )
             logger.warning(
-                "HTTP GET read timeout url=%s device_id=%s params=%s",
-                url,
+                "%s device_id=%s params=%s reason=read-timeout",
+                message,
                 self.device_id,
                 params,
             )
-            raise
+            raise BackendUnavailableError(message) from exc
         except HTTPError as exc:
             logger.error(
                 "HTTP GET returned error status url=%s device_id=%s params=%s status=%s response_preview=%s",
@@ -150,29 +170,38 @@ class BackendClient:
             raise
         except ConnectionError as exc:
             if self._is_remote_disconnect(exc):
+                message = (
+                    f"Backend unter {self.base_url} hat die Verbindung vorzeitig geschlossen. "
+                    f"GET {url} konnte nicht abgeschlossen werden."
+                )
                 logger.warning(
-                    "HTTP GET aborted by backend before response url=%s device_id=%s params=%s",
-                    url,
+                    "%s device_id=%s params=%s reason=remote-disconnect",
+                    message,
                     self.device_id,
                     params,
                 )
             else:
+                message = self._backend_unreachable_message(url)
                 logger.warning(
-                    "HTTP GET connection error url=%s device_id=%s params=%s error=%s",
-                    url,
+                    "%s device_id=%s params=%s error=%s",
+                    message,
                     self.device_id,
                     params,
                     exc,
                 )
-            raise
-        except Timeout:
+            raise BackendUnavailableError(message) from exc
+        except Timeout as exc:
+            message = (
+                f"Backend unter {self.base_url} hat nicht rechtzeitig geantwortet. "
+                f"GET {url} lief ins Timeout."
+            )
             logger.warning(
-                "HTTP GET timeout url=%s device_id=%s params=%s",
-                url,
+                "%s device_id=%s params=%s reason=timeout",
+                message,
                 self.device_id,
                 params,
             )
-            raise
+            raise BackendUnavailableError(message) from exc
 
     def _post(self, path: str, payload: dict[str, Any]) -> Response:
         """
@@ -181,7 +210,8 @@ class BackendClient:
         :param path: backend path relative to the base URL
         :param payload: JSON request payload
         :return: successful HTTP response
-        :raises requests.RequestException: if the request fails
+        :raises BackendUnavailableError: if the backend is unreachable
+        :raises requests.RequestException: if another request error occurs
         """
         url = f"{self.base_url}{path}"
         timeout = self._request_timeout()
@@ -206,22 +236,27 @@ class BackendClient:
             )
             response.raise_for_status()
             return response
-        except ConnectTimeout:
+        except ConnectTimeout as exc:
+            message = self._backend_unreachable_message(url)
             logger.warning(
-                "HTTP POST connect timeout url=%s device_id=%s payload=%s",
-                url,
+                "%s device_id=%s payload=%s reason=connect-timeout",
+                message,
                 self.device_id,
                 payload,
             )
-            raise
-        except ReadTimeout:
+            raise BackendUnavailableError(message) from exc
+        except ReadTimeout as exc:
+            message = (
+                f"Backend unter {self.base_url} antwortet zu langsam. "
+                f"POST {url} hat das Timeout überschritten."
+            )
             logger.warning(
-                "HTTP POST read timeout url=%s device_id=%s payload=%s",
-                url,
+                "%s device_id=%s payload=%s reason=read-timeout",
+                message,
                 self.device_id,
                 payload,
             )
-            raise
+            raise BackendUnavailableError(message) from exc
         except HTTPError as exc:
             logger.error(
                 "HTTP POST returned error status url=%s device_id=%s status=%s payload=%s response_preview=%s",
@@ -234,29 +269,38 @@ class BackendClient:
             raise
         except ConnectionError as exc:
             if self._is_remote_disconnect(exc):
+                message = (
+                    f"Backend unter {self.base_url} hat die Verbindung vorzeitig geschlossen. "
+                    f"POST {url} konnte nicht abgeschlossen werden."
+                )
                 logger.warning(
-                    "HTTP POST aborted by backend before response url=%s device_id=%s payload=%s",
-                    url,
+                    "%s device_id=%s payload=%s reason=remote-disconnect",
+                    message,
                     self.device_id,
                     payload,
                 )
             else:
+                message = self._backend_unreachable_message(url)
                 logger.warning(
-                    "HTTP POST connection error url=%s device_id=%s payload=%s error=%s",
-                    url,
+                    "%s device_id=%s payload=%s error=%s",
+                    message,
                     self.device_id,
                     payload,
                     exc,
                 )
-            raise
-        except Timeout:
+            raise BackendUnavailableError(message) from exc
+        except Timeout as exc:
+            message = (
+                f"Backend unter {self.base_url} hat nicht rechtzeitig geantwortet. "
+                f"POST {url} lief ins Timeout."
+            )
             logger.warning(
-                "HTTP POST timeout url=%s device_id=%s payload=%s",
-                url,
+                "%s device_id=%s payload=%s reason=timeout",
+                message,
                 self.device_id,
                 payload,
             )
-            raise
+            raise BackendUnavailableError(message) from exc
 
     async def register_raspberry(
         self,
@@ -443,33 +487,7 @@ class BackendClient:
         if connected_sensors is not None:
             payload["connectedSensors"] = int(connected_sensors)
 
-        try:
-            response = self._post("/api/raspberry/heartbeat", payload)
-        except ConnectionError as exc:
-            if self._is_remote_disconnect(exc):
-                logger.warning(
-                    "Heartbeat could not be delivered because backend closed the connection before sending a response raspberry_id=%s status=%s connected_sensors=%s",
-                    raspberry_id,
-                    status,
-                    connected_sensors,
-                )
-            else:
-                logger.warning(
-                    "Heartbeat could not be delivered because backend was unreachable or connection failed raspberry_id=%s status=%s connected_sensors=%s error=%s",
-                    raspberry_id,
-                    status,
-                    connected_sensors,
-                    exc,
-                )
-            raise
-        except Timeout:
-            logger.warning(
-                "Heartbeat timed out waiting for backend response raspberry_id=%s status=%s connected_sensors=%s",
-                raspberry_id,
-                status,
-                connected_sensors,
-            )
-            raise
+        response = self._post("/api/raspberry/heartbeat", payload)
 
         logger.info(
             "Sent heartbeat raspberry_id=%s status=%s connected_sensors=%s",
