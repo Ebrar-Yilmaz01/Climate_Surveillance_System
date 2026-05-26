@@ -9,9 +9,9 @@ type SensorDataPoint = {
 };
 
 type Thresholds = {
-  temperature: { min?: number; max: number };
-  humidity: { min?: number; max: number };
-  airQuality: { min?: number; max: number };
+    temperature: { min?: number; max: number };
+    humidity: { min?: number; max: number };
+    airQuality: number;
 };
 
 type Room = {
@@ -28,26 +28,11 @@ type Room = {
   thresholds?: Thresholds;
 };
 
-// ── Mock history ──────────────────────────────────────────────────────────────
-
-function generateHistory(base: number, variance: number, points = 24): SensorDataPoint[] {
-  return Array.from({ length: points }, (_, i) => ({
-    time: `${String(i).padStart(2, "0")}:00`,
-    value: parseFloat((base + (Math.random() - 0.5) * variance * 2).toFixed(1)),
-  }));
-}
-
 interface SensorHistory {
   temperature: SensorDataPoint[];
   humidity: SensorDataPoint[];
   airQuality: SensorDataPoint[];
 }
-
-const MOCK_HISTORY: SensorHistory = {
-  temperature: generateHistory(23, 3),
-  humidity: generateHistory(58, 15),
-  airQuality: generateHistory(500, 300),
-};
 
 // ── Sparkline ─────────────────────────────────────────────────────────────────
 
@@ -193,9 +178,22 @@ const MetricPanel: React.FC<MetricPanelProps> = ({
           </div>
         </div>
 
-        <Sparkline data={history} color={color} thresholdMax={thresholdMax} thresholdMin={thresholdMin} />
+          <Sparkline
+              data={history}
+              color={color}
+              thresholdMax={thresholdMax}
+              thresholdMin={thresholdMin}
+          />
 
-        <div style={{ fontSize: 11, color: "#334155", marginTop: 10 }}>{description}</div>
+          {history.length === 0 && (
+              <div style={{ fontSize: 12, color: "#475569", marginTop: 8 }}>
+                  No historical data available.
+              </div>
+          )}
+
+          <div style={{ fontSize: 11, color: "#334155", marginTop: 10 }}>
+              {description}
+          </div>
 
         {isWarn && (
             <div
@@ -229,7 +227,11 @@ interface RoomDetailProps {
 }
 
 const RoomDetail: React.FC<RoomDetailProps> = ({ room, onBack }) => {
-  const [history, setHistory] = useState<SensorHistory>(MOCK_HISTORY);
+    const [history, setHistory] = useState<SensorHistory>({
+        temperature: [],
+        humidity: [],
+        airQuality: [],
+    });
   const [range, setRange] = useState<TimeRange>("24h");
 
   useEffect(() => {
@@ -244,7 +246,7 @@ const RoomDetail: React.FC<RoomDetailProps> = ({ room, onBack }) => {
   const thresholds: Thresholds = room.thresholds ?? {
     temperature: { min: 18, max: 26 },
     humidity: { min: 40, max: 70 },
-    airQuality: { min: 0, max: 800 },
+    airQuality: 150,
   };
 
   const TIME_RANGES: TimeRange[] = ["1h", "6h", "24h", "7d"];
@@ -305,7 +307,7 @@ const RoomDetail: React.FC<RoomDetailProps> = ({ room, onBack }) => {
 
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
           <MetricPanel
-              label="Temperatur"
+              label="Temperature"
               icon="🌡️"
               current={room.sensors.temperature}
               unit="°C"
@@ -313,10 +315,10 @@ const RoomDetail: React.FC<RoomDetailProps> = ({ room, onBack }) => {
               color="#f97316"
               thresholdMax={thresholds.temperature.max}
               thresholdMin={thresholds.temperature.min}
-              description="Komfortbereich: 18–26 °C (gestrichelte Linien = Grenzwerte)"
+              description={`Configured comfort threshold: ${thresholds.temperature.min}–${thresholds.temperature.max} °C`}
           />
           <MetricPanel
-              label="Luftfeuchtigkeit"
+              label="Humidity"
               icon="💧"
               current={room.sensors.humidity}
               unit="%"
@@ -324,17 +326,17 @@ const RoomDetail: React.FC<RoomDetailProps> = ({ room, onBack }) => {
               color="#38bdf8"
               thresholdMax={thresholds.humidity.max}
               thresholdMin={thresholds.humidity.min}
-              description="Optimaler Bereich: 40–60 %"
+              description={`Configured humidity threshold: ${thresholds.humidity.min}–${thresholds.humidity.max}%`}
           />
           <MetricPanel
-              label="Luftqualität (CO₂)"
+              label="Air quality"
               icon="🌬️"
               current={room.sensors.airQuality}
               unit=" ppm"
               history={history.airQuality}
               color="#a78bfa"
-              thresholdMax={thresholds.airQuality.max}
-              description="Unter 800 ppm: gut · 800–1000: mittel · >1000: schlecht"
+              thresholdMax={thresholds.airQuality}
+              description={`Below ${thresholds.airQuality} ppm: ok`}
           />
         </div>
 
