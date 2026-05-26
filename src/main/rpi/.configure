@@ -18,7 +18,7 @@ else
   CONFIG_SOURCE="$PROJECT_ROOT/$CONFIG_ARG"
 fi
 
-SERVICE_SOURCE="$PROJECT_ROOT/systemd/$SERVICE_NAME"
+SERVICE_SOURCE="$PROJECT_ROOT/src/main/rpi/systemd/$SERVICE_NAME"
 COMPOSE_SOURCE="$PROJECT_ROOT/$COMPOSE_FILE_NAME"
 DOCKERFILE_SOURCE="$PROJECT_ROOT/$DOCKERFILE_NAME"
 
@@ -163,7 +163,7 @@ echo "  - $INSTALL_DIR/$DB_DIR"
 echo "  - $INSTALL_DIR/$LOG_DIR"
 
 echo "Installing systemd unit..."
-sudo cp "$INSTALL_DIR/systemd/$SERVICE_NAME" "/etc/systemd/system/$SERVICE_NAME"
+sudo cp "$INSTALL_DIR/src/main/rpi/systemd/$SERVICE_NAME" "/etc/systemd/system/$SERVICE_NAME"
 sudo systemctl daemon-reload
 sudo systemctl enable "$SERVICE_NAME"
 

@@ -4,7 +4,6 @@ services:
       context: .
       dockerfile: Dockerfile.rpi
     image: g2t4-rpi:latest
-    container_name: rpi-app
     restart: unless-stopped
     privileged: true
     network_mode: host
