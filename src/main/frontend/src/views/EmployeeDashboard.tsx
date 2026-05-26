@@ -1,7 +1,4 @@
-import React, {
-    useEffect,
-    useState
-} from "react";
+import React, { useEffect, useState } from "react";
 
 import Sidebar from "../components/EmployeeDashboard/EmployeeSidebar";
 import RoomView from "../components/EmployeeDashboard/EmployeeRoomView";
@@ -12,30 +9,21 @@ import { FooterComponent } from "../components/FooterComponent";
 
 import {
     EmployeeClimate,
-    EmployeeAbsence,
     getOwnOfficeClimate,
-    getCommonAreas,
-    getOwnAbsences
+    getCommonAreas
 } from "../utilities/employeeApi";
 
 // ─────────────────────────────────────────────
 // ROOM TYPE
 // ─────────────────────────────────────────────
 
-type Room = {
-
+type DashboardRoom = {
     id: number;
-
     name: string;
-
     type: "personal" | "shared";
-
     sensors: {
-
         temperature: number;
-
         humidity: number;
-
         airQuality: number;
     };
 };
@@ -44,162 +32,79 @@ type Room = {
 // VIEW TYPE
 // ─────────────────────────────────────────────
 
-type View =
-    | {
-    type: "room";
-    room: Room;
-}
-    | {
-    type: "absence";
-};
+type ViewMode = "room" | "absence";
 
 // ─────────────────────────────────────────────
 // COMPONENT
 // ─────────────────────────────────────────────
 
 const EmployeeDashboard: React.FC = () => {
-
     // ─────────────────────────────────────────
     // STATE
     // ─────────────────────────────────────────
 
-    const [myRoom, setMyRoom] =
-        useState<Room | null>(null);
-
-    const [sharedRooms, setSharedRooms] =
-        useState<Room[]>([]);
-
-    const [absences, setAbsences] =
-        useState<EmployeeAbsence[]>([]);
-
-    const [view, setView] =
-        useState<View | null>(null);
-
-    const [loading, setLoading] =
-        useState(true);
+    const [myRoom, setMyRoom] = useState<DashboardRoom | null>(null);
+    const [sharedRooms, setSharedRooms] = useState<DashboardRoom[]>([]);
+    const [view, setView] = useState<ViewMode>("room");
+    const [selectedRoom, setSelectedRoom] = useState<DashboardRoom | null>(null);
+    const [loading, setLoading] = useState(true);
 
     // ─────────────────────────────────────────
     // API CALLS
     // ─────────────────────────────────────────
 
     useEffect(() => {
-
         Promise.all<any>([
-
             getOwnOfficeClimate(),
-
-            getCommonAreas(),
-
-            getOwnAbsences()
-
+            getCommonAreas()
         ])
-            .then(([officeRes, commonRes, absenceRes]) => {
-
+            .then(([officeRes, commonRes]) => {
                 // ─────────────────────────────
                 // OWN OFFICE
                 // ─────────────────────────────
 
-                const officeData =
-                    officeRes.data;
+                const officeData = officeRes.data;
 
-                const office: Room = {
-
-                    id:
-                    officeData.roomId,
-
-                    name:
-                    officeData.roomName,
-
-                    type:
-                        "personal",
-
+                const office: DashboardRoom = {
+                    id: officeData.roomId,
+                    name: officeData.roomName,
+                    type: "personal",
                     sensors: {
-
-                        temperature:
-                        officeData.temperature,
-
-                        humidity:
-                        officeData.humidity,
-
-                        airQuality:
-                        officeData.airQuality
+                        temperature: officeData.temperature,
+                        humidity: officeData.humidity,
+                        airQuality: officeData.airQuality
                     }
                 };
 
                 setMyRoom(office);
-
-                // default view
-                setView({
-
-                    type: "room",
-
-                    room: office
-                });
+                setSelectedRoom(office);
+                setView("room");
 
                 // ─────────────────────────────
                 // COMMON AREAS
                 // ─────────────────────────────
 
-                const mappedSharedRooms: Room[] =
-
-                    commonRes.data.map(
-
-                        (
-                            room: EmployeeClimate
-                        ) => ({
-
-                            id:
-                            room.roomId,
-
-                            name:
-                            room.roomName,
-
-                            type:
-                                "shared",
-
-                            sensors: {
-
-                                temperature:
-                                room.temperature,
-
-                                humidity:
-                                room.humidity,
-
-                                airQuality:
-                                room.airQuality
-                            }
-                        })
-                    );
-
-                setSharedRooms(
-                    mappedSharedRooms
+                const mappedSharedRooms: DashboardRoom[] = commonRes.data.map(
+                    (room: EmployeeClimate) => ({
+                        id: room.roomId,
+                        name: room.roomName,
+                        type: "shared",
+                        sensors: {
+                            temperature: room.temperature,
+                            humidity: room.humidity,
+                            airQuality: room.airQuality
+                        }
+                    })
                 );
 
-                // ─────────────────────────────
-                // ABSENCES
-                // ─────────────────────────────
-
-                setAbsences(
-                    absenceRes.data
-                );
-
+                setSharedRooms(mappedSharedRooms);
             })
-
             .catch((error) => {
-
-                console.error(
-                    "EmployeeDashboard Error:",
-                    error
-                );
-
+                console.error("EmployeeDashboard Error:", error);
             })
-
             .finally(() => {
-
                 setLoading(false);
-
             });
-
     }, []);
 
     // ─────────────────────────────────────────
@@ -207,9 +112,7 @@ const EmployeeDashboard: React.FC = () => {
     // ─────────────────────────────────────────
 
     if (loading) {
-
         return (
-
             <div
                 style={{
                     color: "white",
@@ -225,10 +128,8 @@ const EmployeeDashboard: React.FC = () => {
     // SAFETY CHECK
     // ─────────────────────────────────────────
 
-    if (!myRoom || !view) {
-
+    if (!myRoom || !selectedRoom) {
         return (
-
             <div
                 style={{
                     color: "white",
@@ -245,7 +146,6 @@ const EmployeeDashboard: React.FC = () => {
     // ─────────────────────────────────────────
 
     return (
-
         <div
             style={{
                 display: "flex",
@@ -253,7 +153,6 @@ const EmployeeDashboard: React.FC = () => {
                 minHeight: "100vh"
             }}
         >
-
             {/* NAVBAR */}
             <NavbarComponent />
 
@@ -264,56 +163,42 @@ const EmployeeDashboard: React.FC = () => {
                     flex: 1
                 }}
             >
-
                 {/* SIDEBAR */}
                 <Sidebar
-
                     myRoom={myRoom}
-
                     sharedRooms={sharedRooms}
-
                     view={view}
-
-                    onSelectRoom={(room) =>
-
-                        setView({
-
-                            type: "room",
-
-                            room
-                        })
-                    }
-
-                    onSelectAbsence={() =>
-
-                        setView({
-
-                            type: "absence"
-                        })
-                    }
+                    onSelectRoom={(room: any) => {
+                        setSelectedRoom({
+                            id: room.id,
+                            name: room.name,
+                            type: room.type ?? "shared",
+                            sensors: room.sensors ?? {
+                                temperature: 0,
+                                humidity: 0,
+                                airQuality: 0
+                            }
+                        });
+                        setView("room");
+                    }}
+                    onSelectAbsence={() => {
+                        setView("absence");
+                    }}
                 />
 
                 {/* ROOM VIEW */}
-                {view.type === "room" && (
-
-                    <RoomView
-                        room={view.room}
-                    />
-
+                {view === "room" && (
+                    <RoomView room={selectedRoom} />
                 )}
 
                 {/* ABSENCE VIEW */}
-                {view.type === "absence" && (
-
+                {view === "absence" && (
                     <AbsenceView />
-
                 )}
-
             </div>
 
             {/* FOOTER */}
             <FooterComponent />
-
         </div>
     );
 };

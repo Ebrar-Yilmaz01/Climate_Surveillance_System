@@ -512,12 +512,10 @@ INSERT INTO tip (id, measurement_type, condition_text, message) VALUES
                                                                     (2,  'TEMPERATURE', 'TOO_LOW',  'Temperatur zu niedrig: Heizung höher drehen oder warme Kleidung anziehen. Zugluft vermeiden.'),
                                                                     (3,  'HUMIDITY',    'TOO_HIGH', 'Luftfeuchtigkeit zu hoch: Für Belüftung sorgen. Fenster öffnen und Räumlichkeit auslüften.'),
                                                                     (4,  'HUMIDITY',    'TOO_LOW',  'Luftfeuchtigkeit zu niedrig: Luftbefeuchter verwenden oder eine Schüssel mit Wasser aufstellen.'),
-                                                                    (5,  'AIR_QUALITY', 'TOO_HIGH', 'Luftqualität kritisch (CO2 erhöht): Sofort lüften. Alle Fenster öffnen und den Raum kurz verlassen.'),
-                                                                    (6,  'AIR_QUALITY', 'TOO_LOW',  'Luftqualität untypisch niedrig: Sensor überprüfen. Kein Handlungsbedarf bei Menschen.'),
-                                                                    (7,  'TEMPERATURE', 'TOO_HIGH', 'Serverraum überhitzt: IT-Administration sofort verständigen. Keine Geräte bis zur Kühlung hinzufügen.'),
-                                                                    (8,  'HUMIDITY',    'TOO_HIGH', 'Hohe Luftfeuchtigkeit im Labor: Klimaanlage aktivieren, empfindliche Geräte schützen.'),
-                                                                    (9,  'AIR_QUALITY', 'TOO_HIGH', 'CO2-Warnstufe: Meeting unterbrechen und Raum gründlich lüften. Personenzahl reduzieren.'),
-                                                                    (10, 'TEMPERATURE', 'TOO_HIGH', 'Büro überhitzt: Jalousien schließen und Kühlung aktivieren. Hitzeschutzmaßnahmen beachten.');
+                                                                    (5,  'AIR_QUALITY', 'TOO_LOW',  'Luftqualität untypisch niedrig: Sensor überprüfen. Kein Handlungsbedarf bei Menschen.'),
+                                                                    (6,  'TEMPERATURE', 'TOO_HIGH', 'Serverraum überhitzt: IT-Administration sofort verständigen. Keine Geräte bis zur Kühlung hinzufügen.'),
+                                                                    (7,  'HUMIDITY',    'TOO_HIGH', 'Hohe Luftfeuchtigkeit im Labor: Klimaanlage aktivieren, empfindliche Geräte schützen.'),
+                                                                    (8, 'TEMPERATURE', 'TOO_HIGH', 'Büro überhitzt: Jalousien schließen und Kühlung aktivieren. Hitzeschutzmaßnahmen beachten.');
 
 -- =============================================================================
 -- ABSENCES (realistic entries over the past 3 years)
@@ -980,6 +978,26 @@ UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME='admin')
 WHERE CREATE_USER_ID IS NULL OR CREATE_USER_ID = ID;
 
 ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
+
+SELECT setval(pg_get_serial_sequence('building', 'id'), COALESCE(MAX(id), 1)) FROM building;
+
+SELECT setval(pg_get_serial_sequence('department', 'id'), COALESCE(MAX(id), 1)) FROM department;
+
+SELECT setval(pg_get_serial_sequence('room', 'id'), COALESCE(MAX(id), 1)) FROM room;
+
+SELECT setval(pg_get_serial_sequence('tip', 'id'), COALESCE(MAX(id), 1)) FROM tip;
+
+SELECT setval(pg_get_serial_sequence('raspberry', 'id'), COALESCE(MAX(id), 1)) FROM raspberry;
+
+SELECT setval(pg_get_serial_sequence('sensor_station', 'id'), COALESCE(MAX(id), 1)) FROM sensor_station;
+
+SELECT setval(pg_get_serial_sequence('threshold_config', 'id'), COALESCE(MAX(id), 1)) FROM threshold_config;
+
+SELECT setval(pg_get_serial_sequence('absence', 'id'), COALESCE(MAX(id), 1)) FROM absence;
+
+SELECT setval(pg_get_serial_sequence('alert', 'id'), COALESCE(MAX(id), 1)) FROM alert;
+
+SELECT setval(pg_get_serial_sequence('userx', 'id'), COALESCE(MAX(id), 1)) FROM userx;
 
 SELECT setval(pg_get_serial_sequence('building', 'id'), COALESCE(MAX(id), 1)) FROM building;
 

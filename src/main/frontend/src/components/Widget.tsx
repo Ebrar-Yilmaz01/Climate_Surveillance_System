@@ -1,13 +1,23 @@
-import React from "react"
 import { useNavigate } from "react-router-dom";
-import NavbarComponent from "./NavbarComponent";
-import { FooterComponent} from "./FooterComponent";
 
-function Widget( {title, route }: { title: string, route: string}){
+function Widget({ title, route }: { title: string; route: string }) {
     const navigate = useNavigate();
 
+    const handleActivate = () => navigate(route);
+
     return (
-        <div className="widget" onClick={() => navigate(route)}>
+        <div
+            className="widget"
+            role="button"
+            tabIndex={0}
+            onClick={handleActivate}
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleActivate();
+                }
+            }}
+        >
             <h2>{title}</h2>
         </div>
     );

@@ -344,37 +344,37 @@ const ManagerDashboard: React.FC = () => {
 
             <div className="stats-row">
                 <div className="stat-card">
-                    Räume
+                    Rooms{' '}
                     <span>{overview?.totalRooms ?? 0}</span>
                 </div>
 
                 <div className="stat-card">
-                    OFFICE
+                    OFFICE{' '}
                     <span>{overview?.officeRooms ?? 0}</span>
                 </div>
 
                 <div className="stat-card">
-                    COMMON
+                    COMMON{' '}
                     <span>{overview?.commonRooms ?? 0}</span>
                 </div>
 
                 <div className="stat-card warning">
-                    Aktive Alerts
+                    Active Alerts{' '}
                     <span>{overview?.activeAlerts ?? 0}</span>
                 </div>
 
                 <div className="stat-card critical">
-                    Ø CO₂
+                    Ø CO₂{' '}
                     <span>{avgAir}</span>
                 </div>
 
                 <div className="stat-card">
-                    Ø Temperatur
+                    Ø Temperature{' '}
                     <span>{avgTemperature}°</span>
                 </div>
 
                 <div className="stat-card">
-                    Ø Luftfeuchte
+                    Ø Humidity{' '}
                     <span>{avgHumidity}%</span>
                 </div>
             </div>
