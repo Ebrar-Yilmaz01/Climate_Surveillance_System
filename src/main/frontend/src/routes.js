@@ -10,7 +10,6 @@ import Logout from "./views/Logout";
 
 import ManagerDashboard         from "./views/ManagerDashboard";
 import RoomDetail        from "./views/Roomdetail";
-import ThresholdSettings from "./views/ThresholdSettings";
 import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
@@ -46,11 +45,6 @@ export const ManagerDashboardRoute = {
 export const RoomDetailRoute = {
     url:       "/rooms/:id",
     component: RoomDetail,
-};
-
-export const ThresholdSettingsRoute = {
-    url:       "/settings/thresholds",
-    component: ThresholdSettings,
 };
 
 export const EmployeeDashboardRoute = {

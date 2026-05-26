@@ -16,7 +16,6 @@ import {
     CompanyDashboardRoute,
     ManagerDashboardRoute,
     RoomDetailRoute,
-    ThresholdSettingsRoute,
     BuildingAdminDashboardRoute,
     SystemAdminDashboardRoute,
 } from "./routes";
@@ -25,7 +24,6 @@ import { UserProvider } from "./Contexts/AuthenticatedUserContext";
 
 const App: React.FC = () => {
     const RoomDetailPage = RoomDetailRoute.component as React.ComponentType<any>;
-    const ThresholdSettingsPage = ThresholdSettingsRoute.component as React.ComponentType<any>;
 
     return (
         <UserProvider>
@@ -37,7 +35,6 @@ const App: React.FC = () => {
                         {/* Public climate monitoring routes */}
                         <Route path={ManagerDashboardRoute.url} element={<ManagerDashboardRoute.component />} />
                         <Route path={RoomDetailRoute.url} element={<RoomDetailPage />} />
-                        <Route path={ThresholdSettingsRoute.url} element={<ThresholdSettingsPage />} />
                         <Route path={EmployeeDashboardRoute.url} element={<EmployeeDashboardRoute.component />} />
                         <Route path={CompanyDashboardRoute.url} element={<CompanyDashboardRoute.component />} />
                         <Route path={BuildingAdminDashboardRoute.url} element={<BuildingAdminDashboardRoute.component />} />

@@ -13,7 +13,6 @@ import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
 import SystemAdminDashboard from "./views/SystemAdminDashboard";
 import ManagerDashboard from "./views/ManagerDashboard";
 import RoomDetail from "./views/Roomdetail";
-import ThresholdSettings from "./views/ThresholdSettings";
 import { ROUTES } from "./utilities/routes.paths";
 
 /**
@@ -30,10 +29,6 @@ export const RoomDetailRoute = {
     component: RoomDetail
 };
 
-export const ThresholdSettingsRoute = {
-    url: ROUTES.THRESHOLD_SETTINGS,
-    component: ThresholdSettings
-};
 
 export const ManageUsersRoute = {
     url: ROUTES.MANAGE_USERS,
