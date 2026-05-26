@@ -21,7 +21,7 @@ export interface Threshold {
 export interface Thresholds {
   temperature: Threshold;
   humidity: Threshold;
-  airQuality: Threshold;
+  airQuality: number;
 }
 
 export interface Room {

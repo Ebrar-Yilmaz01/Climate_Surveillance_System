@@ -1019,6 +1019,6 @@ SELECT setval(pg_get_serial_sequence('alert', 'id'), COALESCE(MAX(id), 1)) FROM 
 
 SELECT setval(pg_get_serial_sequence('userx', 'id'), COALESCE(MAX(id), 1)) FROM userx;
 
-CREATE UNIQUE INDEX uq_alert_one_open_per_room_type
+CREATE UNIQUE INDEX IF NOT EXISTS uq_alert_one_open_per_room_type
     ON alert (room_id, measurement_type)
     WHERE end_time IS NULL;
