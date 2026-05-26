@@ -1,5 +1,4 @@
 import { AxiosResponse } from "axios";
-
 import api from "./api";
 
 // ─────────────────────────────
@@ -7,25 +6,15 @@ import api from "./api";
 // ─────────────────────────────
 
 export interface RoomClimate {
-
     roomId: number;
-
     roomName: string;
-
     roomType: "OFFICE" | "COMMON";
-
     departmentId: number;
-
     floor: number;
-
     timestamp: string | null;
-
     temperature: number | null;
-
     humidity: number | null;
-
     airQuality: number | null;
-
     privacyModeActive: boolean;
 }
 
@@ -34,25 +23,15 @@ export interface RoomClimate {
 // ─────────────────────────────
 
 export interface BuildingAlert {
-
     id: number;
-
     roomId: number;
-
     measurementType: string;
-
     threshold: number;
-
     actualValue: number;
-
     severity: string;
-
     startTime: string;
-
     endTime: string | null;
-
     tipId: number | null;
-
     tipText: string | null;
 }
 
@@ -61,20 +40,12 @@ export interface BuildingAlert {
 // ─────────────────────────────
 
 export interface ThresholdConfig {
-
     roomId: number;
-
     temperatureMax: number;
-
-    temperatureMin: number;
-
+    temperatureMin: number | null;
     humidityMax: number;
-
-    humidityMin: number;
-
-    airQualityMax: number;
-
-    airQualityMin: number;
+    humidityMin: number | null;
+    airQualityMin: number | null;
 }
 
 // ─────────────────────────────
@@ -82,13 +53,15 @@ export interface ThresholdConfig {
 // ─────────────────────────────
 
 export interface Tip {
-
     id: number;
-
     measurementType: string;
-
     condition: string;
+    message: string;
+}
 
+export interface TipCreatePayload {
+    measurementType: string;
+    condition: string;
     message: string;
 }
 
@@ -97,26 +70,17 @@ export interface Tip {
 // ─────────────────────────────
 
 export interface ClimateDataPoint {
-
     timestamp: string;
-
     temperature: number;
-
     humidity: number;
-
     airQuality: number;
 }
 
 export interface ClimateHistory {
-
     roomId: number;
-
     from: string;
-
     to: string;
-
     granularity: string;
-
     points: ClimateDataPoint[];
 }
 
@@ -124,50 +88,33 @@ export interface ClimateHistory {
 // ROOMS
 // ─────────────────────────────
 
-export const getRoomsWithClimate =
-    (): Promise<AxiosResponse<RoomClimate[]>> =>
-        api.get("/building/rooms");
+export const getRoomsWithClimate = (): Promise<AxiosResponse<RoomClimate[]>> =>
+    api.get<RoomClimate[]>("/building/rooms");
 
 // ─────────────────────────────
 // ROOM HISTORY
 // ─────────────────────────────
 
 export const getRoomHistory = (
-
     roomId: number,
-
     from: string,
-
     to: string,
-
-    granularity:
-        "raw"
-        | "hourly"
-        | "daily"
-        | "monthly"
-
-) =>
-
-    api.get(
-
-        `/building/rooms/${roomId}/data`,
-
-        {
-            params: {
-                from,
-                to,
-                granularity
-            }
+    granularity: "raw" | "hourly" | "daily" | "monthly"
+): Promise<AxiosResponse<ClimateHistory>> =>
+    api.get<ClimateHistory>(`/building/rooms/${roomId}/data`, {
+        params: {
+            from,
+            to,
+            granularity
         }
-    );
+    });
 
 // ─────────────────────────────
 // ALERTS
 // ─────────────────────────────
 
-export const getBuildingAlerts =
-    (): Promise<AxiosResponse<BuildingAlert[]>> =>
-        api.get("/building/alerts");
+export const getBuildingAlerts = (): Promise<AxiosResponse<BuildingAlert[]>> =>
+    api.get<BuildingAlert[]>("/building/alerts");
 
 // ─────────────────────────────
 // THRESHOLDS
@@ -176,42 +123,27 @@ export const getBuildingAlerts =
 export const getThresholds = (
     roomId: number
 ): Promise<AxiosResponse<ThresholdConfig>> =>
-    api.get(
-        `/building/rooms/${roomId}/thresholds`
-    );
+    api.get<ThresholdConfig>(`/building/rooms/${roomId}/thresholds`);
 
 export const updateThresholds = (
-
     roomId: number,
-
-    threshold: ThresholdConfig
-
-) =>
-
-    api.put(
-
-        `/building/rooms/${roomId}/thresholds`,
-
-        threshold
-    );
+    thresholds: ThresholdConfig
+): Promise<AxiosResponse<ThresholdConfig>> =>
+    api.put<ThresholdConfig>(`/building/rooms/${roomId}/thresholds`, thresholds);
 
 // ─────────────────────────────
 // TIPS
 // ─────────────────────────────
 
-export const getTips =
-    (): Promise<AxiosResponse<Tip[]>> =>
-        api.get("/building/tips");
+export const getTips = (): Promise<AxiosResponse<Tip[]>> =>
+    api.get<Tip[]>("/building/tips");
 
 export const createTip = (
-
-    tip: Omit<Tip, "id">
-
-) =>
-
-    api.post("/building/tips", tip);
+    tip: TipCreatePayload
+): Promise<AxiosResponse<Tip>> =>
+    api.post<Tip>("/building/tips", tip);
 
 export const deleteTip = (
     id: number
-) =>
-    api.delete(`/building/tips/${id}`);
+): Promise<AxiosResponse<void>> =>
+    api.delete<void>(`/building/tips/${id}`);
