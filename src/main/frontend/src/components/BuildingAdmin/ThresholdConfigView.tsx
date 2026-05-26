@@ -106,32 +106,27 @@ const ThresholdConfigView: React.FC = () => {
         }
 
         if (thresholds.temperatureMin < 10 || thresholds.temperatureMax > 35) {
-            setErrorMessage("Temperatur muss zwischen 10°C und 35°C liegen.");
+            setErrorMessage("Temperature must be between 10°C and 35°C.");
             return false;
         }
 
         if (thresholds.temperatureMin >= thresholds.temperatureMax) {
-            setErrorMessage("Temperatur Min muss kleiner als Max sein.");
+            setErrorMessage("Temperature minimum must be lower than maximum.");
             return false;
         }
 
         if (thresholds.humidityMin < 20 || thresholds.humidityMax > 80) {
-            setErrorMessage("Luftfeuchte muss zwischen 20% und 80% liegen.");
+            setErrorMessage("Humidity must be between 20% and 80%.");
             return false;
         }
 
         if (thresholds.humidityMin >= thresholds.humidityMax) {
-            setErrorMessage("Luftfeuchte Min muss kleiner als Max sein.");
+            setErrorMessage("Humidity minimum must be lower than maximum.");
             return false;
         }
 
-        if (thresholds.airQualityMin < 300 || thresholds.airQualityMax > 2000) {
-            setErrorMessage("Luftqualität muss zwischen 300 und 2000 liegen.");
-            return false;
-        }
-
-        if (thresholds.airQualityMin >= thresholds.airQualityMax) {
-            setErrorMessage("Luftqualität Min muss kleiner als Max sein.");
+        if (thresholds.airQualityMin < 300 || thresholds.airQualityMin > 2000) {
+            setErrorMessage("Air quality must be between 300 and 2000.");
             return false;
         }
 
@@ -160,11 +155,11 @@ const ThresholdConfigView: React.FC = () => {
         })
             .then((response) => {
                 setThresholds(response.data);
-                setSuccessMessage("Grenzwerte erfolgreich gespeichert.");
+                setSuccessMessage("Thresholds saved successfully.");
             })
             .catch((error) => {
                 console.error("Saving thresholds failed:", error);
-                setErrorMessage("Grenzwerte konnten nicht gespeichert werden.");
+                setErrorMessage("Thresholds could not be saved.");
             })
             .finally(() => {
                 setSaving(false);
@@ -174,7 +169,7 @@ const ThresholdConfigView: React.FC = () => {
     if (loading) {
         return (
             <div style={{ color: "white", padding: 30 }}>
-                Lade Grenzwerte...
+                Loading thresholds...
             </div>
         );
     }
@@ -182,7 +177,7 @@ const ThresholdConfigView: React.FC = () => {
     if (!selectedRoom || !thresholds) {
         return (
             <div style={{ color: "white", padding: 30 }}>
-                Keine Räume verfügbar
+                No rooms available
             </div>
         );
     }
@@ -196,11 +191,11 @@ const ThresholdConfigView: React.FC = () => {
                 color: "#fff"
             }}
         >
-            <h1>Grenzwertkonfiguration</h1>
+            <h1>Threshold Configuration</h1>
 
             <div style={{ marginTop: 20 }}>
                 <label htmlFor="room-select" style={labelStyle}>
-                    Raum auswählen:
+                    Select room:
                 </label>
 
                 <select
@@ -241,7 +236,7 @@ const ThresholdConfigView: React.FC = () => {
 
                 <fieldset style={fieldsetStyle}>
                     <legend style={legendStyle}>
-                        🌡️ Temperatur (10°C - 35°C)
+                        🌡️ Temperature (10°C - 35°C)
                     </legend>
 
                     <div style={rowStyle}>
@@ -279,7 +274,7 @@ const ThresholdConfigView: React.FC = () => {
 
                 <fieldset style={fieldsetStyle}>
                     <legend style={legendStyle}>
-                        💧 Luftfeuchte (20% - 80%)
+                        💧 Humidity (20% - 80%)
                     </legend>
 
                     <div style={rowStyle}>
@@ -317,13 +312,13 @@ const ThresholdConfigView: React.FC = () => {
 
                 <fieldset style={fieldsetStyle}>
                     <legend style={legendStyle}>
-                        🌬️ Luftqualität (300 - 2000)
+                        🌬️ Air Quality (300 - 2000)
                     </legend>
 
                     <div style={rowStyle}>
                         <div style={fieldWrapperStyle}>
                             <label htmlFor="air-quality-min" style={labelStyle}>
-                                Minimum
+                                Threshold
                             </label>
                             <input
                                 id="air-quality-min"
@@ -332,21 +327,6 @@ const ThresholdConfigView: React.FC = () => {
                                 value={thresholds.airQualityMin}
                                 onChange={(e) =>
                                     updateField("airQualityMin", Number(e.target.value))
-                                }
-                            />
-                        </div>
-
-                        <div style={fieldWrapperStyle}>
-                            <label htmlFor="air-quality-max" style={labelStyle}>
-                                Maximum
-                            </label>
-                            <input
-                                id="air-quality-max"
-                                style={inputStyle}
-                                type="number"
-                                value={thresholds.airQualityMax}
-                                onChange={(e) =>
-                                    updateField("airQualityMax", Number(e.target.value))
                                 }
                             />
                         </div>
@@ -378,7 +358,7 @@ const ThresholdConfigView: React.FC = () => {
                         cursor: "pointer"
                     }}
                 >
-                    {saving ? "Speichern..." : "Grenzwerte speichern"}
+                    {saving ? "Saving..." : "Save thresholds"}
                 </button>
             </div>
         </div>
