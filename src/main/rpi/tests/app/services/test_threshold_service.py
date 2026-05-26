@@ -50,8 +50,6 @@ def _active_alert(
         direction="high",
         start_time=datetime(2026, 5, 20, 11, 0, 0),
         end_time=end_time,
-        tip_id=None,
-        tip_text="tip",
     )
 
 

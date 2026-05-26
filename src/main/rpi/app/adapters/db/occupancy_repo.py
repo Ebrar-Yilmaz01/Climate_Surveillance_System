@@ -1,3 +1,10 @@
+"""
+Repository for persisting room occupancy information.
+
+This module stores occupancy data in SQLite and provides helpers for
+updating, replacing, and reading privacy-related room state.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -7,10 +14,24 @@ from app.domain.models import RoomOccupancy
 
 
 class OccupancyRepository:
+    """
+    Repository for room occupancy records.
+    """
+
     def __init__(self, database: Database) -> None:
+        """
+        Creates an occupancy repository backed by SQLite.
+
+        :param database: configured database wrapper
+        """
         self.database = database
 
     def save(self, occupancy: RoomOccupancy) -> None:
+        """
+        Inserts or updates a single occupancy record.
+
+        :param occupancy: occupancy state to persist
+        """
         with self.database.connect() as connection:
             connection.execute(
                 """
@@ -38,6 +59,13 @@ class OccupancyRepository:
             connection.commit()
 
     def replace_all(self, occupancies: list[RoomOccupancy]) -> None:
+        """
+        Replaces all occupancy records with the provided list.
+
+        Existing entries are deleted before the new set is inserted.
+
+        :param occupancies: complete list of occupancy states
+        """
         timestamp = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
@@ -66,6 +94,12 @@ class OccupancyRepository:
             connection.commit()
 
     def get_occupancy(self, room_id: str | int) -> RoomOccupancy | None:
+        """
+        Loads the occupancy state for a room.
+
+        :param room_id: room identifier
+        :return: matching occupancy record, or none if no record exists
+        """
         with self.database.connect() as connection:
             row = connection.execute(
                 """
@@ -91,5 +125,11 @@ class OccupancyRepository:
         )
 
     def is_privacy_active(self, room_id: str | int) -> bool:
+        """
+        Returns whether privacy mode is active for a room.
+
+        :param room_id: room identifier
+        :return: true if privacy mode is active, otherwise false
+        """
         occupancy = self.get_occupancy(room_id)
         return occupancy.privacy_active if occupancy is not None else False

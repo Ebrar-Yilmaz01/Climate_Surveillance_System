@@ -1,3 +1,10 @@
+"""
+Measurement service for processing incoming BLE measurements.
+
+This service stores measurements when privacy allows it, evaluates
+thresholds, and synchronizes active alerts to the Arduino side.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -12,6 +19,13 @@ logger = logging.getLogger(__name__)
 
 
 class MeasurementService:
+    """
+    Service for handling incoming measurements from climate sensors.
+
+    The service coordinates persistence, privacy handling, threshold
+    evaluation, and alert synchronization.
+    """
+
     def __init__(
         self,
         measurement_repository: MeasurementRepository,
@@ -20,6 +34,15 @@ class MeasurementService:
         arduino_alert_service: ArduinoAlertService,
         transient_measurement_buffer: TransientMeasurementBuffer,
     ) -> None:
+        """
+        Creates a new measurement service instance.
+
+        :param measurement_repository: repository for persisted measurements
+        :param occupancy_repository: repository for room occupancy state
+        :param threshold_service: service for threshold evaluation
+        :param arduino_alert_service: service for syncing alerts to Arduino
+        :param transient_measurement_buffer: buffer for short-lived measurements
+        """
         self.measurement_repository = measurement_repository
         self.occupancy_repository = occupancy_repository
         self.threshold_service = threshold_service
@@ -27,9 +50,22 @@ class MeasurementService:
         self.transient_measurement_buffer = transient_measurement_buffer
 
     def initialize(self) -> None:
+        """
+        Performs lightweight service initialization.
+        """
         logger.info("Measurement service initialized")
 
     async def handle_measurement(self, measurement: Measurement) -> int | None:
+        """
+        Processes a single incoming measurement.
+
+        Measurements are always evaluated for alerts. If privacy is inactive,
+        the measurement is persisted locally as well. If room information is
+        missing, the measurement is still evaluated, but not stored.
+
+        :param measurement: incoming sensor measurement
+        :return: persisted measurement id, or none if it was not stored
+        """
         room_id = measurement.room_id
 
         logger.info(

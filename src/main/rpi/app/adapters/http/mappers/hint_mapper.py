@@ -1,3 +1,9 @@
+"""
+Mapper for hint message data.
+
+This module converts hint payloads between HTTP DTOs and domain models.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -7,8 +13,18 @@ from app.adapters.http.dto.hint_dto import HintDTO
 
 
 class HintMapper:
+    """
+    Maps hint message data between DTO and domain layers.
+    """
+
     @staticmethod
     def from_dto(dto: HintDTO) -> HintMessage:
+        """
+        Converts a hint DTO to a domain model.
+
+        :param dto: incoming hint DTO
+        :return: hint domain model
+        """
         return HintMessage(
             sensor_id=dto.sensorId,
             room_id=dto.roomId,
@@ -20,6 +36,12 @@ class HintMapper:
 
     @staticmethod
     def to_dto(hint: HintMessage) -> HintDTO:
+        """
+        Converts a hint domain model to a DTO.
+
+        :param hint: hint domain model
+        :return: hint DTO
+        """
         return HintDTO(
             sensorId=hint.sensor_id,
             roomId=hint.room_id,

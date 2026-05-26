@@ -1,3 +1,11 @@
+"""
+SQLite database access and schema initialization for the Raspberry Pi runtime.
+
+This module provides a small database wrapper that creates the local
+SQLite database, opens configured connections, and initializes the
+required application tables and indexes.
+"""
+
 from __future__ import annotations
 
 import sqlite3
@@ -5,17 +13,44 @@ from pathlib import Path
 
 
 class Database:
+    """
+    Small SQLite database wrapper for local Raspberry Pi persistence.
+    """
+
     def __init__(self, db_path: str | Path) -> None:
+        """
+        Creates a database wrapper for the given SQLite file path.
+
+        The parent directory is created automatically if it does not
+        already exist.
+
+        :param db_path: path to the SQLite database file
+        """
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
     def connect(self) -> sqlite3.Connection:
+        """
+        Opens a SQLite connection with row access by column name.
+
+        Foreign key checks are enabled for every connection.
+
+        :return: configured SQLite connection
+        """
         connection = sqlite3.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON;")
         return connection
 
     def initialize(self) -> None:
+        """
+        Creates the local database schema if it does not already exist.
+
+        This includes tables for measurements, thresholds, occupancies,
+        Edge Device configuration, sensor station assignments, and alert
+        state tracking, as well as supporting indexes and a default
+        development assignment entry.
+        """
         with self.connect() as connection:
             connection.execute(
                 """
@@ -118,8 +153,6 @@ class Database:
                     direction TEXT,
                     start_time TEXT NOT NULL,
                     end_time TEXT,
-                    tip_id INTEGER,
-                    tip_text TEXT,
                     updated_at TEXT NOT NULL,
                     active INTEGER NOT NULL DEFAULT 1,
                     PRIMARY KEY (room_id, warning_type)
@@ -134,6 +167,7 @@ class Database:
                 """
             )
 
+            # Seed a default sensor station assignment for local development.
             connection.execute(
                 """
                 INSERT OR IGNORE INTO sensor_station_assignments (

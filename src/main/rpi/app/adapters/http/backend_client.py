@@ -1,7 +1,15 @@
+"""
+HTTP client for Raspberry Pi backend communication.
+
+This module wraps the backend API used by the Raspberry Pi runtime for
+registration, configuration sync, measurement upload, alert reporting,
+and heartbeat communication.
+"""
+
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import requests
@@ -18,12 +26,23 @@ logger = logging.getLogger(__name__)
 
 
 class BackendClient:
+    """
+    Client for HTTP communication with the ClimateCanary backend.
+    """
+
     def __init__(
         self,
         base_url: str,
         device_id: str,
         timeout_seconds: float = 10.0,
     ) -> None:
+        """
+        Creates a backend client with a persistent HTTP session.
+
+        :param base_url: backend base URL
+        :param device_id: logical Raspberry Pi device identifier
+        :param timeout_seconds: request timeout in seconds
+        """
         self.base_url = base_url.rstrip("/")
         self.device_id = device_id
         self.timeout_seconds = timeout_seconds
@@ -34,6 +53,14 @@ class BackendClient:
         path: str,
         params: dict[str, Any] | None = None,
     ) -> requests.Response:
+        """
+        Executes a GET request against the backend.
+
+        :param path: backend path relative to the base URL
+        :param params: optional query parameters
+        :return: successful HTTP response
+        :raises requests.RequestException: if the request fails
+        """
         url = f"{self.base_url}{path}"
         logger.info(
             "HTTP GET start url=%s device_id=%s params=%s timeout=%s",
@@ -66,6 +93,14 @@ class BackendClient:
             raise
 
     def _post(self, path: str, payload: dict[str, Any]) -> requests.Response:
+        """
+        Executes a POST request against the backend.
+
+        :param path: backend path relative to the base URL
+        :param payload: JSON request payload
+        :return: successful HTTP response
+        :raises requests.RequestException: if the request fails
+        """
         url = f"{self.base_url}{path}"
         logger.info(
             "HTTP POST start url=%s device_id=%s timeout=%s",
@@ -99,6 +134,12 @@ class BackendClient:
         self,
         dto: RaspberryRegistrationDTO,
     ) -> RegistrationResponseDTO:
+        """
+        Registers the Raspberry Pi device at the backend.
+
+        :param dto: registration request DTO
+        :return: registration response DTO
+        """
         logger.info("Registering raspberry device_id=%s", self.device_id)
         response = self._post("/api/raspberry/register", dto.to_dict())
         logger.info("Raspberry registration completed device_id=%s", self.device_id)
@@ -109,6 +150,15 @@ class BackendClient:
         raspberry_id: int,
         measurements: list[SensorMeasurementDTO],
     ) -> list[int]:
+        """
+        Uploads a batch of sensor measurements to the backend.
+
+        The backend may return the list of uploaded local measurement ids.
+
+        :param raspberry_id: numeric Raspberry Pi identifier
+        :param measurements: measurements to upload
+        :return: list of uploaded local measurement ids
+        """
         logger.info(
             "Uploading measurement batch raspberry_id=%s count=%s",
             raspberry_id,
@@ -148,6 +198,12 @@ class BackendClient:
         return [int(item) for item in uploaded_local_ids]
 
     async def fetch_config(self, raspberry_id: str) -> RaspberryConfigDTO:
+        """
+        Fetches the full Raspberry Pi configuration from the backend.
+
+        :param raspberry_id: Raspberry Pi identifier
+        :return: configuration DTO
+        """
         logger.info("Fetching config raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/config",
@@ -157,6 +213,12 @@ class BackendClient:
         return RaspberryConfigDTO.from_dict(response.json())
 
     async def fetch_thresholds(self, raspberry_id: str) -> list[ThresholdConfigDTO]:
+        """
+        Fetches threshold configurations for the Raspberry Pi.
+
+        :param raspberry_id: Raspberry Pi identifier
+        :return: list of threshold DTOs
+        """
         logger.info("Fetching thresholds raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/thresholds",
@@ -171,6 +233,12 @@ class BackendClient:
         return [ThresholdConfigDTO.from_dict(item) for item in data]
 
     async def fetch_occupancies(self, raspberry_id: str) -> list[RoomOccupancyDTO]:
+        """
+        Fetches occupancy information for the Raspberry Pi.
+
+        :param raspberry_id: Raspberry Pi identifier
+        :return: list of occupancy DTOs
+        """
         logger.info("Fetching occupancies raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/occupancy",
@@ -188,6 +256,12 @@ class BackendClient:
         self,
         raspberry_id: str,
     ) -> list[SensorStationAssignmentDTO]:
+        """
+        Fetches sensor station assignments for the Raspberry Pi.
+
+        :param raspberry_id: Raspberry Pi identifier
+        :return: list of assignment DTOs
+        """
         logger.info("Fetching sensor station assignments raspberry_id=%s", raspberry_id)
         response = self._get(
             "/raspberry/api/sensor-stations",
@@ -202,6 +276,11 @@ class BackendClient:
         return [SensorStationAssignmentDTO.from_dict(item) for item in data]
 
     async def send_alert(self, alert_dto: AlertReportDTO) -> None:
+        """
+        Sends a threshold alert report to the backend.
+
+        :param alert_dto: alert report DTO
+        """
         logger.info("Sending alert to backend device_id=%s", self.device_id)
         self._post("/api/raspberry/alerts", alert_dto.to_dict())
         logger.info("Sent alert to backend device_id=%s", self.device_id)
@@ -212,6 +291,14 @@ class BackendClient:
         status: str = "ONLINE",
         connected_sensors: int | None = None,
     ) -> RaspberryConfigDTO | None:
+        """
+        Sends a heartbeat to the backend and optionally receives updated config.
+
+        :param raspberry_id: numeric Raspberry Pi identifier
+        :param status: device status value
+        :param connected_sensors: optional number of connected sensor stations
+        :return: configuration DTO if returned by the backend, otherwise none
+        """
         logger.info(
             "Sending heartbeat raspberry_id=%s status=%s connected_sensors=%s",
             raspberry_id,
@@ -242,11 +329,12 @@ class BackendClient:
 
         body = response.json()
         logger.info(
-        "Heartbeat payload summary roomId=%s thresholds=%s occupancy=%s sensorStations=%s",
-        body.get("roomId") if isinstance(body, dict) else None,
-        body.get("thresholds") if isinstance(body, dict) else None,
-        body.get("occupancy") if isinstance(body, dict) else None,
-        body.get("sensorStations") if isinstance(body, dict) else None,)
+            "Heartbeat payload summary roomId=%s thresholds=%s occupancy=%s sensorStations=%s",
+            body.get("roomId") if isinstance(body, dict) else None,
+            body.get("thresholds") if isinstance(body, dict) else None,
+            body.get("occupancy") if isinstance(body, dict) else None,
+            body.get("sensorStations") if isinstance(body, dict) else None,
+        )
         if not body:
             return None
 

@@ -1,3 +1,11 @@
+"""
+Synchronization service for backend communication and local config updates.
+
+This module coordinates measurement uploads, configuration synchronization,
+occupancy and threshold refreshes, and forwarding of hint messages to the
+Arduino side of the system.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -29,6 +37,13 @@ logger = logging.getLogger(__name__)
 
 @dataclass(slots=True)
 class PendingUpdates:
+    """
+    Tracks which backend synchronization steps are currently pending.
+
+    Each flag represents a specific data area that should be refreshed
+    from the backend during the next pending sync run.
+    """
+
     thresholds: bool = False
     occupancy: bool = False
     config: bool = False
@@ -37,6 +52,14 @@ class PendingUpdates:
 
 
 class SyncService:
+    """
+    Service for synchronizing local Raspberry Pi state with the backend.
+
+    This service uploads pending measurements, fetches backend-managed
+    configuration data, stores synchronized state locally, and forwards
+    queued hint messages to the Arduino communication service.
+    """
+
     def __init__(
         self,
         backend_client: BackendClient,
@@ -47,6 +70,17 @@ class SyncService:
         sensor_station_assignment_repository: SensorStationAssignmentRepository,
         arduino_hint_service: ArduinoHintService,
     ) -> None:
+        """
+        Creates a new synchronization service instance.
+
+        :param backend_client: HTTP client for backend communication
+        :param measurement_repository: repository for locally buffered measurements
+        :param threshold_repository: repository for threshold data
+        :param occupancy_repository: repository for occupancy data
+        :param config_repository: repository for Raspberry Pi configuration
+        :param sensor_station_assignment_repository: repository for sensor station assignments
+        :param arduino_hint_service: service for forwarding hints to Arduino devices
+        """
         self.backend_client = backend_client
         self.measurement_repository = measurement_repository
         self.threshold_repository = threshold_repository
@@ -58,6 +92,15 @@ class SyncService:
         self.hint_queue: asyncio.Queue[HintMessage] = asyncio.Queue()
 
     async def upload_pending_measurements(self, raspberry_id: int) -> int:
+        """
+        Uploads locally buffered measurements to the backend.
+
+        Invalid measurements are removed locally before upload. Successfully
+        uploaded measurements are marked as uploaded in the local repository.
+
+        :param raspberry_id: raspberry pi identifier
+        :return: number of successfully uploaded measurements
+        """
         pending = self.measurement_repository.get_pending_measurements(limit=100)
         pending_count = self.measurement_repository.count_pending_measurements()
 
@@ -169,6 +212,14 @@ class SyncService:
         return len(known_uploaded_ids)
 
     async def sync_thresholds(self, raspberry_id: int) -> None:
+        """
+        Synchronizes threshold data from the backend.
+
+        Downloaded threshold DTOs are mapped to local models and replace the
+        current locally stored threshold state.
+
+        :param raspberry_id: raspberry pi identifier
+        """
         logger.info("Starting threshold sync for raspberry=%s", raspberry_id)
         try:
             threshold_dtos = await self.backend_client.fetch_thresholds(raspberry_id)
@@ -184,6 +235,14 @@ class SyncService:
             logger.exception("Threshold sync failed for raspberry=%s", raspberry_id)
 
     async def sync_occupancy(self, raspberry_id: int) -> None:
+        """
+        Synchronizes occupancy data from the backend.
+
+        Downloaded occupancy DTOs are mapped to local models and replace the
+        current locally stored occupancy state.
+
+        :param raspberry_id: raspberry pi identifier
+        """
         logger.info("Starting occupancy sync for raspberry=%s", raspberry_id)
         try:
             occupancy_dtos = await self.backend_client.fetch_occupancies(raspberry_id)
@@ -199,6 +258,14 @@ class SyncService:
             logger.exception("Occupancy sync failed for raspberry=%s", raspberry_id)
 
     async def sync_sensor_station_assignments(self, raspberry_id: int) -> None:
+        """
+        Synchronizes sensor station assignments from the backend.
+
+        Downloaded assignment DTOs are mapped to local models and stored in
+        the local assignment repository.
+
+        :param raspberry_id: raspberry pi identifier
+        """
         logger.info("Starting sensor station assignment sync for raspberry=%s", raspberry_id)
         try:
             assignment_dtos = await self.backend_client.fetch_sensor_station_assignments(
@@ -222,6 +289,14 @@ class SyncService:
             )
 
     async def sync_config(self, raspberry_id: int) -> None:
+        """
+        Synchronizes the full Raspberry Pi configuration from the backend.
+
+        The received configuration is mapped and stored locally together with
+        its nested configuration elements.
+
+        :param raspberry_id: raspberry pi identifier
+        """
         logger.info("Starting config sync for raspberry=%s", raspberry_id)
         try:
             config_dto = await self.backend_client.fetch_config(raspberry_id)
@@ -238,6 +313,17 @@ class SyncService:
         status: str = "ONLINE",
         connected_sensors: int | None = None,
     ) -> bool:
+        """
+        Sends a heartbeat and optionally receives updated configuration data.
+
+        If the backend includes configuration data in the heartbeat response,
+        the full config is stored locally and all pending sync flags are cleared.
+
+        :param raspberry_id: raspberry pi identifier
+        :param status: current runtime status of the device
+        :param connected_sensors: number of currently connected sensors
+        :return: true if configuration data was received, otherwise false
+        """
         logger.info(
             "Starting heartbeat config sync for raspberry=%s status=%s connected_sensors=%s",
             raspberry_id,
@@ -271,16 +357,25 @@ class SyncService:
         self.pending_updates.sensor_station_assignments = False
         self.pending_updates.full_sync = False
 
-        logger.info("Heartbeat config details: config_room=%s threshold_room=%s occupancy_room=%s thresholds_present=%s occupancy_present=%s",
-                config.room_id,
-                getattr(config.thresholds, "room_id", None),
-                getattr(config.occupancy, "room_id", None),
-                config.thresholds is not None,
-                config.occupancy is not None,
-            )
+        logger.info(
+            "Heartbeat config details: config_room=%s threshold_room=%s occupancy_room=%s thresholds_present=%s occupancy_present=%s",
+            config.room_id,
+            getattr(config.thresholds, "room_id", None),
+            getattr(config.occupancy, "room_id", None),
+            config.thresholds is not None,
+            config.occupancy is not None,
+        )
         return True
 
     async def save_full_config(self, config: RaspberryConfig) -> None:
+        """
+        Persists a full Raspberry Pi configuration locally.
+
+        The main configuration is stored first. Nested threshold, occupancy,
+        and sensor station assignment data are stored if present.
+
+        :param config: full Raspberry Pi configuration model
+        """
         logger.info("Saving full Raspberry config for room_id=%s", config.room_id)
 
         self.config_repository.save(config)
@@ -305,6 +400,14 @@ class SyncService:
         logger.info("Saved full Raspberry config for room_id=%s", config.room_id)
 
     async def run_pending_syncs(self, raspberry_id: int) -> None:
+        """
+        Executes all currently requested synchronization steps.
+
+        Synchronization actions are selected based on the pending update flags.
+        A full sync triggers all individual sync operations.
+
+        :param raspberry_id: raspberry pi identifier
+        """
         if not any(
             getattr(self.pending_updates, f.name)
             for f in fields(self.pending_updates)
@@ -337,6 +440,11 @@ class SyncService:
         logger.info("Finished pending sync run for raspberry=%s", raspberry_id)
 
     async def enqueue_hint(self, hint: HintMessage) -> None:
+        """
+        Queues a hint message for asynchronous Arduino delivery.
+
+        :param hint: hint message to forward
+        """
         await self.hint_queue.put(hint)
         logger.info(
             "Queued hint for Arduino room=%s queue_size=%s",
@@ -345,6 +453,12 @@ class SyncService:
         )
 
     async def hint_worker(self) -> None:
+        """
+        Processes queued hint messages and forwards them to Arduino devices.
+
+        The worker runs continuously and marks each queue item as completed
+        after processing, regardless of success or failure.
+        """
         while True:
             hint = await self.hint_queue.get()
             try:
@@ -363,6 +477,11 @@ class SyncService:
                 self.hint_queue.task_done()
 
     def has_any_config(self) -> bool:
+        """
+        Checks whether a local Raspberry Pi configuration is currently available.
+
+        :return: true if a local config exists, otherwise false
+        """
         getter = getattr(self.config_repository, "get", None)
         if callable(getter):
             try:
@@ -375,21 +494,36 @@ class SyncService:
         return False
 
     def request_threshold_sync(self) -> None:
+        """
+        Marks threshold synchronization as pending.
+        """
         self.pending_updates.thresholds = True
         logger.info("Threshold sync requested")
 
     def request_occupancy_sync(self) -> None:
+        """
+        Marks occupancy synchronization as pending.
+        """
         self.pending_updates.occupancy = True
         logger.info("Occupancy sync requested")
 
     def request_config_sync(self) -> None:
+        """
+        Marks configuration synchronization as pending.
+        """
         self.pending_updates.config = True
         logger.info("Config sync requested")
 
     def request_sensor_station_assignment_sync(self) -> None:
+        """
+        Marks sensor station assignment synchronization as pending.
+        """
         self.pending_updates.sensor_station_assignments = True
         logger.info("Sensor station assignment sync requested")
 
     def request_full_sync(self) -> None:
+        """
+        Marks a full synchronization run as pending.
+        """
         self.pending_updates.full_sync = True
         logger.info("Full sync requested")

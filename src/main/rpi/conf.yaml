@@ -1,56 +1,95 @@
+# Main runtime configuration for the ClimateCanary Raspberry Pi application.
+# This file contains local device configuration for backend communication,
+# local persistence, logging, and BLE-based sensor station interaction.
+
 server:
+  # Base URL of the backend API used by the Raspberry Pi.
   base_url: "http://192.168.178.105:8080"
+
+  # Interval in seconds for uploading locally collected measurements.
   upload_interval_seconds: 60
 
+
 raspberry_pi:
+  # Internal Raspberry Pi identifier used during backend communication.
   id: 1
+
+  # Room currently assigned to this Raspberry Pi.
   room_id: "101"
 
+
 database:
+  # Path to the local SQLite database used for buffering and persistence.
   path: "data/rpi.db"
 
+
 logging:
+  # Global log level for the application runtime.
   level: "INFO"
+
+  # Path to the application log file.
   file_path: "logs/rpi.log"
 
+
 ble:
+  # Expected BLE device name used to discover ClimateCanary sensor stations.
   device_name: "ClimateStation"
+
+  # BLE service UUID exposed by supported sensor stations.
   service_uuid: "12345678-1234-1234-1234-1234567890ab"
+
+  # BLE characteristic UUID used to receive measurement payloads.
   data_characteristic_uuid: "12345678-1234-1234-1234-1234567890ac"
+
+  # BLE characteristic UUID used to send commands to the sensor station.
   command_characteristic_uuid: "12345678-1234-1234-1234-1234567890ad"
+
+  # Maximum scan duration for discovering nearby BLE devices.
   scan_timeout_seconds: 10
+
+  # Maximum time allowed for establishing a BLE connection.
   connect_timeout_seconds: 10
+
+  # Delay before retrying BLE discovery after a failed scan attempt.
   scan_retry_delay_seconds: 5
+
+  # Enables BLE notifications for receiving sensor updates automatically.
   notification_enabled: true
+
+  # Optional whitelist of allowed sensor station ids.
+  # If empty, all matching stations may be accepted.
   allowed_sensor_ids: []
+
+  # Required prefix for valid sensor station identifiers.
   station_id_prefix: "CLIMATE"
 
+
   payload:
+    # Character encoding used for incoming sensor payloads.
     encoding: "utf-8"
+
+    # Expected payload format sent by the sensor station.
     format: "csv"
+
+    # Ordered list of measurement fields expected in each payload.
     fields:
       - "temperature"
       - "humidity"
       - "air_quality"
+
+    # Delimiter used in the CSV payload format.
     delimiter: ","
+
+    # Number of decimal places used during parsing or normalization.
     decimals: 2
 
+
   aggregation:
+    # Interval in seconds at which incoming measurements are aggregated.
     measurement_interval_seconds: 30
+
+    # Time window in seconds for buffering measurements locally.
     buffer_window_seconds: 300
+
+    # Aggregation strategy applied to buffered measurement values.
     mode: "average"
-
-  commands:
-    led_red: "LED_RED"
-    led_green: "LED_GREEN"
-    warn_on: "WARN_ON"
-    warn_off: "WARN_OFF"
-
-thresholds:
-  temperature:
-    max: 26.0
-  humidity:
-    max: 60.0
-    min: 30.0
-  air_quality:
-    max: 150.0

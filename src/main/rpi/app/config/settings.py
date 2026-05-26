@@ -1,3 +1,11 @@
+"""
+Settings loading and configuration helpers for the Raspberry Pi runtime.
+
+This module loads runtime settings from environment variables, YAML
+configuration, and default constants, and converts them into a typed
+settings object used by the application.
+"""
+
 from __future__ import annotations
 
 import os
@@ -38,14 +46,6 @@ from .constants import (
     DEFAULT_AGGREGATION_MEASUREMENT_INTERVAL_SECONDS,
     DEFAULT_AGGREGATION_BUFFER_WINDOW_SECONDS,
     DEFAULT_AGGREGATION_MODE,
-    DEFAULT_COMMAND_LED_RED,
-    DEFAULT_COMMAND_LED_GREEN,
-    DEFAULT_COMMAND_WARN_ON,
-    DEFAULT_COMMAND_WARN_OFF,
-    DEFAULT_TEMPERATURE_MAX,
-    DEFAULT_HUMIDITY_MAX,
-    DEFAULT_HUMIDITY_MIN,
-    DEFAULT_AIR_QUALITY_MAX,
     DEFAULT_ALLOWED_SENSOR_IDS,
     DEFAULT_STATION_ID_PREFIX,
 )
@@ -53,6 +53,10 @@ from .constants import (
 
 @dataclass(slots=True)
 class Settings:
+    """
+    Typed runtime configuration for the Raspberry Pi application.
+    """
+
     backend_base_url: str
     server_upload_interval_seconds: int
     pending_sync_interval_seconds: float
@@ -85,21 +89,20 @@ class Settings:
     aggregation_buffer_window_seconds: int
     aggregation_mode: str
 
-    command_led_red: str
-    command_led_green: str
-    command_warn_on: str
-    command_warn_off: str
-
-    thresholds_temperature_max: float
-    thresholds_humidity_max: float
-    thresholds_humidity_min: float
-    thresholds_air_quality_max: float
-
     allowed_sensor_ids: tuple[str, ...]
     station_id_prefix: str
 
 
 def load_settings(config_path: str | None = None) -> Settings:
+    """
+    Loads the effective application settings.
+
+    Settings are resolved from environment variables first, then from the
+    YAML config file, and finally from built-in default values.
+
+    :param config_path: optional custom path to the YAML config file
+    :return: fully resolved settings object
+    """
     path = config_path or os.getenv("CONFIG_PATH") or str(DEFAULT_CONFIG_PATH)
     config = _load_yaml(path)
 
@@ -266,56 +269,6 @@ def load_settings(config_path: str | None = None) -> Settings:
             DEFAULT_AGGREGATION_MODE,
         ),
 
-        command_led_red=_get(
-            config,
-            os.getenv("COMMAND_LED_RED"),
-            ["commands", "led_red"],
-            DEFAULT_COMMAND_LED_RED,
-        ),
-        command_led_green=_get(
-            config,
-            os.getenv("COMMAND_LED_GREEN"),
-            ["commands", "led_green"],
-            DEFAULT_COMMAND_LED_GREEN,
-        ),
-        command_warn_on=_get(
-            config,
-            os.getenv("COMMAND_WARN_ON"),
-            ["commands", "warn_on"],
-            DEFAULT_COMMAND_WARN_ON,
-        ),
-        command_warn_off=_get(
-            config,
-            os.getenv("COMMAND_WARN_OFF"),
-            ["commands", "warn_off"],
-            DEFAULT_COMMAND_WARN_OFF,
-        ),
-
-        thresholds_temperature_max=float(_get(
-            config,
-            os.getenv("THRESHOLDS_TEMPERATURE_MAX"),
-            ["thresholds", "temperature", "max"],
-            DEFAULT_TEMPERATURE_MAX,
-        )),
-        thresholds_humidity_max=float(_get(
-            config,
-            os.getenv("THRESHOLDS_HUMIDITY_MAX"),
-            ["thresholds", "humidity", "max"],
-            DEFAULT_HUMIDITY_MAX,
-        )),
-        thresholds_humidity_min=float(_get(
-            config,
-            os.getenv("THRESHOLDS_HUMIDITY_MIN"),
-            ["thresholds", "humidity", "min"],
-            DEFAULT_HUMIDITY_MIN,
-        )),
-        thresholds_air_quality_max=float(_get(
-            config,
-            os.getenv("THRESHOLDS_AIR_QUALITY_MAX"),
-            ["thresholds", "air_quality", "max"],
-            DEFAULT_AIR_QUALITY_MAX,
-        )),
-
         allowed_sensor_ids=_to_tuple(_get(
             config,
             os.getenv("ALLOWED_SENSOR_IDS"),
@@ -332,6 +285,15 @@ def load_settings(config_path: str | None = None) -> Settings:
 
 
 def _load_yaml(path: str) -> dict[str, Any]:
+    """
+    Loads the YAML configuration file if it exists.
+
+    If the file does not exist, an empty config is returned. If the file
+    exists but PyYAML is not installed, a runtime error is raised.
+
+    :param path: path to the YAML config file
+    :return: loaded configuration dictionary
+    """
     path_obj = Path(path)
     if not path_obj.exists():
         return {}
@@ -346,6 +308,18 @@ def _load_yaml(path: str) -> dict[str, Any]:
 
 
 def _get(config: dict[str, Any], env: str | None, path: list[str], default: Any) -> Any:
+    """
+    Resolves a configuration value from environment, YAML, or default.
+
+    Environment values take precedence over YAML config values. If neither
+    source provides a value, the default is returned.
+
+    :param config: loaded YAML configuration
+    :param env: environment variable value
+    :param path: nested YAML path to resolve
+    :param default: fallback value
+    :return: resolved configuration value
+    """
     if env not in (None, ""):
         return env
 
@@ -358,12 +332,27 @@ def _get(config: dict[str, Any], env: str | None, path: list[str], default: Any)
 
 
 def _to_bool(value: Any) -> bool:
+    """
+    Converts a configuration value to a boolean.
+
+    :param value: raw configuration value
+    :return: boolean representation of the value
+    """
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _to_tuple(value: Any) -> tuple[str, ...]:
+    """
+    Converts a configuration value to a tuple of strings.
+
+    Lists, tuples, and sets are converted directly. Strings are split by
+    comma and normalized by trimming whitespace.
+
+    :param value: raw configuration value
+    :return: tuple representation of the value
+    """
     if isinstance(value, (list, tuple, set)):
         return tuple(map(str, value))
     if isinstance(value, str):

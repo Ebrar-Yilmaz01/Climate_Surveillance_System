@@ -1,3 +1,11 @@
+"""
+BLE client for communicating with climate sensor stations.
+
+This module manages BLE connection setup, characteristic validation,
+measurement notification handling, and command transmission to the
+connected device.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -21,6 +29,14 @@ ARDUINO_COMMAND_CHAR_LIMIT = 40
 
 
 class BleClimateClient:
+    """
+    BLE client for receiving measurements and sending commands.
+
+    The client validates the expected BLE service layout, subscribes to
+    measurement notifications, decodes incoming payloads, and forwards
+    valid measurements to the configured handler.
+    """
+
     def __init__(
         self,
         settings: Settings,
@@ -28,6 +44,14 @@ class BleClimateClient:
         room_id: str | None = None,
         allowed_sensor_ids: set[str] | None = None,
     ) -> None:
+        """
+        Creates a new BLE climate client instance.
+
+        :param settings: runtime settings for BLE communication
+        :param on_measurement: async callback for decoded measurements
+        :param room_id: optional room identifier override
+        :param allowed_sensor_ids: optional set of allowed sensor station ids
+        """
         self.settings = settings
         self.room_id = room_id or settings.room_id
         self.on_measurement = on_measurement
@@ -40,6 +64,16 @@ class BleClimateClient:
         ble_device: BLEDevice,
         sensor_id: str | None = None,
     ) -> BleDeviceInfo:
+        """
+        Connects to a BLE device and validates the required service layout.
+
+        The method ensures that the expected BLE service and both required
+        characteristics are available before the connection is considered ready.
+
+        :param ble_device: discovered BLE device to connect to
+        :param sensor_id: assigned sensor station identifier
+        :return: information about the connected BLE device
+        """
         logger.info(
             "Starting BLE connection attempt device_name=%s address=%s rssi=%s room=%s",
             ble_device.name,
@@ -169,6 +203,11 @@ class BleClimateClient:
         return self.connected_device
 
     async def start_measurement_notifications(self) -> None:
+        """
+        Subscribes to BLE notifications for incoming measurement data.
+
+        :raises RuntimeError: if the BLE client is not connected
+        """
         if self.client is None or self.connected_device is None:
             logger.error("Cannot subscribe to BLE notifications because client is not connected")
             raise RuntimeError("BLE client is not connected")
@@ -199,6 +238,15 @@ class BleClimateClient:
         )
 
     async def send_command(self, command: str) -> None:
+        """
+        Sends a command to the BLE command characteristic.
+
+        The command is normalized and validated before transmission.
+
+        :param command: command string to send
+        :raises RuntimeError: if the BLE client is not connected
+        :raises ValueError: if the command is empty or exceeds the Arduino limit
+        """
         if self.client is None or self.connected_device is None:
             logger.error("Cannot send BLE command because client is not connected")
             raise RuntimeError("BLE client is not connected")
@@ -235,6 +283,12 @@ class BleClimateClient:
         )
 
     async def send_hint_message(self, text: str) -> bool:
+        """
+        Sends a formatted hint message to the connected BLE device.
+
+        :param text: hint text to send
+        :return: true if a message was sent, otherwise false
+        """
         command = self._build_msg_command(text)
         if command is None:
             logger.warning("Skipped BLE hint message because text was empty after sanitizing")
@@ -245,6 +299,9 @@ class BleClimateClient:
         return True
 
     async def disconnect(self) -> None:
+        """
+        Disconnects the current BLE connection and clears client state.
+        """
         if self.client is None:
             logger.debug("Disconnect requested but BLE client is already disconnected")
             return
@@ -277,6 +334,15 @@ class BleClimateClient:
             self.connected_device = None
 
     async def _notification_handler(self, _: int, data: bytearray) -> None:
+        """
+        Handles incoming BLE notifications and forwards valid measurements.
+
+        Incoming payloads are decoded, validated against the current device
+        and assignment state, and then passed to the configured measurement handler.
+
+        :param _: notification sender handle
+        :param data: raw BLE notification payload
+        """
         if self.connected_device is None:
             logger.warning("Received BLE notification without connected device context")
             return
@@ -338,6 +404,16 @@ class BleClimateClient:
             raise
 
     def _normalize_command(self, command: str) -> str:
+        """
+        Normalizes and validates an outgoing BLE command.
+
+        Empty commands are rejected. Commands exceeding the Arduino byte
+        limit are rejected as well.
+
+        :param command: raw command string
+        :return: normalized command string
+        :raises ValueError: if the command is invalid
+        """
         normalized = " ".join(command.strip().split())
         if not normalized:
             raise ValueError("BLE command must not be empty")
@@ -358,6 +434,15 @@ class BleClimateClient:
         return normalized
 
     def _build_msg_command(self, text: str) -> str | None:
+        """
+        Builds a BLE message command from free-form text.
+
+        The text is sanitized and truncated if necessary so the final command
+        fits into the Arduino command size limit.
+
+        :param text: raw message text
+        :return: formatted message command, or none if no valid text remains
+        """
         sanitized = " ".join(text.strip().split())
         if not sanitized:
             return None

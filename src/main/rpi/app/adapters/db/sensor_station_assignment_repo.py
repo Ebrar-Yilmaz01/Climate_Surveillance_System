@@ -1,18 +1,38 @@
+"""
+Repository for persisting sensor station assignments.
+
+This module stores and retrieves the mapping between sensor stations,
+rooms, and Raspberry Pi devices in SQLite.
+"""
+
 from __future__ import annotations
 
 from datetime import timezone, datetime
-from pathlib import Path
 
 from app.adapters.db.database import Database
 from app.domain.models import SensorStationAssignment
 
 
 class SensorStationAssignmentRepository:
+    """
+    Repository for sensor station assignment records.
+    """
+
     def __init__(self, database: Database) -> None:
+        """
+        Creates a sensor station assignment repository backed by SQLite.
+
+        :param database: configured database wrapper
+        """
         self.database = database
 
     def save(self, assignment: SensorStationAssignment) -> None:
-        updated_at = datetime.now (timezone.utc).isoformat()
+        """
+        Inserts or updates a single sensor station assignment.
+
+        :param assignment: assignment to persist
+        """
+        updated_at = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.execute(
@@ -45,7 +65,12 @@ class SensorStationAssignmentRepository:
             connection.commit()
 
     def save_all(self, assignments: list[SensorStationAssignment]) -> None:
-        updated_at = datetime.now (timezone.utc).isoformat()
+        """
+        Inserts or updates multiple sensor station assignments.
+
+        :param assignments: list of assignments to persist
+        """
+        updated_at = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.executemany(
@@ -81,6 +106,12 @@ class SensorStationAssignmentRepository:
             connection.commit()
 
     def get_by_sensor_station_id(self, sensor_station_id: str) -> SensorStationAssignment | None:
+        """
+        Loads an assignment by sensor station identifier.
+
+        :param sensor_station_id: sensor station identifier
+        :return: matching assignment, or none if no record exists
+        """
         with self.database.connect() as connection:
             row = connection.execute(
                 """
@@ -102,6 +133,12 @@ class SensorStationAssignmentRepository:
         return self._row_to_model(row)
 
     def list_by_room_id(self, room_id: str) -> list[SensorStationAssignment]:
+        """
+        Lists all sensor station assignments for a room.
+
+        :param room_id: room identifier
+        :return: assignments sorted by sensor station id
+        """
         with self.database.connect() as connection:
             rows = connection.execute(
                 """
@@ -121,6 +158,12 @@ class SensorStationAssignmentRepository:
         return [self._row_to_model(row) for row in rows]
 
     def list_by_raspberry_id(self, raspberry_id: int) -> list[SensorStationAssignment]:
+        """
+        Lists all sensor station assignments for a Raspberry Pi.
+
+        :param raspberry_id: raspberry identifier
+        :return: assignments sorted by sensor station id
+        """
         with self.database.connect() as connection:
             rows = connection.execute(
                 """
@@ -144,7 +187,16 @@ class SensorStationAssignmentRepository:
         room_id: str,
         assignments: list[SensorStationAssignment],
     ) -> None:
-        updated_at = datetime.now (timezone.utc).isoformat()
+        """
+        Replaces all assignments for a room with a new list.
+
+        Existing rows for the room are deleted before the new assignments
+        are inserted.
+
+        :param room_id: room identifier
+        :param assignments: complete list of room assignments
+        """
+        updated_at = datetime.now(timezone.utc).isoformat()
 
         with self.database.connect() as connection:
             connection.execute(
@@ -182,6 +234,11 @@ class SensorStationAssignmentRepository:
             connection.commit()
 
     def delete_by_sensor_station_id(self, sensor_station_id: str) -> None:
+        """
+        Deletes a sensor station assignment by identifier.
+
+        :param sensor_station_id: sensor station identifier
+        """
         with self.database.connect() as connection:
             connection.execute(
                 """
@@ -194,6 +251,12 @@ class SensorStationAssignmentRepository:
 
     @staticmethod
     def _row_to_model(row) -> SensorStationAssignment:
+        """
+        Converts a SQLite row into a SensorStationAssignment model.
+
+        :param row: database row
+        :return: assignment model
+        """
         return SensorStationAssignment(
             sensor_station_id=row["sensor_station_id"],
             room_id=row["room_id"],

@@ -1,3 +1,11 @@
+"""
+Application entrypoint for the Raspberry Pi runtime.
+
+This module wires together all infrastructure adapters and services,
+starts background tasks for synchronization and notifications, and
+runs the main BLE discovery and measurement processing loop.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -39,6 +47,14 @@ RuntimeState = dict[str, Any]
 
 
 def _create_runtime_state() -> RuntimeState:
+    """
+    Creates the initial runtime state for the device process.
+
+    The runtime state keeps track of relevant connectivity and startup
+    conditions that are used for status reporting and recovery logic.
+
+    :return: initial runtime state dictionary
+    """
     return {
         "ble_connected": False,
         "backend_ok": True,
@@ -52,17 +68,45 @@ def _compute_backoff_seconds(
     base_seconds: float,
     max_seconds: float,
 ) -> float:
+    """
+    Computes the exponential backoff delay for retry operations.
+
+    The delay starts at the configured base value and doubles with each
+    retry attempt until the configured maximum is reached.
+
+    :param attempt: current retry attempt number
+    :param base_seconds: initial retry delay in seconds
+    :param max_seconds: upper bound for the retry delay
+    :return: effective backoff delay in seconds
+    """
     normalized_attempt = max(1, attempt)
     return min(max_seconds, base_seconds * (2 ** (normalized_attempt - 1)))
 
 
 def _mark_backend_unavailable(runtime_state: RuntimeState) -> None:
+    """
+    Marks the backend as unavailable in the runtime state.
+
+    A warning is logged only when the backend transitions from an
+    available to an unavailable state.
+
+    :param runtime_state: mutable runtime state dictionary
+    """
     if runtime_state["backend_ok"]:
         logger.warning("Backend connectivity degraded")
     runtime_state["backend_ok"] = False
 
 
 def _current_status(runtime_state: RuntimeState) -> str:
+    """
+    Determines the current device status for backend reporting.
+
+    The device is considered online only if both the BLE connection and
+    backend connectivity are currently available.
+
+    :param runtime_state: current runtime state dictionary
+    :return: status string for heartbeat reporting
+    """
     return "ONLINE" if runtime_state["ble_connected"] and runtime_state["backend_ok"] else "DEGRADED"
 
 
@@ -71,6 +115,16 @@ async def _sync_initial_config_if_needed(
     raspberry_id: int,
     runtime_state: RuntimeState,
 ) -> None:
+    """
+    Triggers an initial configuration sync if no local config is available yet.
+
+    If a configuration is already present, the method returns immediately.
+    Otherwise, a full sync is requested and pending sync operations are executed.
+
+    :param sync_service: synchronization service
+    :param raspberry_id: raspberry pi identifier
+    :param runtime_state: mutable runtime state dictionary
+    """
     if runtime_state["initial_config_loaded"]:
         return
 
@@ -94,6 +148,18 @@ async def _periodic_heartbeat(
     interval_seconds: float,
     runtime_state: RuntimeState,
 ) -> None:
+    """
+    Periodically sends heartbeats and processes backend configuration updates.
+
+    Each heartbeat reports the current device status and number of connected
+    sensors. If configuration data becomes available, the runtime state is
+    updated accordingly.
+
+    :param sync_service: synchronization service
+    :param raspberry_id: raspberry pi identifier
+    :param interval_seconds: heartbeat interval in seconds
+    :param runtime_state: mutable runtime state dictionary
+    """
     while True:
         status = _current_status(runtime_state)
         connected_sensors = 1 if runtime_state["ble_connected"] else 0
@@ -151,6 +217,17 @@ async def _periodic_measurement_upload(
     interval_seconds: float,
     backoff_max_seconds: float,
 ) -> None:
+    """
+    Periodically uploads locally buffered measurements to the backend.
+
+    On failure, the upload loop retries with exponential backoff up to the
+    configured maximum delay.
+
+    :param sync_service: synchronization service
+    :param raspberry_id: raspberry pi identifier
+    :param interval_seconds: regular upload interval in seconds
+    :param backoff_max_seconds: maximum retry delay in seconds
+    """
     failure_count = 0
 
     while True:
@@ -178,6 +255,18 @@ async def _periodic_pending_syncs(
     interval_seconds: float,
     backoff_max_seconds: float,
 ) -> None:
+    """
+    Periodically executes pending synchronization tasks.
+
+    This includes deferred configuration-related synchronization and other
+    queued backend interactions. Failed runs are retried with exponential
+    backoff.
+
+    :param sync_service: synchronization service
+    :param raspberry_id: raspberry pi identifier
+    :param interval_seconds: regular sync interval in seconds
+    :param backoff_max_seconds: maximum retry delay in seconds
+    """
     failure_count = 0
 
     while True:
@@ -207,6 +296,15 @@ async def _periodic_pending_syncs(
 
 
 async def _run_notify_server(sync_service: SyncService, settings) -> None:
+    """
+    Runs the local HTTP notification server for backend-triggered updates.
+
+    The server exposes endpoints that allow the backend to notify the
+    Raspberry Pi about configuration changes or other synchronization events.
+
+    :param sync_service: synchronization service used by the HTTP app
+    :param settings: runtime settings object
+    """
     app = create_notify_app(sync_service)
 
     config = uvicorn.Config(
@@ -224,6 +322,16 @@ def _load_allowed_sensor_ids(
     sensor_station_assignment_repository: SensorStationAssignmentRepository,
     raspberry_pi_id: int,
 ) -> set[str]:
+    """
+    Loads the currently allowed sensor station IDs for the Raspberry Pi.
+
+    Only active or assigned sensor stations with a non-empty identifier are
+    considered valid.
+
+    :param sensor_station_assignment_repository: repository for sensor assignments
+    :param raspberry_pi_id: raspberry pi identifier
+    :return: set of allowed sensor station IDs
+    """
     assignments = sensor_station_assignment_repository.list_by_raspberry_id(raspberry_pi_id)
 
     allowed_ids = {
@@ -245,6 +353,17 @@ async def _wait_for_sensor_assignments(
     raspberry_pi_id: int,
     poll_interval_seconds: float,
 ) -> set[str]:
+    """
+    Waits until at least one sensor station assignment is available.
+
+    This method is used for idle mode when the Raspberry Pi currently has
+    no assigned sensor stations to connect to.
+
+    :param sensor_station_assignment_repository: repository for sensor assignments
+    :param raspberry_pi_id: raspberry pi identifier
+    :param poll_interval_seconds: polling interval in seconds
+    :return: set of allowed sensor station IDs
+    """
     logger.info(
         "Entering idle mode for raspberry %s. Waiting for sensor station assignments.",
         raspberry_pi_id,
@@ -272,6 +391,15 @@ async def _wait_for_sensor_assignments(
 
 
 async def run() -> None:
+    """
+    Starts and runs the Raspberry Pi application runtime.
+
+    This method initializes configuration, database access, repositories,
+    services, background tasks, and the BLE processing loop. It also
+    handles reconnection and graceful cleanup on failures.
+
+    :return: none
+    """
     settings = load_settings()
 
     database = Database(settings.database_path)
@@ -313,6 +441,11 @@ async def run() -> None:
     measurement_service: MeasurementService | None = None
 
     async def on_measurement(measurement) -> None:
+        """
+        Processes a received BLE measurement through the measurement service.
+
+        :param measurement: received measurement payload
+        """
         if measurement_service is None:
             raise RuntimeError("MeasurementService is not initialized")
         await measurement_service.handle_measurement(measurement)
@@ -452,6 +585,7 @@ async def run() -> None:
                     connected_device.address,
                 )
 
+                # Start periodic background tasks only while a BLE device is connected.
                 measurement_upload_task = asyncio.create_task(
                     _periodic_measurement_upload(
                         sync_service=sync_service,
@@ -470,6 +604,7 @@ async def run() -> None:
                     )
                 )
 
+                # Keep the loop alive as long as the BLE connection remains active.
                 while ble_client.client is not None and ble_client.client.is_connected:
                     await asyncio.sleep(1)
 
@@ -512,6 +647,14 @@ async def run() -> None:
 
 
 def main() -> None:
+    """
+    Starts the Raspberry Pi application from the command line.
+
+    This method loads settings, configures logging, and executes the
+    asynchronous runtime until shutdown.
+
+    :return: none
+    """
     settings = load_settings()
     configure_logging(settings.log_level, settings.log_file_path)
     try:

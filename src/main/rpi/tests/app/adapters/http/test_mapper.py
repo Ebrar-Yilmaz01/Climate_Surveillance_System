@@ -59,6 +59,7 @@ def test_threshold_mapper_from_dto() -> None:
     assert domain.air_quality_min == 300.0
     assert not hasattr(domain, "air_quality_max")
 
+
 def test_threshold_mapper_to_dto() -> None:
     domain = ThresholdConfig(
         room_id="101",
@@ -282,7 +283,7 @@ def test_measurement_mapper_to_dto() -> None:
         received_at=datetime(2026, 5, 24, 20, 0, 0),
     )
 
-    dto = MeasurementMapper.to_dto(domain)
+    dto = MeasurementMapper.to_dto(1, domain)
 
     assert dto.sensor_station_id == "ClimateStation"
     assert dto.room_id == 101
@@ -301,7 +302,7 @@ def test_measurement_mapper_to_dto_raises_when_room_id_is_none() -> None:
     )
 
     with pytest.raises(ValueError, match="room_id must not be None"):
-        MeasurementMapper.to_dto(domain)
+        MeasurementMapper.to_dto(1, domain)
 
 
 def test_alert_mapper_to_dto() -> None:
@@ -314,8 +315,6 @@ def test_alert_mapper_to_dto() -> None:
         severity="HIGH",
         start_time=datetime(2026, 5, 24, 20, 0, 0),
         end_time=None,
-        tip_id=1,
-        tip_text="Open a window",
     )
 
     dto = AlertMapper.to_dto(domain)

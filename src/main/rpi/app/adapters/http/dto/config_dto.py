@@ -1,3 +1,10 @@
+"""
+DTOs for Raspberry Pi configuration exchange.
+
+This module defines DTOs for sensor station assignments and the complete
+Raspberry Pi configuration payload exchanged with the backend.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -9,6 +16,10 @@ from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
 
 @dataclass(slots=True)
 class SensorStationAssignmentDTO:
+    """
+    DTO representing a sensor station assignment in backend payloads.
+    """
+
     sensor_station_id: str
     room_id: int | None = None
     raspberry_id: int | None = None
@@ -17,6 +28,12 @@ class SensorStationAssignmentDTO:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SensorStationAssignmentDTO":
+        """
+        Creates a DTO from a backend response dictionary.
+
+        :param data: backend payload data
+        :return: parsed sensor station assignment DTO
+        """
         return cls(
             sensor_station_id=str(data["sensorStationId"]),
             room_id=data.get("roomId"),
@@ -26,6 +43,11 @@ class SensorStationAssignmentDTO:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Converts the DTO to the backend JSON payload format.
+
+        :return: dictionary representation of the assignment
+        """
         return {
             "sensorStationId": self.sensor_station_id,
             "roomId": self.room_id,
@@ -37,6 +59,10 @@ class SensorStationAssignmentDTO:
 
 @dataclass(slots=True)
 class RaspberryConfigDTO:
+    """
+    DTO representing the complete Raspberry Pi configuration payload.
+    """
+
     room_id: int
     thresholds: ThresholdConfigDTO | None = None
     occupancy: RoomOccupancyDTO | None = None
@@ -47,6 +73,12 @@ class RaspberryConfigDTO:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "RaspberryConfigDTO":
+        """
+        Creates a DTO from a backend response dictionary.
+
+        :param data: backend payload data
+        :return: parsed Raspberry configuration DTO
+        """
         thresholds_data = data.get("thresholds")
         occupancy_data = data.get("occupancy")
         sensor_stations_data = data.get("sensorStations", [])
@@ -73,6 +105,11 @@ class RaspberryConfigDTO:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Converts the DTO to the backend JSON payload format.
+
+        :return: dictionary representation of the Raspberry configuration
+        """
         return {
             "roomId": self.room_id,
             "thresholds": self.thresholds.to_dict() if self.thresholds is not None else None,

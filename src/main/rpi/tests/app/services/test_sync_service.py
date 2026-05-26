@@ -103,7 +103,7 @@ async def test_upload_pending_measurements_returns_0_on_backend_exception(
         result = await sync_service.upload_pending_measurements(raspberry_id=42)
 
     assert result == 0
-    to_dto.assert_called_once_with(m1)
+    to_dto.assert_called_once_with(1, m1)
     measurement_repository.mark_measurements_uploaded.assert_not_called()
 
 
@@ -120,10 +120,11 @@ async def test_upload_pending_measurements_returns_0_when_backend_returns_no_ids
     measurement_repository.count_pending_measurements.return_value = 1
     backend_client.upload_measurements = AsyncMock(return_value=[])
 
-    with patch("app.services.sync_service.MeasurementMapper.to_dto", return_value={"id": 1}):
+    with patch("app.services.sync_service.MeasurementMapper.to_dto", return_value={"id": 1}) as to_dto:
         result = await sync_service.upload_pending_measurements(raspberry_id=42)
 
     assert result == 0
+    to_dto.assert_called_once_with(1, m1)
     measurement_repository.mark_measurements_uploaded.assert_not_called()
 
 
@@ -141,10 +142,11 @@ async def test_upload_pending_measurements_returns_0_when_backend_ids_do_not_mat
     measurement_repository.count_pending_measurements.return_value = 2
     backend_client.upload_measurements = AsyncMock(return_value=[99, 100])
 
-    with patch("app.services.sync_service.MeasurementMapper.to_dto", side_effect=[{"id": 1}, {"id": 2}]):
+    with patch("app.services.sync_service.MeasurementMapper.to_dto", side_effect=[{"id": 1}, {"id": 2}]) as to_dto:
         result = await sync_service.upload_pending_measurements(raspberry_id=42)
 
     assert result == 0
+    assert to_dto.call_args_list == [call(1, m1), call(2, m2)]
     measurement_repository.mark_measurements_uploaded.assert_not_called()
 
 
@@ -169,7 +171,7 @@ async def test_upload_pending_measurements_marks_uploaded_and_returns_count_for_
         result = await sync_service.upload_pending_measurements(raspberry_id=42)
 
     assert result == 2
-    assert to_dto.call_args_list == [call(m1), call(m2)]
+    assert to_dto.call_args_list == [call(10, m1), call(11, m2)]
     backend_client.upload_measurements.assert_awaited_once_with(
         raspberry_id=42,
         measurements=[{"id": 10}, {"id": 11}],
@@ -195,10 +197,11 @@ async def test_upload_pending_measurements_marks_only_known_uploaded_ids_for_par
     with patch(
         "app.services.sync_service.MeasurementMapper.to_dto",
         side_effect=[{"id": 10}, {"id": 11}, {"id": 12}],
-    ):
+    ) as to_dto:
         result = await sync_service.upload_pending_measurements(raspberry_id=42)
 
     assert result == 2
+    assert to_dto.call_args_list == [call(10, m1), call(11, m2), call(12, m3)]
     measurement_repository.mark_measurements_uploaded.assert_called_once_with([11, 12])
 
 
