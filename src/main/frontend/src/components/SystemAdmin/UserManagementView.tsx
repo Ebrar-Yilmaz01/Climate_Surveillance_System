@@ -74,7 +74,7 @@ const UserManagementView: React.FC = () => {
     const [errorMessage, setErrorMessage] =
         useState("");
 
-    const [editErrorMessage, setEditErrorMessage] =
+    const [, setEditErrorMessage] =
         useState("");
 
     // ─────────────────────────────────────────
@@ -108,7 +108,7 @@ const UserManagementView: React.FC = () => {
 
     const loadUsers = () => {
 
-        Promise.all([
+        Promise.all<any>([
 
             getUsers(),
 
@@ -158,89 +158,98 @@ const UserManagementView: React.FC = () => {
     // DISABLE USER
     // ─────────────────────────────────────────
 
-    const handleDisableUser = (
+    const disableUserInState = (
         id: number
     ) => {
 
-        deleteUser(id)
+        setUsers((prev) =>
 
-            .then(() => {
+            prev.map((user) =>
 
-                setUsers(
+                user.id === id
 
-                    prev =>
+                    ? {
+                        ...user,
+                        enabled: false
+                    }
 
-                        prev.map((u) =>
+                    : user
+            )
+        );
+    };
 
-                            u.id === id
+    const handleDisableUser =
+        async (
+            id: number
+        ) => {
 
-                                ? {
-                                    ...u,
-                                    enabled: false
-                                }
+            try {
 
-                                : u
-                        )
-                );
+                await deleteUser(id);
 
-            })
+                disableUserInState(id);
 
-            .catch((error) => {
+            } catch (error) {
 
                 console.error(
                     "Disable failed:",
                     error
                 );
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // ENABLE USER
     // ─────────────────────────────────────────
 
-    const handleEnableUser = (
-        user: AdminUser
+    const enableUserInState = (
+        userId: number
     ) => {
 
-        updateUser(
+        setUsers((prev) =>
 
-            user.id,
+            prev.map((user) =>
 
-            {
-                enabled: true
-            }
+                user.id === userId
 
-        )
+                    ? {
+                        ...user,
+                        enabled: true
+                    }
 
-            .then(() => {
+                    : user
+            )
+        );
+    };
 
-                setUsers(
+    const handleEnableUser =
+        async (
+            user: AdminUser
+        ) => {
 
-                    prev =>
+            try {
 
-                        prev.map((u) =>
+                await updateUser(
 
-                            u.id === user.id
+                    user.id,
 
-                                ? {
-                                    ...u,
-                                    enabled: true
-                                }
-
-                                : u
-                        )
+                    {
+                        enabled: true
+                    }
                 );
 
-            })
+                enableUserInState(
+                    user.id
+                );
 
-            .catch((error) => {
+            } catch (error) {
 
                 console.error(
                     "Enable failed:",
                     error
                 );
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // CREATE USER

@@ -176,32 +176,36 @@ const AbsenceView: React.FC = () => {
     // DELETE ABSENCE
     // ─────────────────────────────────────────
 
-    const handleDeleteAbsence = (
+    const removeAbsenceFromState = (
         id: number
     ) => {
 
-        deleteAbsence(id)
+        setAbsences((prev) =>
+            prev.filter(
+                (absence) =>
+                    absence.id !== id
+            )
+        );
+    };
 
-            .then(() => {
+    const handleDeleteAbsence =
+        async (
+            id: number
+        ) => {
 
-                setAbsences(
+            try {
 
-                    prev =>
+                await deleteAbsence(id);
 
-                        prev.filter(
-                            (a) => a.id !== id
-                        )
-                );
+                removeAbsenceFromState(id);
 
-            })
-
-            .catch(() => {
+            } catch {
 
                 setErrorMessage(
                     "Abwesenheit konnte nicht gelöscht werden."
                 );
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // LOADING
