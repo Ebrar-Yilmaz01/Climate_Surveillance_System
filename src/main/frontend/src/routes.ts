@@ -4,7 +4,6 @@
  */
 
 import HomePage from "./views/HomePage";
-import ManageUsers from "./views/ManageUsers";
 import Login from "./views/Login";
 import Logout from "./views/Logout";
 import EmployeeDashboard from "./views/EmployeeDashboard";
@@ -12,8 +11,7 @@ import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
 import SystemAdminDashboard from "./views/SystemAdminDashboard";
 import ManagerDashboard from "./views/ManagerDashboard";
-import RoomDetail from "./views/Roomdetail";
-import { ROUTES } from "./utilities/routes.paths";
+import {ROUTES} from "./utilities/routes.paths";
 
 /**
  * Define the routes of the application.
@@ -22,17 +20,6 @@ import { ROUTES } from "./utilities/routes.paths";
 export const HomePageRoute = {
     url: ROUTES.HOME,
     component: HomePage
-};
-
-export const RoomDetailRoute = {
-    url: ROUTES.ROOM_DETAIL,
-    component: RoomDetail
-};
-
-
-export const ManageUsersRoute = {
-    url: ROUTES.MANAGE_USERS,
-    component: ManageUsers
 };
 
 export const LoginsRoute = {

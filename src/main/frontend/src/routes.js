@@ -4,12 +4,10 @@
  */
 
 import HomePage from "./views/HomePage";
-import ManageUsers from "./views/ManageUsers";
 import Login from "./views/Login";
 import Logout from "./views/Logout";
 
 import ManagerDashboard         from "./views/ManagerDashboard";
-import RoomDetail        from "./views/Roomdetail";
 import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
@@ -23,10 +21,6 @@ export const HomePageRoute = {
     component: HomePage
 }
 
-export const ManageUsersRoute = {
-    url: '/manage-users',
-    component: ManageUsers
-}
 export const LoginsRoute = {
     url: '/login',
     component: Login
@@ -39,12 +33,6 @@ export const LogoutsRoute = {
 export const ManagerDashboardRoute = {
     url:       "/managerdashboard",
     component: ManagerDashboard,
-};
-
-// RoomDetail reads the room id via useParams() — no props needed
-export const RoomDetailRoute = {
-    url:       "/rooms/:id",
-    component: RoomDetail,
 };
 
 export const EmployeeDashboardRoute = {

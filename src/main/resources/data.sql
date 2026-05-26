@@ -5,30 +5,15 @@
 -- =============================================================================
 
 -- Allow nullable CREATE_USER_ID for bootstrapping
-ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID DROP NOT NULL;
-
+ALTER TABLE IF EXISTS userx ALTER COLUMN create_user_id DROP NOT NULL;
 -- =============================================================================
 -- BUILDINGS
 -- =============================================================================
-DELETE FROM climate_data_point;
-DELETE FROM alert;
-DELETE FROM absence;
-DELETE FROM threshold_config;
-DELETE FROM sensor_station;
-DELETE FROM raspberry;
-DELETE FROM tip;
-DELETE FROM room;
-DELETE FROM department;
-DELETE FROM building;
-DELETE FROM userx_userx_role;
-DELETE FROM userx;
-
 INSERT INTO building (id, name, address) VALUES
                                              (1, 'Hauptgebäude Alpha',   'Technikerstraße 21, 6020 Innsbruck'),
                                              (2, 'Bürokomplex Beta',     'Wilhelm-Greil-Straße 9, 6020 Innsbruck'),
                                              (3, 'Forschungszentrum Gamma', 'Innrain 52, 6020 Innsbruck'),
-                                             (4, 'Verwaltungsgebäude Delta', 'Kaiserjägerstraße 1, 6020 Innsbruck');
-
+                                             (4, 'Verwaltungsgebäude Delta', 'Kaiserjägerstraße 1, 6020 Innsbruck') ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- DEPARTMENTS  (building_id references above)
 -- =============================================================================
@@ -56,8 +41,7 @@ INSERT INTO department (id, name, building_id) VALUES
 (17, 'Facility Management',       4),
 (18, 'Rechtsabteilung',           4),
 (19, 'Strategie & Innovation',    4),
-(20, 'Buchhaltung',               4);
-
+(20, 'Buchhaltung',               4) ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- ROOMS
 -- OFFICE rooms need min_occupancy >= 5 for privacy compliance
@@ -127,8 +111,7 @@ INSERT INTO room (id, name, room_type, department_id, floor, min_occupancy) VALU
 (1902,'Strategieraum',      'COMMON',  19, 3, 0),
 -- Building 4 / Dept 20 Buchhaltung
 (2001,'Büro BUC-1',         'OFFICE',  20, 4, 5),
-(2002,'Pausenraum Delta',   'COMMON',  20, 4, 0);
-
+(2002,'Pausenraum Delta',   'COMMON',  20, 4, 0) ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- USERS
 -- Roles: SYSTEM_ADMIN, BUILDING_ADMIN, MANAGEMENT, DEPARTMENT_HEAD, EMPLOYEE
@@ -329,181 +312,204 @@ INSERT INTO USERX (id, enabled, first_name, last_name, password, username, creat
                                                                                                                                     (141,TRUE, 'Ingeborg','Kontenerin','{bcrypt}$2b$12$gimw81jnsxtcHMBRe6LVe.NZCPf3G2ugUyKqcYwJRlJuN6ubTXkNS', 'emp_buc2001_2',NULL,'2022-03-01 08:00:00',20,2001),
                                                                                                                                     (142,TRUE, 'Joachim', 'Finanzler', '{bcrypt}$2b$12$gimw81jnsxtcHMBRe6LVe.NZCPf3G2ugUyKqcYwJRlJuN6ubTXkNS', 'emp_buc2001_3',NULL,'2022-03-01 08:00:00',20,2001),
                                                                                                                                     (143,TRUE, 'Katharina','Debitoren','{bcrypt}$2b$12$gimw81jnsxtcHMBRe6LVe.NZCPf3G2ugUyKqcYwJRlJuN6ubTXkNS', 'emp_buc2001_4',NULL,'2022-03-01 08:00:00',20,2001),
-                                                                                                                                    (144,TRUE, 'Ludwig',  'Kreditoren','{bcrypt}$2b$12$gimw81jnsxtcHMBRe6LVe.NZCPf3G2ugUyKqcYwJRlJuN6ubTXkNS', 'emp_buc2001_5',NULL,'2022-03-01 08:00:00',20,2001);
-
+                                                                                                                                    (144,TRUE, 'Ludwig',  'Kreditoren','{bcrypt}$2b$12$gimw81jnsxtcHMBRe6LVe.NZCPf3G2ugUyKqcYwJRlJuN6ubTXkNS', 'emp_buc2001_5',NULL,'2022-03-01 08:00:00',20,2001) ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- ROLES
 -- =============================================================================
 -- System Admins
-INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) VALUES
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='admin'),   'SYSTEM_ADMIN'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='tsysmann'),'SYSTEM_ADMIN');
-
+INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
+SELECT v.USERX_ID, v.ROLES
+FROM (VALUES
+          ((SELECT ID FROM USERX WHERE USERNAME='admin'),   'SYSTEM_ADMIN'),
+          ((SELECT ID FROM USERX WHERE USERNAME='tsysmann'),'SYSTEM_ADMIN')
+     ) AS v(USERX_ID, ROLES)
+WHERE NOT EXISTS (
+    SELECT 1 FROM USERX_USERX_ROLE u
+    WHERE u.USERX_ID = v.USERX_ID AND u.ROLES = v.ROLES
+);
 -- Building Admins
-INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) VALUES
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='badmin_alpha'),'BUILDING_ADMIN'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='badmin_beta'), 'BUILDING_ADMIN'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='badmin_gamma'),'BUILDING_ADMIN'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='badmin_delta'),'BUILDING_ADMIN');
-
+INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
+SELECT v.USERX_ID, v.ROLES
+FROM (VALUES
+          ((SELECT ID FROM USERX WHERE USERNAME='badmin_alpha'),'BUILDING_ADMIN'),
+          ((SELECT ID FROM USERX WHERE USERNAME='badmin_beta'), 'BUILDING_ADMIN'),
+          ((SELECT ID FROM USERX WHERE USERNAME='badmin_gamma'),'BUILDING_ADMIN'),
+          ((SELECT ID FROM USERX WHERE USERNAME='badmin_delta'),'BUILDING_ADMIN')
+     ) AS v(USERX_ID, ROLES)
+WHERE NOT EXISTS (
+    SELECT 1 FROM USERX_USERX_ROLE u
+    WHERE u.USERX_ID = v.USERX_ID AND u.ROLES = v.ROLES
+);
 -- Management
-INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) VALUES
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'MANAGEMENT'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'SYSTEM_ADMIN'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'BUILDING_ADMIN'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='mgmt_coo'),'MANAGEMENT');
-
+INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
+SELECT v.USERX_ID, v.ROLES
+FROM (VALUES
+          ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'MANAGEMENT'),
+          ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'SYSTEM_ADMIN'),
+          ((SELECT ID FROM USERX WHERE USERNAME='mgmt_ceo'),'BUILDING_ADMIN'),
+          ((SELECT ID FROM USERX WHERE USERNAME='mgmt_coo'),'MANAGEMENT')
+     ) AS v(USERX_ID, ROLES)
+WHERE NOT EXISTS (
+    SELECT 1 FROM USERX_USERX_ROLE u
+    WHERE u.USERX_ID = v.USERX_ID AND u.ROLES = v.ROLES
+);
 -- Department Heads (also have EMPLOYEE role per spec)
-INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) VALUES
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_sw'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_sw'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_qs'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_qs'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_it'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_it'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_pm'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_pm'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_ds'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_ds'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_mkt'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_mkt'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_vtr'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_vtr'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_hr'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_hr'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_fin'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_fin'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_fe'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_fe'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_da'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_da'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_ki'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_ki'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_emb'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_emb'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_net'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_net'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_sec'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_sec'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_vw'), 'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_vw'), 'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_fac'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_fac'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_rch'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_rch'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_str'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_str'),'EMPLOYEE'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_buc'),'DEPARTMENT_HEAD'),
-                                                   ((SELECT ID FROM USERX WHERE USERNAME='head_buc'),'EMPLOYEE');
-
+INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
+SELECT v.USERX_ID, v.ROLES
+FROM (VALUES
+          ((SELECT ID FROM USERX WHERE USERNAME='head_sw'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_sw'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_qs'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_qs'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_it'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_it'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_pm'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_pm'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_ds'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_ds'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_mkt'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_mkt'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_vtr'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_vtr'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_hr'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_hr'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_fin'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_fin'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_fe'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_fe'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_da'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_da'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_ki'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_ki'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_emb'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_emb'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_net'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_net'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_sec'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_sec'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_vw'), 'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_vw'), 'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_fac'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_fac'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_rch'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_rch'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_str'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_str'),'EMPLOYEE'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_buc'),'DEPARTMENT_HEAD'),
+          ((SELECT ID FROM USERX WHERE USERNAME='head_buc'),'EMPLOYEE')
+     ) AS v(USERX_ID, ROLES)
+WHERE NOT EXISTS (
+    SELECT 1 FROM USERX_USERX_ROLE u
+    WHERE u.USERX_ID = v.USERX_ID AND u.ROLES = v.ROLES
+);
 -- Employees (all emp_ users)
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
-SELECT ID, 'EMPLOYEE' FROM USERX WHERE USERNAME LIKE 'emp_%';
-
+SELECT ID, 'EMPLOYEE'
+FROM USERX
+WHERE USERNAME LIKE 'emp_%'
+  AND NOT EXISTS (
+    SELECT 1 FROM USERX_USERX_ROLE u
+    WHERE u.USERX_ID = USERX.ID AND u.ROLES = 'EMPLOYEE'
+);
 -- =============================================================================
 -- UPDATE CREATE_USER references (admin created everyone)
 -- =============================================================================
 UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME='admin') WHERE CREATE_USER_ID IS NULL;
-
 -- Restore NOT NULL
-ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
-
+ALTER TABLE IF EXISTS userx ALTER COLUMN create_user_id SET NOT NULL;
 -- =============================================================================
 -- RASPBERRY PI DEVICES  (1 per room that has a sensor station)
 -- device_id format: RPI-<building>-<dept>-<seq>  (short, BLE-friendly)
 -- =============================================================================
 INSERT INTO raspberry (id, device_id, name, room_id, notify_base_url, status, last_heartbeat, last_config_update) VALUES
-                                                                                                                      (1,  'RPI-A-SW-01', 'Raspberry SW-1',  101, 'http://rpi-a-sw-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (2,  'RPI-A-SW-02', 'Raspberry SW-2',  102, 'http://rpi-a-sw-02.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
-                                                                                                                      (3,  'RPI-A-QS-01', 'Raspberry QS',    201, 'http://rpi-a-qs-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (4,  'RPI-A-IT-01', 'Raspberry IT',    301, 'http://rpi-a-it-01.local:8080',  'DEGRADED',CURRENT_TIMESTAMP - INTERVAL '45 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
-                                                                                                                      (5,  'RPI-A-PM-01', 'Raspberry PM',    401, 'http://rpi-a-pm-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (6,  'RPI-A-DS-01', 'Raspberry DS',    501, 'http://rpi-a-ds-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '10 minutes', CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (7,  'RPI-B-MK-01', 'Raspberry MKT',   601, 'http://rpi-b-mk-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
-                                                                                                                      (8,  'RPI-B-VT-01', 'Raspberry VTR-1', 701, 'http://rpi-b-vt-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (9,  'RPI-B-VT-02', 'Raspberry VTR-2', 702, 'http://rpi-b-vt-02.local:8080',  'OFFLINE', CURRENT_TIMESTAMP - INTERVAL '3 hours',    CURRENT_TIMESTAMP - INTERVAL '5 days'),
-                                                                                                                      (10, 'RPI-B-HR-01', 'Raspberry HR',    801, 'http://rpi-b-hr-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '8 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (11, 'RPI-B-FN-01', 'Raspberry FIN',   901, 'http://rpi-b-fn-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '1 minute',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (12, 'RPI-G-FE-01', 'Raspberry FE-1', 1001, 'http://rpi-g-fe-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (13, 'RPI-G-FE-02', 'Raspberry FE-2', 1002, 'http://rpi-g-fe-02.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '9 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
-                                                                                                                      (14, 'RPI-G-DA-01', 'Raspberry DA',   1101, 'http://rpi-g-da-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (15, 'RPI-G-KI-01', 'Raspberry KI',   1201, 'http://rpi-g-ki-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (16, 'RPI-G-EM-01', 'Raspberry EMB',  1301, 'http://rpi-g-em-01.local:8080',  'DEGRADED',CURRENT_TIMESTAMP - INTERVAL '30 minutes', CURRENT_TIMESTAMP - INTERVAL '4 days'),
-                                                                                                                      (17, 'RPI-G-NT-01', 'Raspberry NET',  1401, 'http://rpi-g-nt-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (18, 'RPI-G-SC-01', 'Raspberry SEC',  1501, 'http://rpi-g-sc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (19, 'RPI-D-VW-01', 'Raspberry VW',   1601, 'http://rpi-d-vw-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
-                                                                                                                      (20, 'RPI-D-FC-01', 'Raspberry FAC',  1701, 'http://rpi-d-fc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (21, 'RPI-D-RC-01', 'Raspberry RCH',  1801, 'http://rpi-d-rc-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (22, 'RPI-D-ST-01', 'Raspberry STR',  1901, 'http://rpi-d-st-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '11 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
-                                                                                                                      (23, 'RPI-D-BU-01', 'Raspberry BUC',  2001, 'http://rpi-d-bu-01.local:8080',  'ONLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (1,  'RPI-A-SW-01', 'Raspberry SW-1',  101, 'http://raspberrypi.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (2,  'RPI-A-SW-02', 'Raspberry SW-2',  102, 'http://rpi-a-sw-02.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (3,  'RPI-A-QS-01', 'Raspberry QS',    201, 'http://rpi-a-qs-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (4,  'RPI-A-IT-01', 'Raspberry IT',    301, 'http://rpi-a-it-01.local:8081',  'OFFLINE',CURRENT_TIMESTAMP - INTERVAL '45 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+                                                                                                                      (5,  'RPI-A-PM-01', 'Raspberry PM',    401, 'http://rpi-a-pm-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (6,  'RPI-A-DS-01', 'Raspberry DS',    501, 'http://rpi-a-ds-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '10 minutes', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (7,  'RPI-B-MK-01', 'Raspberry MKT',   601, 'http://rpi-b-mk-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (8,  'RPI-B-VT-01', 'Raspberry VTR-1', 701, 'http://rpi-b-vt-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (9,  'RPI-B-VT-02', 'Raspberry VTR-2', 702, 'http://rpi-b-vt-02.local:8081',  'OFFLINE', CURRENT_TIMESTAMP - INTERVAL '3 hours',    CURRENT_TIMESTAMP - INTERVAL '5 days'),
+                                                                                                                      (10, 'RPI-B-HR-01', 'Raspberry HR',    801, 'http://rpi-b-hr-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '8 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (11, 'RPI-B-FN-01', 'Raspberry FIN',   901, 'http://rpi-b-fn-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '1 minute',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (12, 'RPI-G-FE-01', 'Raspberry FE-1', 1001, 'http://rpi-g-fe-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (13, 'RPI-G-FE-02', 'Raspberry FE-2', 1002, 'http://rpi-g-fe-02.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '9 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (14, 'RPI-G-DA-01', 'Raspberry DA',   1101, 'http://rpi-g-da-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (15, 'RPI-G-KI-01', 'Raspberry KI',   1201, 'http://rpi-g-ki-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (16, 'RPI-G-EM-01', 'Raspberry EMB',  1301, 'http://rpi-g-em-01.local:8081',  'OFFLINE',CURRENT_TIMESTAMP - INTERVAL '30 minutes', CURRENT_TIMESTAMP - INTERVAL '4 days'),
+                                                                                                                      (17, 'RPI-G-NT-01', 'Raspberry NET',  1401, 'http://rpi-g-nt-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (18, 'RPI-G-SC-01', 'Raspberry SEC',  1501, 'http://rpi-g-sc-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '7 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (19, 'RPI-D-VW-01', 'Raspberry VW',   1601, 'http://rpi-d-vw-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+                                                                                                                      (20, 'RPI-D-FC-01', 'Raspberry FAC',  1701, 'http://rpi-d-fc-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (21, 'RPI-D-RC-01', 'Raspberry RCH',  1801, 'http://rpi-d-rc-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (22, 'RPI-D-ST-01', 'Raspberry STR',  1901, 'http://rpi-d-st-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '11 minutes', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+                                                                                                                      (23, 'RPI-D-BU-01', 'Raspberry BUC',  2001, 'http://rpi-d-bu-01.local:8081',  'OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
 -- Common rooms also get Raspis (no privacy restriction)
-                                                                                                                      (24, 'RPI-A-SW-KR', 'Raspberry SW-Konf', 103, 'http://rpi-a-sw-kr.local:8080','ONLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
-                                                                                                                      (25, 'RPI-B-MK-KR', 'Raspberry MKT-Konf',603, 'http://rpi-b-mk-kr.local:8080','ONLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day');
-
+                                                                                                                      (24, 'RPI-A-SW-KR', 'Raspberry SW-Konf', 103, 'http://rpi-a-sw-kr.local:8081','OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+                                                                                                                      (25, 'RPI-B-MK-KR', 'Raspberry MKT-Konf',603, 'http://rpi-b-mk-kr.local:8081','OFFLINE',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '1 day') ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- SENSOR STATIONS (1 per room - one station per Raspberry per room)
 -- device_id format: SEN-<building>-<dept>-<seq>
 -- =============================================================================
 INSERT INTO sensor_station (id, device_id, name, room_id, raspberry_id, status) VALUES
-                                                                                    (1,  'SEN-A-SW-01', 'Sensor SW-1',   101, 1,  'ONLINE'),
-                                                                                    (2,  'SEN-A-SW-02', 'Sensor SW-2',   102, 2,  'ONLINE'),
-                                                                                    (3,  'SEN-A-QS-01', 'Sensor QS',     201, 3,  'ONLINE'),
-                                                                                    (4,  'SEN-A-IT-01', 'Sensor IT',     301, 4,  'DEGRADED'),
-                                                                                    (5,  'SEN-A-PM-01', 'Sensor PM',     401, 5,  'ONLINE'),
-                                                                                    (6,  'SEN-A-DS-01', 'Sensor DS',     501, 6,  'ONLINE'),
-                                                                                    (7,  'SEN-B-MK-01', 'Sensor MKT',    601, 7,  'ONLINE'),
-                                                                                    (8,  'SEN-B-VT-01', 'Sensor VTR-1',  701, 8,  'ONLINE'),
+                                                                                    (1,  'SEN-A-SW-01', 'Sensor SW-1',   101, 1,  'OFFLINE'),
+                                                                                    (2,  'SEN-A-SW-02', 'Sensor SW-2',   102, 2,  'OFFLINE'),
+                                                                                    (3,  'SEN-A-QS-01', 'Sensor QS',     201, 3,  'OFFLINE'),
+                                                                                    (4,  'SEN-A-IT-01', 'Sensor IT',     301, 4,  'OFFLINE'),
+                                                                                    (5,  'SEN-A-PM-01', 'Sensor PM',     401, 5,  'OFFLINE'),
+                                                                                    (6,  'SEN-A-DS-01', 'Sensor DS',     501, 6,  'OFFLINE'),
+                                                                                    (7,  'SEN-B-MK-01', 'Sensor MKT',    601, 7,  'OFFLINE'),
+                                                                                    (8,  'SEN-B-VT-01', 'Sensor VTR-1',  701, 8,  'OFFLINE'),
                                                                                     (9,  'SEN-B-VT-02', 'Sensor VTR-2',  702, 9,  'OFFLINE'),
-                                                                                    (10, 'SEN-B-HR-01', 'Sensor HR',     801, 10, 'ONLINE'),
-                                                                                    (11, 'SEN-B-FN-01', 'Sensor FIN',    901, 11, 'ONLINE'),
-                                                                                    (12, 'SEN-G-FE-01', 'Sensor FE-1',  1001, 12, 'ONLINE'),
-                                                                                    (13, 'SEN-G-FE-02', 'Sensor FE-2',  1002, 13, 'ONLINE'),
-                                                                                    (14, 'SEN-G-DA-01', 'Sensor DA',    1101, 14, 'ONLINE'),
-                                                                                    (15, 'SEN-G-KI-01', 'Sensor KI',    1201, 15, 'ONLINE'),
-                                                                                    (16, 'SEN-G-EM-01', 'Sensor EMB',   1301, 16, 'DEGRADED'),
-                                                                                    (17, 'SEN-G-NT-01', 'Sensor NET',   1401, 17, 'ONLINE'),
-                                                                                    (18, 'SEN-G-SC-01', 'Sensor SEC',   1501, 18, 'ONLINE'),
-                                                                                    (19, 'SEN-D-VW-01', 'Sensor VW',    1601, 19, 'ONLINE'),
-                                                                                    (20, 'SEN-D-FC-01', 'Sensor FAC',   1701, 20, 'ONLINE'),
-                                                                                    (21, 'SEN-D-RC-01', 'Sensor RCH',   1801, 21, 'ONLINE'),
-                                                                                    (22, 'SEN-D-ST-01', 'Sensor STR',   1901, 22, 'ONLINE'),
-                                                                                    (23, 'SEN-D-BU-01', 'Sensor BUC',   2001, 23, 'ONLINE'),
-                                                                                    (24, 'SEN-A-SW-KR', 'Sensor SW-Konf', 103, 24, 'ONLINE'),
-                                                                                    (25, 'SEN-B-MK-KR', 'Sensor MKT-Konf',603, 25, 'ONLINE');
-
+                                                                                    (10, 'SEN-B-HR-01', 'Sensor HR',     801, 10, 'OFFLINE'),
+                                                                                    (11, 'SEN-B-FN-01', 'Sensor FIN',    901, 11, 'OFFLINE'),
+                                                                                    (12, 'SEN-G-FE-01', 'Sensor FE-1',  1001, 12, 'OFFLINE'),
+                                                                                    (13, 'SEN-G-FE-02', 'Sensor FE-2',  1002, 13, 'OFFLINE'),
+                                                                                    (14, 'SEN-G-DA-01', 'Sensor DA',    1101, 14, 'OFFLINE'),
+                                                                                    (15, 'SEN-G-KI-01', 'Sensor KI',    1201, 15, 'OFFLINE'),
+                                                                                    (16, 'SEN-G-EM-01', 'Sensor EMB',   1301, 16, 'OFFLINE'),
+                                                                                    (17, 'SEN-G-NT-01', 'Sensor NET',   1401, 17, 'OFFLINE'),
+                                                                                    (18, 'SEN-G-SC-01', 'Sensor SEC',   1501, 18, 'OFFLINE'),
+                                                                                    (19, 'SEN-D-VW-01', 'Sensor VW',    1601, 19, 'OFFLINE'),
+                                                                                    (21, 'SEN-D-RC-01', 'Sensor RCH',   1801, 21, 'OFFLINE'),
+                                                                                    (22, 'SEN-D-ST-01', 'Sensor STR',   1901, 22, 'OFFLINE'),
+                                                                                    (23, 'SEN-D-BU-01', 'Sensor BUC',   2001, 23, 'OFFLINE'),
+                                                                                    (24, 'SEN-A-SW-KR', 'Sensor SW-Konf', 103, 24, 'OFFLINE'),
+                                                                                    (25, 'SEN-B-MK-KR', 'Sensor MKT-Konf',603, 25, 'OFFLINE') ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- THRESHOLD CONFIGURATIONS (all monitored rooms)
--- Upper thresholds required; lower optional but included for realism
+-- Upper thresholds required;
+-- lower optional but included for realism
 -- =============================================================================
 INSERT INTO threshold_config (id, room_id, temperature_max, temperature_min, humidity_max, humidity_min, air_quality_min) VALUES
-    (1,  101,  26.0, 18.0, 60.0, 30.0, 400),
-    (2,  102,  26.0, 18.0, 60.0, 30.0, 400),
-    (3,  201,  26.0, 18.0, 65.0, 25.0, 400),
-    (4,  301,  24.0, 16.0, 70.0, 20.0, 300),  -- IT rooms run hotter
-    (5,  401,  26.0, 18.0, 60.0, 30.0, 400),
-    (6,  501,  26.0, 18.0, 60.0, 30.0, 400),
-    (7,  601,  25.0, 18.0, 58.0, 30.0, 380),
-    (8,  701,  26.0, 18.0, 60.0, 30.0, 400),
-    (9,  702,  26.0, 18.0, 60.0, 30.0, 400),
-    (10, 801,  26.0, 19.0, 60.0, 30.0, 400),
-    (11, 901,  25.0, 18.0, 60.0, 30.0, 400),
-    (12,1001,  23.0, 17.0, 55.0, 35.0, 450),  -- Lab: tight control
-    (13,1002,  23.0, 17.0, 55.0, 35.0, 450),
-    (14,1101,  26.0, 18.0, 60.0, 30.0, 400),
-    (15,1201,  24.0, 17.0, 60.0, 28.0, 400),
-    (16,1301,  25.0, 17.0, 65.0, 25.0, 350),
-    (17,1401,  24.0, 16.0, 65.0, 25.0, 350),
-    (18,1501,  25.0, 17.0, 60.0, 30.0, 400),
-    (19,1601,  26.0, 18.0, 60.0, 30.0, 400),
-    (20,1701,  28.0, 15.0, 70.0, 20.0, 300),  -- Facility: wider range
-    (21,1801,  26.0, 18.0, 60.0, 30.0, 400),
-    (22,1901,  26.0, 18.0, 60.0, 30.0, 400),
-    (23,2001,  26.0, 18.0, 60.0, 30.0, 400),
-    (24, 103,  26.0, 16.0, 65.0, 25.0, 350),  -- Conference rooms
-    (25, 603,  26.0, 16.0, 65.0, 25.0, 350);
-
+                                                                                                                              (1,  101,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (2,  102,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (3,  201,  26.0, 18.0, 65.0, 25.0, 400),
+                                                                                                                              (4,  301,  24.0, 16.0, 70.0, 20.0, 300),  -- IT rooms run hotter
+                                                                                                                              (5,  401,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (6,  501,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (7,  601,  25.0, 18.0, 58.0, 30.0, 380),
+                                                                                                                              (8,  701,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (9,  702,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (10, 801,  26.0, 19.0, 60.0, 30.0, 400),
+                                                                                                                              (11, 901,  25.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (12,1001,  23.0, 17.0, 55.0, 35.0, 450),  -- Lab: tight control
+                                                                                                                              (13,1002,  23.0, 17.0, 55.0, 35.0, 450),
+                                                                                                                              (14,1101,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (15,1201,  24.0, 17.0, 60.0, 28.0, 400),
+                                                                                                                              (16,1301,  25.0, 17.0, 65.0, 25.0, 350),
+                                                                                                                              (17,1401,  24.0, 16.0, 65.0, 25.0, 350),
+                                                                                                                              (18,1501,  25.0, 17.0, 60.0, 30.0, 400),
+                                                                                                                              (19,1601,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (20,1701,  28.0, 15.0, 70.0, 20.0, 300),  -- Facility: wider range
+                                                                                                                              (21,1801,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (22,1901,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (23,2001,  26.0, 18.0, 60.0, 30.0, 400),
+                                                                                                                              (24, 103,  26.0, 16.0, 65.0, 25.0, 350),  -- Conference rooms
+                                                                                                                              (25, 603,  26.0, 16.0, 65.0, 25.0, 350) ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- TIPS (created by building admins, referenced by alerts)
 -- =============================================================================
@@ -515,8 +521,7 @@ INSERT INTO tip (id, measurement_type, condition_text, message) VALUES
                                                                     (5,  'AIR_QUALITY', 'TOO_LOW',  'Luftqualität untypisch niedrig: Sensor überprüfen. Kein Handlungsbedarf bei Menschen.'),
                                                                     (6,  'TEMPERATURE', 'TOO_HIGH', 'Serverraum überhitzt: IT-Administration sofort verständigen. Keine Geräte bis zur Kühlung hinzufügen.'),
                                                                     (7,  'HUMIDITY',    'TOO_HIGH', 'Hohe Luftfeuchtigkeit im Labor: Klimaanlage aktivieren, empfindliche Geräte schützen.'),
-                                                                    (8, 'TEMPERATURE', 'TOO_HIGH', 'Büro überhitzt: Jalousien schließen und Kühlung aktivieren. Hitzeschutzmaßnahmen beachten.');
-
+                                                                    (8, 'TEMPERATURE', 'TOO_HIGH', 'Büro überhitzt: Jalousien schließen und Kühlung aktivieren. Hitzeschutzmaßnahmen beachten.') ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- ABSENCES (realistic entries over the past 3 years)
 -- =============================================================================
@@ -548,8 +553,7 @@ INSERT INTO absence (id, user_id, start_date, end_date, type) VALUES
 -- Parental leave (longer)
 (23, (SELECT id FROM userx WHERE username='emp_hr801_2'), '2022-09-01 00:00:00', '2023-03-01 23:59:59', 'PARENTAL_LEAVE'),
 (24, (SELECT id FROM userx WHERE username='emp_fe1001_3'),'2023-09-01 00:00:00', '2024-03-01 23:59:59', 'PARENTAL_LEAVE'),
-(25, (SELECT id FROM userx WHERE username='emp_da1101_4'),'2024-06-01 00:00:00', '2024-12-01 23:59:59', 'PARENTAL_LEAVE');
-
+(25, (SELECT id FROM userx WHERE username='emp_da1101_4'),'2024-06-01 00:00:00', '2024-12-01 23:59:59', 'PARENTAL_LEAVE') ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- CLIMATE DATA POINTS
 -- 3 years, 4x daily per room for key office rooms
@@ -557,393 +561,454 @@ INSERT INTO absence (id, user_id, start_date, end_date, type) VALUES
 -- Rooms covered: 101,102,201,301,401,501,601,701,801,901,1001,1101,1201,1301,1501,1601,1901,2001
 -- Common rooms: 103, 603
 -- =============================================================================
-
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     101,
     ts,
     ROUND((
-        21.5 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + 1.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
-        + (RANDOM() - 0.5) * 1.2
-    )::numeric, 2),
+              21.5 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + 1.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+                  + (RANDOM() - 0.5) * 1.2
+              )::numeric, 2),
     ROUND((
-        45.0 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
-        + (RANDOM() - 0.5) * 5.0
-    )::numeric, 2),
+              45.0 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 + 0.3))
+                  + (RANDOM() - 0.5) * 5.0
+              )::numeric, 2),
     580 + CAST(RANDOM() * 350 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 101 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     102,
     ts,
     ROUND((
-        20.8 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.5
-    )::numeric, 2),
+              20.8 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.5
+              )::numeric, 2),
     ROUND((
-        47.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.0
-    )::numeric, 2),
+              47.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.0
+              )::numeric, 2),
     550 + CAST(RANDOM() * 400 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 102 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     103,
     ts,
     ROUND((
-        19.5 + 5.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + 2.0 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
-        + (RANDOM() - 0.5) * 2.0
-    )::numeric, 2),
+              19.5 + 5.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + 2.0 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+                  + (RANDOM() - 0.5) * 2.0
+              )::numeric, 2),
     ROUND((
-        50.0 + 12.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 8.0
-    )::numeric, 2),
+              50.0 + 12.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 8.0
+              )::numeric, 2),
     500 + CAST(RANDOM() * 550 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
-    FROM generate_series(0, 6705) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+         FROM generate_series(0, 6705) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 103 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     201,
     ts,
     ROUND((
-        21.0 + 4.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.3
-    )::numeric, 2),
+              21.0 + 4.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.3
+              )::numeric, 2),
     ROUND((
-        44.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 5.0
-    )::numeric, 2),
+              44.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 5.0
+              )::numeric, 2),
     560 + CAST(RANDOM() * 380 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 201 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     301,
     ts,
     ROUND((
-        22.5 + 3.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
-        + (RANDOM() - 0.5) * 2.5
-    )::numeric, 2),
+              22.5 + 3.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+                  + (RANDOM() - 0.5) * 2.5
+              )::numeric, 2),
     ROUND((
-        38.0 + 6.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.0
-    )::numeric, 2),
+              38.0 + 6.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.0
+              )::numeric, 2),
     400 + CAST(RANDOM() * 450 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq
-WHERE NOT ts BETWEEN TIMESTAMP '2024-08-15 00:00:00' AND TIMESTAMP '2024-09-01 00:00:00';
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT ts BETWEEN TIMESTAMP '2024-08-15 00:00:00' AND TIMESTAMP '2024-09-01 00:00:00'
+  AND NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 301 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     401,
     ts,
     ROUND((
-        21.2 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.2
-    )::numeric, 2),
+              21.2 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.2
+              )::numeric, 2),
     ROUND((
-        46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.5
-    )::numeric, 2),
+              46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.5
+              )::numeric, 2),
     570 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 401 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     501,
     ts,
     ROUND((
-        20.9 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.1
-    )::numeric, 2),
+              20.9 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.1
+              )::numeric, 2),
     ROUND((
-        45.5 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.0
-    )::numeric, 2),
+              45.5 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.0
+              )::numeric, 2),
     545 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 501 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     601,
     ts,
     ROUND((
-        21.5 + 4.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.4
-    )::numeric, 2),
+              21.5 + 4.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.4
+              )::numeric, 2),
     ROUND((
-        46.5 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 5.0
-    )::numeric, 2),
+              46.5 + 10.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 5.0
+              )::numeric, 2),
     560 + CAST(RANDOM() * 370 AS INT),
     (EXTRACT(MONTH FROM ts) IN (7, 8) AND RANDOM() < 0.5)
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 601 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     603,
     ts,
     ROUND((
-        20.0 + 5.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.15))
-        + 2.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
-        + (RANDOM() - 0.5) * 2.0
-    )::numeric, 2),
+              20.0 + 5.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.15))
+                  + 2.5 * SIN(2 * PI() * EXTRACT(HOUR FROM ts) / 24.0)
+                  + (RANDOM() - 0.5) * 2.0
+              )::numeric, 2),
     ROUND((
-        48.0 + 11.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 7.0
-    )::numeric, 2),
+              48.0 + 11.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 7.0
+              )::numeric, 2),
     500 + CAST(RANDOM() * 560 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
-    FROM generate_series(0, 6705) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '4 hours') AS ts
+         FROM generate_series(0, 6705) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 603 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     701,
     ts,
     ROUND((
-        21.8 + 4.1 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.5
-    )::numeric, 2),
+              21.8 + 4.1 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.5
+              )::numeric, 2),
     ROUND((
-        44.5 + 9.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.5
-    )::numeric, 2),
+              44.5 + 9.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.5
+              )::numeric, 2),
     575 + CAST(RANDOM() * 355 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 701 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     801,
     ts,
     ROUND((
-        21.4 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.3
-    )::numeric, 2),
+              21.4 + 3.9 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.3
+              )::numeric, 2),
     ROUND((
-        45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.2
-    )::numeric, 2),
+              45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.2
+              )::numeric, 2),
     555 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 801 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     901,
     ts,
     ROUND((
-        21.3 + 3.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.2
-    )::numeric, 2),
+              21.3 + 3.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.2
+              )::numeric, 2),
     ROUND((
-        45.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.0
-    )::numeric, 2),
+              45.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.0
+              )::numeric, 2),
     565 + CAST(RANDOM() * 365 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 901 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1001,
     ts,
     ROUND((
-        20.5 + 2.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 0.8
-    )::numeric, 2),
+              20.5 + 2.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 0.8
+              )::numeric, 2),
     ROUND((
-        42.0 + 7.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 3.5
-    )::numeric, 2),
+              42.0 + 7.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 3.5
+              )::numeric, 2),
     480 + CAST(RANDOM() * 350 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1001 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1101,
     ts,
     ROUND((
-        21.6 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.3
-    )::numeric, 2),
+              21.6 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.3
+              )::numeric, 2),
     ROUND((
-        46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.5
-    )::numeric, 2),
+              46.0 + 9.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.5
+              )::numeric, 2),
     570 + CAST(RANDOM() * 360 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1101 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1201,
     ts,
     ROUND((
-        22.0 + 2.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
-        + (RANDOM() - 0.5) * 1.5
-    )::numeric, 2),
+              22.0 + 2.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+                  + (RANDOM() - 0.5) * 1.5
+              )::numeric, 2),
     ROUND((
-        43.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.0
-    )::numeric, 2),
+              43.0 + 8.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.0
+              )::numeric, 2),
     550 + CAST(RANDOM() * 420 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1201 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1301,
     ts,
     ROUND((
-        22.2 + 3.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
-        + (RANDOM() - 0.5) * 1.8
-    )::numeric, 2),
+              22.2 + 3.2 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.1))
+                  + (RANDOM() - 0.5) * 1.8
+              )::numeric, 2),
     ROUND((
-        44.0 + 8.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.5
-    )::numeric, 2),
+              44.0 + 8.7 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.5
+              )::numeric, 2),
     540 + CAST(RANDOM() * 430 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1301 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1501,
     ts,
     ROUND((
-        21.4 + 3.6 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.3
-    )::numeric, 2),
+              21.4 + 3.6 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.3
+              )::numeric, 2),
     ROUND((
-        44.0 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.5
-    )::numeric, 2),
+              44.0 + 8.5 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.5
+              )::numeric, 2),
     558 + CAST(RANDOM() * 375 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1501 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1601,
     ts,
     ROUND((
-        21.1 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.2
-    )::numeric, 2),
+              21.1 + 4.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.2
+              )::numeric, 2),
     ROUND((
-        45.5 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.0
-    )::numeric, 2),
+              45.5 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.0
+              )::numeric, 2),
     560 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1601 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     1901,
     ts,
     ROUND((
-        21.0 + 4.3 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.4
-    )::numeric, 2),
+              21.0 + 4.3 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.4
+              )::numeric, 2),
     ROUND((
-        46.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.2
-    )::numeric, 2),
+              46.0 + 9.0 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.2
+              )::numeric, 2),
     565 + CAST(RANDOM() * 365 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
-
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 1901 AND existing.measured_at = ts
+);
 INSERT INTO climate_data_point (room_id, measured_at, temperature, humidity, air_quality, privacy_mode)
 SELECT
     2001,
     ts,
     ROUND((
-        21.2 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
-        + (RANDOM() - 0.5) * 1.2
-    )::numeric, 2),
+              21.2 + 3.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0 - 0.2))
+                  + (RANDOM() - 0.5) * 1.2
+              )::numeric, 2),
     ROUND((
-        45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
-        + (RANDOM() - 0.5) * 4.2
-    )::numeric, 2),
+              45.0 + 8.8 * SIN(2 * PI() * (EXTRACT(DOY FROM ts) / 365.0))
+                  + (RANDOM() - 0.5) * 4.2
+              )::numeric, 2),
     560 + CAST(RANDOM() * 370 AS INT),
     FALSE
 FROM (
-    SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
-    FROM generate_series(0, 4470) AS seq(n)
-) seq;
+         SELECT n, TIMESTAMP '2022-05-01 06:00:00' + (n * INTERVAL '6 hours') AS ts
+         FROM generate_series(0, 4470) AS seq(n)
+     ) seq
+WHERE NOT EXISTS (
+    SELECT 1 FROM climate_data_point existing
+    WHERE existing.room_id = 2001 AND existing.measured_at = ts
+);
 -- =============================================================================
 -- ALERTS (threshold violations, spread over 3 years)
--- Based on tip IDs; end_time NULL = still active
+-- Based on tip IDs;
+-- end_time NULL = still active
 -- =============================================================================
 INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, severity, start_time, end_time, tip_id) VALUES
 -- Temperature too high events (summer)
@@ -969,56 +1034,23 @@ INSERT INTO alert (id, room_id, measurement_type, threshold, actual_value, sever
 (18, 1001,'HUMIDITY',    55.0, 58.3, 'WARNING', '2023-10-05 08:30:00', '2023-10-05 09:45:00', 8),
 -- Humidity too low (winter dry air)
 (19, 101, 'HUMIDITY',    30.0, 26.1, 'WARNING', '2023-01-09 09:00:00', '2023-01-09 12:00:00', 4),
-(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4);
-
+(20, 501, 'HUMIDITY',    30.0, 27.4, 'WARNING', '2024-02-05 09:30:00', '2024-02-05 11:30:00', 4) ON CONFLICT (id) DO NOTHING;
 -- =============================================================================
 -- FINAL: Repair self-referencing CREATE_USER_ID for admin
 -- =============================================================================
 UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME='admin')
 WHERE CREATE_USER_ID IS NULL OR CREATE_USER_ID = ID;
-
-ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
-
+ALTER TABLE IF EXISTS userx ALTER COLUMN create_user_id SET NOT NULL;
 SELECT setval(pg_get_serial_sequence('building', 'id'), COALESCE(MAX(id), 1)) FROM building;
-
 SELECT setval(pg_get_serial_sequence('department', 'id'), COALESCE(MAX(id), 1)) FROM department;
-
 SELECT setval(pg_get_serial_sequence('room', 'id'), COALESCE(MAX(id), 1)) FROM room;
-
 SELECT setval(pg_get_serial_sequence('tip', 'id'), COALESCE(MAX(id), 1)) FROM tip;
-
 SELECT setval(pg_get_serial_sequence('raspberry', 'id'), COALESCE(MAX(id), 1)) FROM raspberry;
-
 SELECT setval(pg_get_serial_sequence('sensor_station', 'id'), COALESCE(MAX(id), 1)) FROM sensor_station;
-
 SELECT setval(pg_get_serial_sequence('threshold_config', 'id'), COALESCE(MAX(id), 1)) FROM threshold_config;
-
 SELECT setval(pg_get_serial_sequence('absence', 'id'), COALESCE(MAX(id), 1)) FROM absence;
-
 SELECT setval(pg_get_serial_sequence('alert', 'id'), COALESCE(MAX(id), 1)) FROM alert;
-
 SELECT setval(pg_get_serial_sequence('userx', 'id'), COALESCE(MAX(id), 1)) FROM userx;
-
-SELECT setval(pg_get_serial_sequence('building', 'id'), COALESCE(MAX(id), 1)) FROM building;
-
-SELECT setval(pg_get_serial_sequence('department', 'id'), COALESCE(MAX(id), 1)) FROM department;
-
-SELECT setval(pg_get_serial_sequence('room', 'id'), COALESCE(MAX(id), 1)) FROM room;
-
-SELECT setval(pg_get_serial_sequence('tip', 'id'), COALESCE(MAX(id), 1)) FROM tip;
-
-SELECT setval(pg_get_serial_sequence('raspberry', 'id'), COALESCE(MAX(id), 1)) FROM raspberry;
-
-SELECT setval(pg_get_serial_sequence('sensor_station', 'id'), COALESCE(MAX(id), 1)) FROM sensor_station;
-
-SELECT setval(pg_get_serial_sequence('threshold_config', 'id'), COALESCE(MAX(id), 1)) FROM threshold_config;
-
-SELECT setval(pg_get_serial_sequence('absence', 'id'), COALESCE(MAX(id), 1)) FROM absence;
-
-SELECT setval(pg_get_serial_sequence('alert', 'id'), COALESCE(MAX(id), 1)) FROM alert;
-
-SELECT setval(pg_get_serial_sequence('userx', 'id'), COALESCE(MAX(id), 1)) FROM userx;
-
 CREATE UNIQUE INDEX IF NOT EXISTS uq_alert_one_open_per_room_type
     ON alert (room_id, measurement_type)
     WHERE end_time IS NULL;

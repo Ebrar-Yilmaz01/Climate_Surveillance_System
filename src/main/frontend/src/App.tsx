@@ -11,11 +11,9 @@ import {
     HomePageRoute,
     LoginsRoute,
     LogoutsRoute,
-    ManageUsersRoute,
     EmployeeDashboardRoute,
     CompanyDashboardRoute,
     ManagerDashboardRoute,
-    RoomDetailRoute,
     BuildingAdminDashboardRoute,
     SystemAdminDashboardRoute,
 } from "./routes";
@@ -23,7 +21,6 @@ import PrivateRoute from './components/PrivateRoute';
 import { UserProvider } from "./Contexts/AuthenticatedUserContext";
 
 const App: React.FC = () => {
-    const RoomDetailPage = RoomDetailRoute.component as React.ComponentType<any>;
 
     return (
         <UserProvider>
@@ -34,7 +31,6 @@ const App: React.FC = () => {
 
                         {/* Public climate monitoring routes */}
                         <Route path={ManagerDashboardRoute.url} element={<ManagerDashboardRoute.component />} />
-                        <Route path={RoomDetailRoute.url} element={<RoomDetailPage />} />
                         <Route path={EmployeeDashboardRoute.url} element={<EmployeeDashboardRoute.component />} />
                         <Route path={CompanyDashboardRoute.url} element={<CompanyDashboardRoute.component />} />
                         <Route path={BuildingAdminDashboardRoute.url} element={<BuildingAdminDashboardRoute.component />} />
@@ -43,7 +39,6 @@ const App: React.FC = () => {
                         {/* Protected Routes (authentication required) */}
                         <Route element={<PrivateRoute />}>
                             <Route path={HomePageRoute.url} element={<HomePageRoute.component />} />
-                            <Route path={ManageUsersRoute.url} element={<ManageUsersRoute.component />} />
                             <Route path={LogoutsRoute.url} element={<LogoutsRoute.component />} />
                         </Route>
                         {/* end of protected routes */}
