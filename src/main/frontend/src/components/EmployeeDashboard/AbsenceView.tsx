@@ -31,6 +31,9 @@ const AbsenceView: React.FC = () => {
     const [loading, setLoading] =
         useState(true);
 
+    const [privacyMode, setPrivacyMode] =
+        useState(false);
+
     const [errorMessage, setErrorMessage] =
         useState("");
 
@@ -50,32 +53,35 @@ const AbsenceView: React.FC = () => {
     // LOAD ABSENCES
     // ─────────────────────────────────────────
 
-    const loadAbsences = () => {
+    const loadAbsences = async () => {
 
-        getOwnAbsences()
+        try {
 
-            .then((response) => {
+            const response =
+                await getOwnAbsences();
 
-                setAbsences(
-                    response.data
-                );
+            setAbsences(
+                response.data
+            );
 
-            })
+        } catch (error: any) {
 
-            .catch((error) => {
+            console.error(
+                "Loading absences failed:",
+                error
+            );
 
-                console.error(
-                    "Loading absences failed:",
-                    error
-                );
+            if (
+                error.response?.status === 422
+            ) {
 
-            })
+                setPrivacyMode(true);
+            }
 
-            .finally(() => {
+        } finally {
 
-                setLoading(false);
-
-            });
+            setLoading(false);
+        }
     };
 
     // ─────────────────────────────────────────
@@ -92,62 +98,58 @@ const AbsenceView: React.FC = () => {
     // CREATE ABSENCE
     // ─────────────────────────────────────────
 
-    const handleCreateAbsence = () => {
+    const handleCreateAbsence =
+        async () => {
 
-        setErrorMessage("");
-        setSuccessMessage("");
+            setErrorMessage("");
+            setSuccessMessage("");
 
-        if (
-            !startDate ||
-            !endDate
-        ) {
+            if (
+                !startDate ||
+                !endDate
+            ) {
 
-            setErrorMessage(
-                "Bitte Start- und Enddatum wählen."
-            );
+                setErrorMessage(
+                    "Please choose a start and end date."
+                );
 
-            return;
-        }
+                return;
+            }
 
-        if (
-            startDate > endDate
-        ) {
+            if (
+                startDate > endDate
+            ) {
 
-            setErrorMessage(
-                "Enddatum muss nach Startdatum liegen."
-            );
+                setErrorMessage(
+                    "End date has to be after start date."
+                );
 
-            return;
-        }
+                return;
+            }
 
-        createAbsence({
+            try {
 
-            startDate:
-                new Date(startDate)
-                    .toISOString(),
+                await createAbsence({
 
-            endDate:
-                new Date(endDate)
-                    .toISOString(),
+                    startDate:
+                        `${startDate}T08:00:00`,
 
-            type
+                    endDate:
+                        `${endDate}T17:00:00`,
 
-        })
-
-            .then(() => {
+                    type
+                });
 
                 setSuccessMessage(
-                    "Abwesenheit gespeichert."
+                    "Absence saved."
                 );
 
                 setStartDate("");
                 setEndDate("");
 
-                loadAbsences();
+                await loadAbsences();
 
-            })
-
-            .catch((error) => {
+            } catch (error: any) {
 
                 console.error(
                     "Creating absence failed:",
@@ -155,53 +157,77 @@ const AbsenceView: React.FC = () => {
                 );
 
                 if (
+                    error.response?.status === 422
+                ) {
+
+                    setPrivacyMode(true);
+
+                    return;
+                }
+
+                if (
                     error.response?.status === 400
                 ) {
 
                     setErrorMessage(
+
                         error.response.data?.message ||
-                        "Ungültige Abwesenheit."
+
+                        "Invalid absence."
                     );
 
                 } else {
 
                     setErrorMessage(
-                        "Abwesenheit konnte nicht gespeichert werden."
+                        "Absence couldnt be saved."
                     );
                 }
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // DELETE ABSENCE
     // ─────────────────────────────────────────
 
-    const handleDeleteAbsence = (
+    const removeAbsenceFromState = (
         id: number
     ) => {
 
-        deleteAbsence(id)
+        setAbsences((prev) =>
+            prev.filter(
+                (absence) =>
+                    absence.id !== id
+            )
+        );
+    };
 
-            .then(() => {
+    const handleDeleteAbsence =
+        async (
+            id: number
+        ) => {
 
-                setAbsences(
+            try {
 
-                    prev =>
+                await deleteAbsence(id);
 
-                        prev.filter(
-                            (a) => a.id !== id
-                        )
-                );
+                removeAbsenceFromState(id);
 
-            })
+            } catch (error: any) {
 
-            .catch(() => {
+                if (
+                    error.response?.status === 422
+                ) {
+
+                    setPrivacyMode(true);
+
+                    return;
+                }
 
                 setErrorMessage(
-                    "Abwesenheit konnte nicht gelöscht werden."
+                    "Absence couldnt be deleted."
                 );
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // LOADING
@@ -219,7 +245,45 @@ const AbsenceView: React.FC = () => {
                     color: "white"
                 }}
             >
-                Lade Abwesenheiten...
+                Loading absences...
+            </div>
+        );
+    }
+
+    // ─────────────────────────────────────────
+    // PRIVACY MODE
+    // ─────────────────────────────────────────
+
+    if (privacyMode) {
+
+        return (
+
+            <div
+                style={{
+                    flex: 1,
+                    padding: 30,
+                    background: "#020817",
+                    color: "white"
+                }}
+            >
+
+                <h1>
+                    Absences
+                </h1>
+
+                <div
+                    style={{
+                        marginTop: 20,
+                        background: "#0f172a",
+                        padding: 20,
+                        borderRadius: 12,
+                        color: "#f59e0b"
+                    }}
+                >
+                    Room is currently in privacy mode.
+                    Absence management is temporarily unavailable.
+                </div>
+
             </div>
         );
     }
@@ -240,7 +304,7 @@ const AbsenceView: React.FC = () => {
         >
 
             <h1>
-                Abwesenheiten
+                Absences
             </h1>
 
             {/* CREATE */}
@@ -255,8 +319,23 @@ const AbsenceView: React.FC = () => {
             >
 
                 <h3>
-                    Neue Abwesenheit
+                    New Absence
                 </h3>
+
+                <h4
+                    style={{
+                        display: "flex",
+                        gap: 95
+                    }}
+                >
+                    <span>
+                        Beginning
+                    </span>
+
+                    <span>
+                        End
+                    </span>
+                </h4>
 
                 <div
                     style={{
@@ -335,19 +414,19 @@ const AbsenceView: React.FC = () => {
                     >
 
                         <option value="VACATION">
-                            Urlaub
+                            Vacation
                         </option>
 
                         <option value="SICK_LEAVE">
-                            Krankheit
+                            Illness
                         </option>
 
                         <option value="PARENTAL_LEAVE">
-                            Elternzeit
+                            Parental Leave
                         </option>
 
                         <option value="OTHER">
-                            Sonstiges
+                            Other
                         </option>
 
                     </select>
@@ -369,7 +448,7 @@ const AbsenceView: React.FC = () => {
                             cursor: "pointer"
                         }}
                     >
-                        Speichern
+                        Save
                     </button>
 
                 </div>
@@ -415,7 +494,7 @@ const AbsenceView: React.FC = () => {
             >
 
                 <h3>
-                    Meine Abwesenheiten
+                    My Absences
                 </h3>
 
                 {absences.length === 0 && (
@@ -426,7 +505,7 @@ const AbsenceView: React.FC = () => {
                             color: "#94a3b8"
                         }}
                     >
-                        Keine Abwesenheiten vorhanden.
+                        No absences available.
                     </div>
 
                 )}

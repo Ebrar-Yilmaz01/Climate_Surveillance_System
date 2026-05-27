@@ -195,6 +195,7 @@
                 <configuration>
                     <workingDirectory>src/main/frontend</workingDirectory>
                     <installDirectory>target</installDirectory>
+                    <skip>${skip.frontend}</skip>
                 </configuration>
                 <executions>
                     <execution>
@@ -205,6 +206,7 @@
                         <configuration>
                             <nodeVersion>v25.7.0</nodeVersion>
                             <npmVersion>11.10.1</npmVersion>
+                            <skip>${skip.frontend}</skip>
                         </configuration>
                     </execution>
                     <execution>

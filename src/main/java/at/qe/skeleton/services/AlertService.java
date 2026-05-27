@@ -65,7 +65,20 @@ public class AlertService {
         alert.setTipId(tip.getId());
         alert.setEndTime(null);
 
-        return alertRepository.save(alert);
+        try {
+            return alertRepository.save(alert);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+
+            // Another request created the alert concurrently.
+            // Return the existing active alert instead.
+
+            return alertRepository
+                    .findByRoomIdAndMeasurementTypeAndEndTimeIsNull(
+                            roomId,
+                            measurementType.name()
+                    )
+                    .orElseThrow(() -> ex);
+        }
     }
 
     /**

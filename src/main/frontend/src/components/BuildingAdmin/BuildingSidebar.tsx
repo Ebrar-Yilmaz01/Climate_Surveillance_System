@@ -9,8 +9,8 @@ interface BuildingSidebarProps {
 
 const BuildingSidebar: React.FC<BuildingSidebarProps> = ({ view, onSelect }) => {
     const menuItems: { key: View; label: string; icon: string }[] = [
-        { key: "rooms", label: "Raumdaten", icon: "🏢" },
-        { key: "thresholds", label: "Grenzwerte", icon: "⚙️" },
+        { key: "rooms", label: "Room data", icon: "🏢" },
+        { key: "thresholds", label: "Thresholds", icon: "⚙️" },
         { key: "tips", label: "Tipps", icon: "💡" }
     ];
 
@@ -24,7 +24,7 @@ const BuildingSidebar: React.FC<BuildingSidebarProps> = ({ view, onSelect }) => 
                 borderRight: "1px solid #1e293b"
             }}
         >
-            <h2 style={{ fontSize: 18, marginBottom: 24 }}>Gebäudeadmin</h2>
+            <h2 style={{ fontSize: 18, marginBottom: 24 }}>Building Admin </h2>
 
             {menuItems.map((item) => (
                 <button

@@ -181,7 +181,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Gebäude benötigt Name und Adresse."
+                "Building needs name and address."
             );
 
             return;
@@ -212,13 +212,13 @@ const BuildingStructureView: React.FC = () => {
                 ) {
 
                     setErrorMessage(
-                        "Gebäude existiert bereits."
+                        "Building already exists."
                     );
 
                 } else {
 
                     setErrorMessage(
-                        "Gebäude konnte nicht erstellt werden."
+                        "Building couldn't be created."
                     );
                 }
             });
@@ -238,7 +238,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Abteilung benötigt Gebäude."
+                "Department needs a building."
             );
 
             return;
@@ -264,7 +264,7 @@ const BuildingStructureView: React.FC = () => {
         if (duplicateDepartment) {
 
             setErrorMessage(
-                "Abteilung existiert bereits in diesem Gebäude."
+                "Department already exists in that building."
             );
 
             return;
@@ -294,13 +294,13 @@ const BuildingStructureView: React.FC = () => {
                 ) {
 
                     setErrorMessage(
-                        "Abteilung existiert bereits."
+                        "Department already exists."
                     );
 
                 } else {
 
                     setErrorMessage(
-                        "Abteilung konnte nicht erstellt werden."
+                        "Department couldn't be created."
                     );
                 }
             });
@@ -320,7 +320,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Raum benötigt Abteilung."
+                "Room needs a department."
             );
 
             return;
@@ -335,7 +335,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "OFFICE Räume benötigen mindestens 5 Personen."
+                "OFFICE rooms need a minimum of 5 people."
             );
 
             return;
@@ -362,7 +362,7 @@ const BuildingStructureView: React.FC = () => {
         if (duplicateRoom) {
 
             setErrorMessage(
-                "Raum existiert bereits in dieser Abteilung."
+                "Room already exists in that department."
             );
 
             return;
@@ -403,7 +403,7 @@ const BuildingStructureView: React.FC = () => {
                 ) {
 
                     setErrorMessage(
-                        "Raum existiert bereits."
+                        "Room already exists."
                     );
 
                 } else if (
@@ -412,13 +412,13 @@ const BuildingStructureView: React.FC = () => {
 
                     setErrorMessage(
                         error.response.data?.message ||
-                        "Ungültige Raumeinstellungen."
+                        "Invalid Roomsetting."
                     );
 
                 } else {
 
                     setErrorMessage(
-                        "Raum konnte nicht erstellt werden."
+                        "Room couldn't be created."
                     );
                 }
             });
@@ -438,7 +438,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Gebäude benötigt Adresse."
+                "Building needs address."
             );
 
             return;
@@ -460,7 +460,7 @@ const BuildingStructureView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Gebäude konnte nicht gespeichert werden."
+                    "Building couldn't be saved."
                 );
             });
     };
@@ -478,7 +478,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Abteilung benötigt Namen."
+                "Department needs a name."
             );
 
             return;
@@ -500,7 +500,7 @@ const BuildingStructureView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Abteilung konnte nicht gespeichert werden."
+                    "Department couldn't be saved."
                 );
             });
     };
@@ -520,7 +520,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Raum benötigt Namen."
+                "Room needs a name."
             );
 
             return;
@@ -535,7 +535,7 @@ const BuildingStructureView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "OFFICE Räume benötigen mindestens 5 Personen."
+                "OFFICE Rooms need a minimum of 5 people."
             );
 
             return;
@@ -562,7 +562,7 @@ const BuildingStructureView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Raum konnte nicht gespeichert werden."
+                    "Room couldn't be saved."
                 );
             });
     };
@@ -593,7 +593,7 @@ const BuildingStructureView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Raum konnte nicht gelöscht werden."
+                    "Room couldn't be deleted."
                 );
             });
     };
@@ -650,7 +650,7 @@ const BuildingStructureView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Gebäude konnte nicht gelöscht werden."
+                    "Building couldn't be deleted."
                 );
             });
     };
@@ -687,7 +687,7 @@ const BuildingStructureView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Abteilung konnte nicht gelöscht werden."
+                    "Department couldn't be deleted."
                 );
             });
     };
@@ -727,7 +727,7 @@ const BuildingStructureView: React.FC = () => {
         >
 
             <h1>
-                Gebäudestruktur
+                Building Structure
             </h1>
 
             {/* ERROR */}
@@ -770,7 +770,7 @@ const BuildingStructureView: React.FC = () => {
 
                     <input
                         style={inputStyle}
-                        placeholder="Gebäudename"
+                        placeholder="Building name"
                         value={buildingName}
                         onChange={(e) =>
                             setBuildingName(
@@ -781,7 +781,7 @@ const BuildingStructureView: React.FC = () => {
 
                     <input
                         style={inputStyle}
-                        placeholder="Adresse"
+                        placeholder="Address"
                         value={buildingAddress}
                         onChange={(e) =>
                             setBuildingAddress(
@@ -814,7 +814,7 @@ const BuildingStructureView: React.FC = () => {
             >
 
                 <h3>
-                    Abteilung erstellen
+                    Create Department
                 </h3>
 
                 <div
@@ -827,7 +827,7 @@ const BuildingStructureView: React.FC = () => {
 
                     <input
                         style={inputStyle}
-                        placeholder="Abteilungsname"
+                        placeholder="Department name"
                         value={departmentName}
                         onChange={(e) =>
                             setDepartmentName(
@@ -848,7 +848,7 @@ const BuildingStructureView: React.FC = () => {
                     >
 
                         <option>
-                            Gebäude wählen
+                            Choose Building
                         </option>
 
                         {buildings.map((b) => (
@@ -888,7 +888,7 @@ const BuildingStructureView: React.FC = () => {
             >
 
                 <h3>
-                    Raum erstellen
+                    Create Room
                 </h3>
 
                 <div
@@ -901,7 +901,7 @@ const BuildingStructureView: React.FC = () => {
 
                     <input
                         style={inputStyle}
-                        placeholder="Raumname"
+                        placeholder="Roomname"
                         value={roomName}
                         onChange={(e) =>
                             setRoomName(
@@ -945,7 +945,7 @@ const BuildingStructureView: React.FC = () => {
 
                         min={5}
 
-                        placeholder="Mindestbelegung"
+                        placeholder="Minimum occupancy"
 
                         value={roomMinOccupancy}
 
@@ -969,7 +969,7 @@ const BuildingStructureView: React.FC = () => {
                     >
 
                         <option>
-                            Abteilung wählen
+                            Choose Department
                         </option>
 
                         {departments.map((d) => (
@@ -990,7 +990,7 @@ const BuildingStructureView: React.FC = () => {
                             handleCreateRoom
                         }
                     >
-                        + Raum
+                        + Room
                     </button>
 
                 </div>

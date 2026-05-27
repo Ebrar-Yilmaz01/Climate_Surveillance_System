@@ -46,13 +46,13 @@ const RoomView: React.FC<{ room: Room }> = ({ room }) => {
 
     <div style={{ display: "flex", gap: 20, marginTop: 30 }}>
     <Sensor
-        label="🌡️ Temperatur"
+        label="🌡️ Temperature"
     value={room.sensors.temperature}
     unit="°C"
     color={getColor(room.sensors.temperature, "temperature")}
     />
     <Sensor
-    label="💧 Luftfeuchtigkeit"
+    label="💧 Air humidity"
     value={room.sensors.humidity}
     unit="%"
     color={getColor(room.sensors.humidity, "humidity")}

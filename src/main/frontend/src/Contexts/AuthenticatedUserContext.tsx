@@ -2,11 +2,11 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Engineering" offered by Innsbruck University.
  */
-import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
-import {BEARER_TOKEN_LOCAL_STORAGE_KEY} from "../config/config";
-import {jwtDecode, JwtPayload} from "jwt-decode";
-import {LoginRequestDTO, UserxControllerApi, UserxDTO, UserxRole} from '../generated-skeleton-api';
-import {AuthApi} from "../utilities/authApi";
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from "../config/config";
+import { jwtDecode, JwtPayload } from "jwt-decode";
+import { LoginRequestDTO, UserxControllerApi, UserxDTO, UserxRole } from '../generated-skeleton-api';
+import { AuthApi } from "../utilities/authApi";
 
 /**
  * A context allows us to access the current user from any component in the component tree.
@@ -15,7 +15,6 @@ import {AuthApi} from "../utilities/authApi";
  * For more information, please refer to the React documentation:
  * https://react.dev/learn/passing-data-deeply-with-context
  */
-
 
 /**
  * The UserContextType defines the shape of the context object, which is used to provide
@@ -26,16 +25,27 @@ interface UserContextType {
     login: (loginRequestDTO: LoginRequestDTO) => Promise<void>;
     logout: () => void;
     error: Error | null;
+
     isAdmin: boolean;
     isManager: boolean;
     isEmployee: boolean;
+
+    isSystemAdmin: boolean;
+    isBuildingAdmin: boolean;
+    isDepartmentHead: boolean;
+    isManagement: boolean;
+
     userIsAuthenticated: () => Promise<boolean>;
 }
 
 // Create a new context object
 export const UserContext = createContext<UserContextType | null>(null);
 
-type CustomJwtPayload = JwtPayload & { roles: string[], name: string, username: string }
+type CustomJwtPayload = JwtPayload & {
+    roles: string[];
+    name: string;
+    username: string;
+};
 
 /**
  * The UserProvider component is a wrapper component that provides the current user state
@@ -45,10 +55,8 @@ type CustomJwtPayload = JwtPayload & { roles: string[], name: string, username: 
  * @param children The child components of the UserProvider
  * @returns The UserContext.Provider component
  */
-export function UserProvider({children}: { children: React.ReactNode }) {
-
+export function UserProvider({ children }: { children: React.ReactNode }) {
     // States the UserProvider manages
-    // Docs: https://react.dev/reference/react/useState
     const [error, setError] = useState<Error | null>(null);
 
     const [token, setToken] = useState<string | null>(() => {
@@ -72,14 +80,26 @@ export function UserProvider({children}: { children: React.ReactNode }) {
      * @param loginDto the login data
      */
     const login = async (loginDto: LoginRequestDTO): Promise<void> => {
-        const { token } = await AuthApi.login(loginDto);
-        if (!token || token.length < 10) {
+        const loginResponse = await AuthApi.login(loginDto) as {
+            token?: string;
+            accessToken?: string;
+            jwtToken?: string;
+            bearerToken?: string;
+        };
+
+        const receivedToken =
+            loginResponse.accessToken ??
+            loginResponse.token ??
+            loginResponse.jwtToken ??
+            loginResponse.bearerToken;
+
+        if (!receivedToken || receivedToken.length < 10) {
             setError(new Error('Missing or invalid bearer token in response!'));
             return;
         }
 
-        localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
-        setToken(token);
+        localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, receivedToken);
+        setToken(receivedToken);
         setError(null);
     };
 
@@ -107,6 +127,7 @@ export function UserProvider({children}: { children: React.ReactNode }) {
             const fullName = decoded.name ?? "";
             const [firstName = "", lastName = ""] = fullName.split(" ");
             const roles = decoded.roles ?? [];
+
             return {
                 username: decoded.username ?? "",
                 firstName,
@@ -130,9 +151,9 @@ export function UserProvider({children}: { children: React.ReactNode }) {
         try {
             const decodedUser = jwtDecode<CustomJwtPayload>(token);
 
-            if (decodedUser.exp && Date.now() >= decodedUser.exp! * 1000) {
-                console.info("JWT Token expired at " + decodedUser.exp! * 1000);
-                void logout(); // ignore the returned promise; void explicit so ESLint doesn’t complain
+            if (decodedUser.exp && Date.now() >= decodedUser.exp * 1000) {
+                console.info("JWT Token expired at " + decodedUser.exp * 1000);
+                void logout();
                 return false;
             }
 
@@ -143,20 +164,26 @@ export function UserProvider({children}: { children: React.ReactNode }) {
                 return true;
             } else {
                 setError(new Error('Authentication failed'));
-                void logout(); // ignore the returned promise; void explicit so ESLint doesn’t complain
+                void logout();
                 return false;
             }
         } catch (err: any) {
             setError(err instanceof Error ? err : new Error("Invalid Token"));
-            void logout(); // ignore the returned promise; void explicit so ESLint doesn’t complain
+            void logout();
             return false;
         }
     };
 
     const roles = currentUser?.roles ?? new Set<UserxRole>();
-    const isAdmin = roles.has(UserxRole.ADMIN);
-    const isManager = roles.has(UserxRole.MANAGER);
+
+    const isSystemAdmin = roles.has(UserxRole.SYSTEM_ADMIN);
+    const isBuildingAdmin = roles.has(UserxRole.BUILDING_ADMIN);
+    const isDepartmentHead = roles.has(UserxRole.DEPARTMENT_HEAD);
+    const isManagement = roles.has(UserxRole.MANAGEMENT);
     const isEmployee = roles.has(UserxRole.EMPLOYEE);
+
+    const isAdmin = isSystemAdmin || isBuildingAdmin;
+    const isManager = isDepartmentHead || isManagement;
 
     return (
         <UserContext.Provider
@@ -168,6 +195,10 @@ export function UserProvider({children}: { children: React.ReactNode }) {
                 isAdmin,
                 isManager,
                 isEmployee,
+                isSystemAdmin,
+                isBuildingAdmin,
+                isDepartmentHead,
+                isManagement,
                 userIsAuthenticated
             }}
         >

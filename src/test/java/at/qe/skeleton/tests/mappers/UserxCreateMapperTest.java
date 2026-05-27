@@ -21,7 +21,8 @@ class UserxCreateMapperTest {
 
     @Test
     void mapToThrowsUnsupportedOperationException() {
-        assertThrows(UnsupportedOperationException.class, () -> mapper.mapTo(new Userx()));
+        Userx user = new Userx();
+        assertThrows(UnsupportedOperationException.class, () -> mapper.mapTo(user));
     }
 
     @Test
@@ -49,4 +50,3 @@ class UserxCreateMapperTest {
         assertEquals(dto.roles(), user.getRoles());
     }
 }
-

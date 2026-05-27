@@ -53,6 +53,7 @@ public class Alert implements Persistable<Long>, Serializable {
      * Creates an empty alert instance.
      */
     public Alert() {
+        // Required by JPA; fields are populated via setters or reflection.
     }
 
     @Override
@@ -231,5 +232,4 @@ public class Alert implements Persistable<Long>, Serializable {
         return Objects.hashCode(id);
     }
 }
-
 

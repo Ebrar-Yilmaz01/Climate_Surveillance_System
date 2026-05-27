@@ -74,7 +74,7 @@ const UserManagementView: React.FC = () => {
     const [errorMessage, setErrorMessage] =
         useState("");
 
-    const [editErrorMessage, setEditErrorMessage] =
+    const [, setEditErrorMessage] =
         useState("");
 
     // ─────────────────────────────────────────
@@ -108,7 +108,7 @@ const UserManagementView: React.FC = () => {
 
     const loadUsers = () => {
 
-        Promise.all([
+        Promise.all<any>([
 
             getUsers(),
 
@@ -158,89 +158,98 @@ const UserManagementView: React.FC = () => {
     // DISABLE USER
     // ─────────────────────────────────────────
 
-    const handleDisableUser = (
+    const disableUserInState = (
         id: number
     ) => {
 
-        deleteUser(id)
+        setUsers((prev) =>
 
-            .then(() => {
+            prev.map((user) =>
 
-                setUsers(
+                user.id === id
 
-                    prev =>
+                    ? {
+                        ...user,
+                        enabled: false
+                    }
 
-                        prev.map((u) =>
+                    : user
+            )
+        );
+    };
 
-                            u.id === id
+    const handleDisableUser =
+        async (
+            id: number
+        ) => {
 
-                                ? {
-                                    ...u,
-                                    enabled: false
-                                }
+            try {
 
-                                : u
-                        )
-                );
+                await deleteUser(id);
 
-            })
+                disableUserInState(id);
 
-            .catch((error) => {
+            } catch (error) {
 
                 console.error(
                     "Disable failed:",
                     error
                 );
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // ENABLE USER
     // ─────────────────────────────────────────
 
-    const handleEnableUser = (
-        user: AdminUser
+    const enableUserInState = (
+        userId: number
     ) => {
 
-        updateUser(
+        setUsers((prev) =>
 
-            user.id,
+            prev.map((user) =>
 
-            {
-                enabled: true
-            }
+                user.id === userId
 
-        )
+                    ? {
+                        ...user,
+                        enabled: true
+                    }
 
-            .then(() => {
+                    : user
+            )
+        );
+    };
 
-                setUsers(
+    const handleEnableUser =
+        async (
+            user: AdminUser
+        ) => {
 
-                    prev =>
+            try {
 
-                        prev.map((u) =>
+                await updateUser(
 
-                            u.id === user.id
+                    user.id,
 
-                                ? {
-                                    ...u,
-                                    enabled: true
-                                }
-
-                                : u
-                        )
+                    {
+                        enabled: true
+                    }
                 );
 
-            })
+                enableUserInState(
+                    user.id
+                );
 
-            .catch((error) => {
+            } catch (error) {
 
                 console.error(
                     "Enable failed:",
                     error
                 );
-            });
-    };
+            }
+        };
 
     // ─────────────────────────────────────────
     // CREATE USER
@@ -259,7 +268,7 @@ const UserManagementView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Bitte alle Felder ausfüllen."
+                "Please fill in all the fields."
             );
 
             return;
@@ -268,7 +277,7 @@ const UserManagementView: React.FC = () => {
         if (!email.includes("@")) {
 
             setErrorMessage(
-                "Ungültige Email-Adresse."
+                "Invalid Email-Address."
             );
 
             return;
@@ -277,7 +286,7 @@ const UserManagementView: React.FC = () => {
         if (password.length < 6) {
 
             setErrorMessage(
-                "Passwort muss mindestens 6 Zeichen haben."
+                "Password has to be at least 6 letters long."
             );
 
             return;
@@ -346,13 +355,13 @@ const UserManagementView: React.FC = () => {
                 ) {
 
                     setErrorMessage(
-                        "Username existiert bereits."
+                        "Username already exists."
                     );
 
                 } else {
 
                     setErrorMessage(
-                        "Benutzer konnte nicht erstellt werden."
+                        "User couldn't be created."
                     );
                 }
 
@@ -383,7 +392,7 @@ const UserManagementView: React.FC = () => {
         ) {
 
             setEditErrorMessage(
-                "Alle Felder müssen ausgefüllt sein."
+                "Please fill in all the fields."
             );
 
             return;
@@ -392,7 +401,7 @@ const UserManagementView: React.FC = () => {
         if (!user.email.includes("@")) {
 
             setEditErrorMessage(
-                "Ungültige Email-Adresse."
+                "Invalid Email-Address."
             );
 
             return;
@@ -453,7 +462,7 @@ const UserManagementView: React.FC = () => {
                 );
 
                 setEditErrorMessage(
-                    "Benutzer konnte nicht gespeichert werden."
+                    "The user could not be saved."
                 );
             });
     };
@@ -526,7 +535,7 @@ const UserManagementView: React.FC = () => {
         >
 
             <h1>
-                Userverwaltung
+                User Management
             </h1>
 
             {/* CREATE USER */}
@@ -565,7 +574,7 @@ const UserManagementView: React.FC = () => {
                 <input
                     style={inputStyle}
                     type="password"
-                    placeholder="Passwort"
+                    placeholder="Password"
                     value={password}
                     onChange={(e) =>
                         setPassword(
@@ -576,7 +585,7 @@ const UserManagementView: React.FC = () => {
 
                 <input
                     style={inputStyle}
-                    placeholder="Vorname"
+                    placeholder="Surname"
                     value={firstName}
                     onChange={(e) =>
                         setFirstName(
@@ -587,7 +596,7 @@ const UserManagementView: React.FC = () => {
 
                 <input
                     style={inputStyle}
-                    placeholder="Nachname"
+                    placeholder="Lastname"
                     value={lastName}
                     onChange={(e) =>
                         setLastName(
@@ -628,7 +637,7 @@ const UserManagementView: React.FC = () => {
                 >
 
                     <option value="">
-                        Raum auswählen
+                        Choose Room
                     </option>
 
                     {rooms.map((room) => (
@@ -745,8 +754,8 @@ const UserManagementView: React.FC = () => {
                 >
 
                     {creating
-                        ? "Erstelle..."
-                        : "+ Nutzer erstellen"}
+                        ? "Creating..."
+                        : "+ User created"}
 
                 </button>
 
@@ -839,7 +848,7 @@ const UserManagementView: React.FC = () => {
 
                                     type="password"
 
-                                    placeholder="Neues Passwort"
+                                    placeholder="New Password"
 
                                     value={
                                         user.password || ""

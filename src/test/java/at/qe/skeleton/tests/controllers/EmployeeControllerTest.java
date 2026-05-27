@@ -19,6 +19,7 @@ import at.qe.skeleton.services.UserxService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -462,36 +463,37 @@ class EmployeeControllerTest {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(0));
     }
 
-    @Test
+    @ParameterizedTest(name = "active alerts error: {0}")
+    @EnumSource(ActiveAlertsErrorScenario.class)
     @WithMockUser(username = "employee", authorities = { "EMPLOYEE" })
-    void getOwnOfficeActiveAlertsReturns401WhenUserNotAuthenticated() throws Exception {
-        Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(null);
+    void getOwnOfficeActiveAlertsReturnsExpectedStatusForErrorScenarios(ActiveAlertsErrorScenario scenario) throws Exception {
+        switch (scenario) {
+            case UNAUTHENTICATED -> Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(null);
+            case NO_ROOM_ASSIGNED -> {
+                Userx user = createUser(7L, 3L, null);
+                Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
+            }
+            case ROOM_NOT_FOUND -> {
+                Userx user = createUser(7L, 3L, 99L);
+                Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
+                Mockito.when(roomRepository.findById(99L)).thenReturn(Optional.empty());
+            }
+        }
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/user/alerts/active"))
-                .andExpect(MockMvcResultMatchers.status().isUnauthorized());
+                .andExpect(MockMvcResultMatchers.status().is(scenario.expectedStatus));
     }
 
-    @Test
-    @WithMockUser(username = "employee", authorities = { "EMPLOYEE" })
-    void getOwnOfficeActiveAlertsReturns404WhenUserHasNoRoomAssigned() throws Exception {
-        Userx user = createUser(7L, 3L, null);
+    private enum ActiveAlertsErrorScenario {
+        UNAUTHENTICATED(401),
+        NO_ROOM_ASSIGNED(404),
+        ROOM_NOT_FOUND(404);
 
-        Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
+        private final int expectedStatus;
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/user/alerts/active"))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
-    }
-
-    @Test
-    @WithMockUser(username = "employee", authorities = { "EMPLOYEE" })
-    void getOwnOfficeActiveAlertsReturns404WhenRoomNotFound() throws Exception {
-        Userx user = createUser(7L, 3L, 99L);
-
-        Mockito.when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
-        Mockito.when(roomRepository.findById(99L)).thenReturn(Optional.empty());
-
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/user/alerts/active"))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
+        ActiveAlertsErrorScenario(int expectedStatus) {
+            this.expectedStatus = expectedStatus;
+        }
     }
 
     /**

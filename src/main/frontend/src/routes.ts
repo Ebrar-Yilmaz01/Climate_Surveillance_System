@@ -4,16 +4,14 @@
  */
 
 import HomePage from "./views/HomePage";
-import ManageUsers from "./views/ManageUsers";
 import Login from "./views/Login";
 import Logout from "./views/Logout";
-import {ROUTES} from "./utilities/routes.paths";
 import EmployeeDashboard from "./views/EmployeeDashboard";
 import CompanyDashboard from "./views/CompanyDashboard";
 import BuildingAdminDashboard from "./views/BuildingAdminDashboard";
 import SystemAdminDashboard from "./views/SystemAdminDashboard";
 import ManagerDashboard from "./views/ManagerDashboard";
-
+import {ROUTES} from "./utilities/routes.paths";
 
 /**
  * Define the routes of the application.
@@ -22,42 +20,39 @@ import ManagerDashboard from "./views/ManagerDashboard";
 export const HomePageRoute = {
     url: ROUTES.HOME,
     component: HomePage
-}
+};
 
-export const ManageUsersRoute = {
-    url: ROUTES.MANAGE_USERS,
-    component: ManageUsers
-}
 export const LoginsRoute = {
     url: ROUTES.LOGIN,
     component: Login
-}
+};
+
 export const LogoutsRoute = {
     url: ROUTES.LOGOUT,
     component: Logout
-}
+};
 
-export const ManagerDashboardRoute ={
+export const ManagerDashboardRoute = {
     url: ROUTES.DASHBOARD,
     component: ManagerDashboard
-}
+};
 
 export const EmployeeDashboardRoute = {
-    url: "/employeedashboard",
+    url: ROUTES.EMPLOYEE_DASHBOARD,
     component: EmployeeDashboard
 };
 
 export const CompanyDashboardRoute = {
-    url: "companydasboard",
+    url: ROUTES.COMPANY_DASHBOARD,
     component: CompanyDashboard
-}
+};
 
 export const BuildingAdminDashboardRoute = {
-    url: "buildingadmindashboard",
+    url: ROUTES.BUILDING_ADMIN_DASHBOARD,
     component: BuildingAdminDashboard
-}
+};
 
 export const SystemAdminDashboardRoute = {
-    url: "systemadmindashboard",
+    url: ROUTES.SYSTEM_ADMIN_DASHBOARD,
     component: SystemAdminDashboard
-}
+};

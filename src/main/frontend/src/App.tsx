@@ -2,6 +2,7 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Engineering" offered by Innsbruck University.
  */
+
 import './styles/App.css';
 import "primereact/resources/themes/lara-light-cyan/theme.css";
 import React, { Suspense } from "react";
@@ -10,38 +11,35 @@ import {
     HomePageRoute,
     LoginsRoute,
     LogoutsRoute,
-    ManageUsersRoute,
     EmployeeDashboardRoute,
     CompanyDashboardRoute,
     ManagerDashboardRoute,
-    RoomDetailRoute,
-    ThresholdSettingsRoute, BuildingAdminDashboardRoute, SystemAdminDashboardRoute,
+    BuildingAdminDashboardRoute,
+    SystemAdminDashboardRoute,
 } from "./routes";
 import PrivateRoute from './components/PrivateRoute';
 import { UserProvider } from "./Contexts/AuthenticatedUserContext";
 
 const App: React.FC = () => {
+
     return (
         <UserProvider>
             <Suspense fallback={<div>Loading...</div>}>
                 <BrowserRouter>
                     <Routes>
-                        <Route path={LoginsRoute.url} Component={LoginsRoute.component} />
+                        <Route path={LoginsRoute.url} element={<LoginsRoute.component />} />
 
                         {/* Public climate monitoring routes */}
-                        <Route path={ManagerDashboardRoute.url}         Component={ManagerDashboardRoute.component} />
-                        <Route path={RoomDetailRoute.url}        Component={RoomDetailRoute.component} />
-                        <Route path={ThresholdSettingsRoute.url} Component={ThresholdSettingsRoute.component} />
-                        <Route path={EmployeeDashboardRoute.url} Component={EmployeeDashboardRoute.component} />
-                        <Route path={CompanyDashboardRoute.url} Component={CompanyDashboardRoute.component} />
-                        <Route path={BuildingAdminDashboardRoute.url} Component={BuildingAdminDashboardRoute.component} />
-                        <Route path={SystemAdminDashboardRoute.url} Component={SystemAdminDashboardRoute.component} />
+                        <Route path={ManagerDashboardRoute.url} element={<ManagerDashboardRoute.component />} />
+                        <Route path={EmployeeDashboardRoute.url} element={<EmployeeDashboardRoute.component />} />
+                        <Route path={CompanyDashboardRoute.url} element={<CompanyDashboardRoute.component />} />
+                        <Route path={BuildingAdminDashboardRoute.url} element={<BuildingAdminDashboardRoute.component />} />
+                        <Route path={SystemAdminDashboardRoute.url} element={<SystemAdminDashboardRoute.component />} />
 
                         {/* Protected Routes (authentication required) */}
                         <Route element={<PrivateRoute />}>
-                            <Route path={HomePageRoute.url}    Component={HomePageRoute.component} />
-                            <Route path={ManageUsersRoute.url} Component={ManageUsersRoute.component} />
-                            <Route path={LogoutsRoute.url}     Component={LogoutsRoute.component} />
+                            <Route path={HomePageRoute.url} element={<HomePageRoute.component />} />
+                            <Route path={LogoutsRoute.url} element={<LogoutsRoute.component />} />
                         </Route>
                         {/* end of protected routes */}
                     </Routes>

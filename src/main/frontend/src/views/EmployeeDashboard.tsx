@@ -12,30 +12,21 @@ import { FooterComponent } from "../components/FooterComponent";
 
 import {
     EmployeeClimate,
-    EmployeeAbsence,
     getOwnOfficeClimate,
-    getCommonAreas,
-    getOwnAbsences
+    getCommonAreas
 } from "../utilities/employeeApi";
 
 // ─────────────────────────────────────────────
 // ROOM TYPE
 // ─────────────────────────────────────────────
 
-type Room = {
-
+type DashboardRoom = {
     id: number;
-
     name: string;
-
     type: "personal" | "shared";
-
     sensors: {
-
         temperature: number;
-
         humidity: number;
-
         airQuality: number;
     };
 };
@@ -44,14 +35,9 @@ type Room = {
 // VIEW TYPE
 // ─────────────────────────────────────────────
 
-type View =
-    | {
-    type: "room";
-    room: Room;
-}
-    | {
-    type: "absence";
-};
+type ViewMode =
+    | "room"
+    | "absence";
 
 // ─────────────────────────────────────────────
 // COMPONENT
@@ -64,19 +50,22 @@ const EmployeeDashboard: React.FC = () => {
     // ─────────────────────────────────────────
 
     const [myRoom, setMyRoom] =
-        useState<Room | null>(null);
+        useState<DashboardRoom | null>(null);
 
     const [sharedRooms, setSharedRooms] =
-        useState<Room[]>([]);
-
-    const [absences, setAbsences] =
-        useState<EmployeeAbsence[]>([]);
+        useState<DashboardRoom[]>([]);
 
     const [view, setView] =
-        useState<View | null>(null);
+        useState<ViewMode>("room");
+
+    const [selectedRoom, setSelectedRoom] =
+        useState<DashboardRoom | null>(null);
 
     const [loading, setLoading] =
         useState(true);
+
+    const [privacyMode, setPrivacyMode] =
+        useState(false);
 
     // ─────────────────────────────────────────
     // API CALLS
@@ -84,121 +73,114 @@ const EmployeeDashboard: React.FC = () => {
 
     useEffect(() => {
 
-        Promise.all<any>([
+        const loadDashboard =
+            async () => {
 
-            getOwnOfficeClimate(),
+                try {
 
-            getCommonAreas(),
+                    // ─────────────────────────
+                    // COMMON AREAS
+                    // ─────────────────────────
 
-            getOwnAbsences()
+                    const commonRes =
+                        await getCommonAreas();
 
-        ])
-            .then(([officeRes, commonRes, absenceRes]) => {
+                    const mappedSharedRooms:
+                        DashboardRoom[] =
 
-                // ─────────────────────────────
-                // OWN OFFICE
-                // ─────────────────────────────
+                        commonRes.data.map(
+                            (room: EmployeeClimate) => ({
 
-                const officeData =
-                    officeRes.data;
+                                id: room.roomId,
 
-                const office: Room = {
+                                name: room.roomName,
 
-                    id:
-                    officeData.roomId,
+                                type: "shared",
 
-                    name:
-                    officeData.roomName,
+                                sensors: {
 
-                    type:
-                        "personal",
+                                    temperature:
+                                    room.temperature,
 
-                    sensors: {
+                                    humidity:
+                                    room.humidity,
 
-                        temperature:
-                        officeData.temperature,
+                                    airQuality:
+                                    room.airQuality
+                                }
+                            })
+                        );
 
-                        humidity:
-                        officeData.humidity,
-
-                        airQuality:
-                        officeData.airQuality
-                    }
-                };
-
-                setMyRoom(office);
-
-                // default view
-                setView({
-
-                    type: "room",
-
-                    room: office
-                });
-
-                // ─────────────────────────────
-                // COMMON AREAS
-                // ─────────────────────────────
-
-                const mappedSharedRooms: Room[] =
-
-                    commonRes.data.map(
-
-                        (
-                            room: EmployeeClimate
-                        ) => ({
-
-                            id:
-                            room.roomId,
-
-                            name:
-                            room.roomName,
-
-                            type:
-                                "shared",
-
-                            sensors: {
-
-                                temperature:
-                                room.temperature,
-
-                                humidity:
-                                room.humidity,
-
-                                airQuality:
-                                room.airQuality
-                            }
-                        })
+                    setSharedRooms(
+                        mappedSharedRooms
                     );
 
-                setSharedRooms(
-                    mappedSharedRooms
-                );
+                } catch (error) {
 
-                // ─────────────────────────────
-                // ABSENCES
-                // ─────────────────────────────
+                    console.error(
+                        "Loading common areas failed:",
+                        error
+                    );
+                }
 
-                setAbsences(
-                    absenceRes.data
-                );
+                try {
 
-            })
+                    // ─────────────────────────
+                    // PERSONAL ROOM
+                    // ─────────────────────────
 
-            .catch((error) => {
+                    const officeRes =
+                        await getOwnOfficeClimate();
 
-                console.error(
-                    "EmployeeDashboard Error:",
-                    error
-                );
+                    const officeData =
+                        officeRes.data;
 
-            })
+                    const office:
+                        DashboardRoom = {
 
-            .finally(() => {
+                        id: officeData.roomId,
+
+                        name:
+                        officeData.roomName,
+
+                        type: "personal",
+
+                        sensors: {
+
+                            temperature:
+                            officeData.temperature,
+
+                            humidity:
+                            officeData.humidity,
+
+                            airQuality:
+                            officeData.airQuality
+                        }
+                    };
+
+                    setMyRoom(office);
+
+                    setSelectedRoom(office);
+
+                } catch (error: any) {
+
+                    console.error(
+                        "Loading office failed:",
+                        error
+                    );
+
+                    if (
+                        error.response?.status === 422
+                    ) {
+
+                        setPrivacyMode(true);
+                    }
+                }
 
                 setLoading(false);
+            };
 
-            });
+        loadDashboard();
 
     }, []);
 
@@ -216,29 +198,34 @@ const EmployeeDashboard: React.FC = () => {
                     padding: 40
                 }}
             >
-                Lade Daten...
+                Loading data...
             </div>
         );
     }
 
     // ─────────────────────────────────────────
-    // SAFETY CHECK
+    // FALLBACK ROOM
     // ─────────────────────────────────────────
 
-    if (!myRoom || !view) {
+    const fallbackRoom: DashboardRoom = {
 
-        return (
+        id: -1,
 
-            <div
-                style={{
-                    color: "white",
-                    padding: 40
-                }}
-            >
-                You are not assigned to a room or department.
-            </div>
-        );
-    }
+        name: privacyMode
+            ? "Privacy Mode"
+            : "No Room",
+
+        type: "personal",
+
+        sensors: {
+
+            temperature: 0,
+
+            humidity: 0,
+
+            airQuality: 0
+        }
+    };
 
     // ─────────────────────────────────────────
     // RENDER
@@ -255,9 +242,11 @@ const EmployeeDashboard: React.FC = () => {
         >
 
             {/* NAVBAR */}
+
             <NavbarComponent />
 
             {/* MAIN AREA */}
+
             <div
                 style={{
                     display: "flex",
@@ -266,44 +255,108 @@ const EmployeeDashboard: React.FC = () => {
             >
 
                 {/* SIDEBAR */}
+
                 <Sidebar
 
-                    myRoom={myRoom}
+                    myRoom={
+                        myRoom ||
+                        fallbackRoom
+                    }
 
-                    sharedRooms={sharedRooms}
+                    sharedRooms={
+                        sharedRooms
+                    }
 
                     view={view}
 
-                    onSelectRoom={(room) =>
+                    onSelectRoom={(room: any) => {
 
-                        setView({
+                        setSelectedRoom({
 
-                            type: "room",
+                            id: room.id,
 
-                            room
-                        })
-                    }
+                            name: room.name,
 
-                    onSelectAbsence={() =>
+                            type:
+                                room.type ??
+                                "shared",
 
-                        setView({
+                            sensors:
+                                room.sensors ?? {
 
-                            type: "absence"
-                        })
-                    }
+                                    temperature: 0,
+
+                                    humidity: 0,
+
+                                    airQuality: 0
+                                }
+                        });
+
+                        setView("room");
+                    }}
+
+                    onSelectAbsence={() => {
+
+                        setView("absence");
+
+                    }}
                 />
 
                 {/* ROOM VIEW */}
-                {view.type === "room" && (
 
-                    <RoomView
-                        room={view.room}
-                    />
+                {view === "room" && (
 
+                    selectedRoom?.type === "personal" &&
+                    privacyMode ? (
+
+                        <div
+                            style={{
+                                flex: 1,
+                                padding: 30,
+                                background: "#020817",
+                                color: "white"
+                            }}
+                        >
+
+                            <h1>
+                                Privacy Mode
+                            </h1>
+
+                            <div
+                                style={{
+                                    marginTop: 20,
+                                    background: "#0f172a",
+                                    padding: 20,
+                                    borderRadius: 12,
+                                    color: "#f59e0b"
+                                }}
+                            >
+                                Your personal office is currently
+                                in privacy mode.
+
+                                <br />
+                                <br />
+
+                                Climate data is temporarily unavailable.
+                            </div>
+
+                        </div>
+
+                    ) : (
+
+                        selectedRoom && (
+
+                            <RoomView
+                                room={selectedRoom}
+                            />
+                        )
+
+                    )
                 )}
 
                 {/* ABSENCE VIEW */}
-                {view.type === "absence" && (
+
+                {view === "absence" && (
 
                     <AbsenceView />
 
@@ -312,6 +365,7 @@ const EmployeeDashboard: React.FC = () => {
             </div>
 
             {/* FOOTER */}
+
             <FooterComponent />
 
         </div>
