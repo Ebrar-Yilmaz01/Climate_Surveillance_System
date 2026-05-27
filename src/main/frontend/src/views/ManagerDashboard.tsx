@@ -52,7 +52,7 @@ const getTrend = (room: DepartmentRoom) => {
         return {
             icon: "↗",
             color: "#ef4444",
-            label: "Verschlechterung"
+            label: "Worsening"
         };
     }
 
@@ -60,14 +60,14 @@ const getTrend = (room: DepartmentRoom) => {
         return {
             icon: "→",
             color: "#f59e0b",
-            label: "Beobachten"
+            label: "Observe"
         };
     }
 
     return {
         icon: "↘",
         color: "#22c55e",
-        label: "Stabil"
+        label: "Stable"
     };
 };
 
@@ -287,10 +287,10 @@ const ManagerDashboard: React.FC = () => {
               : rooms.filter((r) => getRoomStatus(r) === filter);
 
     const FILTERS: [FilterKey, string][] = [
-        ["all", "Alle"],
+        ["all", "All"],
         ["ok", "Normal"],
-        ["warning", "Warnung"],
-        ["critical", "Kritisch"],
+        ["warning", "Warning"],
+        ["critical", "Critical"],
         ["OFFICE", "Office"],
         ["COMMON", "Common"]
     ];
@@ -329,8 +329,8 @@ const ManagerDashboard: React.FC = () => {
         return (
             <div className="dashboard">
                 <NavbarComponent />
-                <h1 className="title">Department Klima Dashboard</h1>
-                <div style={{ color: "white", padding: 40 }}>Lade Daten...</div>
+                <h1 className="title">Department Climate Dashboard</h1>
+                <div style={{ color: "white", padding: 40 }}>Loading Data...</div>
                 <FooterComponent />
             </div>
         );
@@ -340,7 +340,7 @@ const ManagerDashboard: React.FC = () => {
         <div className="dashboard">
             <NavbarComponent />
 
-            <h1 className="title">Department Klima Dashboard</h1>
+            <h1 className="title">Department Climate Dashboard</h1>
 
             <div className="stats-row">
                 <div className="stat-card">
@@ -403,7 +403,7 @@ const ManagerDashboard: React.FC = () => {
                                 <b>{a.measurementType}</b>
                                 <p>Wert:{' '}{a.actualValue}</p>
                                 <span className="time">
-                                    {a.tipText ?? "Keine Empfehlung vorhanden"}
+                                    {a.tipText ?? "No recommendation available"}
                                 </span>
                             </div>
                         </div>
@@ -411,7 +411,7 @@ const ManagerDashboard: React.FC = () => {
                 </div>
 
                 <div className="card">
-                    <h3>Abwesenheiten</h3>
+                    <h3>Absences</h3>
 
                     {absences.length === 0 && (
                         <div
@@ -420,7 +420,7 @@ const ManagerDashboard: React.FC = () => {
                                 color: "#64748b"
                             }}
                         >
-                            Keine aktiven Abwesenheiten.
+                            No active Absences.
                         </div>
                     )}
 
