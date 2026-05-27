@@ -10,12 +10,17 @@ DEFAULT_CONFIG_NAME="conf.yaml"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 
+DEFAULT_CONFIG_PATH="$PROJECT_ROOT/src/main/rpi/conf.yaml"
 CONFIG_ARG="${1:-$DEFAULT_CONFIG_NAME}"
 
-if [[ "$CONFIG_ARG" = /* ]]; then
-  CONFIG_SOURCE="$CONFIG_ARG"
+if [[ -n "$CONFIG_ARG" ]]; then
+  if [[ "$CONFIG_ARG" = /* ]]; then
+    CONFIG_SOURCE="$CONFIG_ARG"
+  else
+    CONFIG_SOURCE="$PROJECT_ROOT/$CONFIG_ARG"
+  fi
 else
-  CONFIG_SOURCE="$PROJECT_ROOT/$CONFIG_ARG"
+  CONFIG_SOURCE="$DEFAULT_CONFIG_PATH"
 fi
 
 SERVICE_SOURCE="$PROJECT_ROOT/src/main/rpi/systemd/$SERVICE_NAME"
