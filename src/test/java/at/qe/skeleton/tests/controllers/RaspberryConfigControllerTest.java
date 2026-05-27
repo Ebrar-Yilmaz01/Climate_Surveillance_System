@@ -10,7 +10,6 @@ import at.qe.skeleton.dtos.ThresholdConfigDTO;
 import at.qe.skeleton.model.DeviceStatus;
 import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.model.Room;
-import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.model.ThresholdConfig;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import at.qe.skeleton.repositories.RoomRepository;
@@ -511,27 +510,5 @@ class RaspberryConfigControllerTest {
         config.setHumidityMin(humMin);
         config.setAirQualityMin(aqMin);
         return config;
-    }
-
-    /**
-     * Creates a SensorStation fixture.
-     *
-     * @param deviceId    hardware identifier
-     * @param roomId      associated room
-     * @param raspberryId associated raspberry
-     * @param name        display name
-     * @param status      operational status
-     * @return configured sensor station instance
-     */
-    private SensorStation createSensorStation(String deviceId, Long roomId, Long raspberryId,
-                                              String name, DeviceStatus status) {
-        SensorStation station = new SensorStation();
-        station.setId(42L);
-        station.setDeviceId(deviceId);
-        station.setRoomId(roomId);
-        station.setRaspberryId(raspberryId);
-        station.setName(name);
-        station.setStatus(status);
-        return station;
     }
 }
