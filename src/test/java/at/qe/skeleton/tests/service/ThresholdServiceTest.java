@@ -9,6 +9,9 @@ import at.qe.skeleton.services.ThresholdService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -16,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -86,26 +90,24 @@ class ThresholdServiceTest {
         verify(thresholdConfigRepository).findByRoomId(roomId);
     }
 
-    @Test
-    void checkThresholds_shouldNotCreateAlert_whenTemperatureWithinThresholds() {
+    @ParameterizedTest(name = "no alert for temperature: {0}")
+    @MethodSource("singleMeasurementNoAlertScenarios")
+    void checkThresholds_shouldNotCreateAlertForSingleMeasurementViolations(String label, double temperature) {
         Long roomId = 1L;
         when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
         when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
 
-        thresholdService.checkThresholds(roomId, 22.0, 50.0, 50);
+        thresholdService.checkThresholds(roomId, temperature, 50.0, 50);
 
         verify(alertService, never()).createOrUpdateAlert(anyLong(), any(), anyDouble(), anyDouble());
     }
 
-    @Test
-    void checkThresholds_shouldNotCreateAlertImmediately_whenTemperatureExceedsMax() {
-        Long roomId = 1L;
-        when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
-        when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
-
-        thresholdService.checkThresholds(roomId, 27.0, 50.0, 50);
-
-        verify(alertService, never()).createOrUpdateAlert(anyLong(), any(), anyDouble(), anyDouble());
+    private static Stream<Arguments> singleMeasurementNoAlertScenarios() {
+        return Stream.of(
+                Arguments.of("within thresholds", 22.0),
+                Arguments.of("exceeds max", 27.0),
+                Arguments.of("below min", 17.0)
+        );
     }
 
     @Test
@@ -123,17 +125,6 @@ class ThresholdServiceTest {
                 MeasurementType.TEMPERATURE,
                 28.0,
                 26.0);
-    }
-
-    @Test
-    void checkThresholds_shouldNotCreateAlert_whenTemperatureExceedsMin() {
-        Long roomId = 1L;
-        when(thresholdConfigRepository.findByRoomId(roomId)).thenReturn(Optional.of(thresholdConfig));
-        when(alertService.getActiveAlerts(roomId)).thenReturn(Collections.emptyList());
-
-        thresholdService.checkThresholds(roomId, 17.0, 50.0, 50);
-
-        verify(alertService, never()).createOrUpdateAlert(anyLong(), any(), anyDouble(), anyDouble());
     }
 
     @Test
@@ -223,10 +214,10 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 28.0, 50.0, 50);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.TEMPERATURE),
-                anyDouble(),
-                anyDouble());
+                roomId,
+                MeasurementType.TEMPERATURE,
+                28.0,
+                26.0);
 
         thresholdService.checkThresholds(roomId, 22.0, 50.0, 50);
         thresholdService.checkThresholds(roomId, 22.0, 50.0, 50);
@@ -246,20 +237,20 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 28.0, 75.0, 35);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.TEMPERATURE),
-                anyDouble(),
-                anyDouble());
+                roomId,
+                MeasurementType.TEMPERATURE,
+                28.0,
+                26.0);
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.HUMIDITY),
-                anyDouble(),
-                anyDouble());
+                roomId,
+                MeasurementType.HUMIDITY,
+                75.0,
+                70.0);
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.AIR_QUALITY),
-                anyDouble(),
-                anyDouble());
+                roomId,
+                MeasurementType.AIR_QUALITY,
+                35.0,
+                50.0);
     }
 
     @Test
@@ -286,9 +277,9 @@ class ThresholdServiceTest {
         thresholdService.checkThresholds(roomId, 22.0, 50.0, airQuality);
 
         verify(alertService, times(1)).createOrUpdateAlert(
-                eq(roomId),
-                eq(MeasurementType.AIR_QUALITY),
-                eq(45.0),
-                eq(50.0));
+                roomId,
+                MeasurementType.AIR_QUALITY,
+                45.0,
+                50.0);
     }
 }

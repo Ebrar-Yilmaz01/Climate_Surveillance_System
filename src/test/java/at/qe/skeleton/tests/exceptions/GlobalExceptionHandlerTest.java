@@ -197,6 +197,7 @@ class GlobalExceptionHandlerTest {
     private static class DummyController {
         @SuppressWarnings("unused")
         void submit(@Valid DummyPayload payload) {
+            // Intentionally empty: only used to obtain a MethodParameter for validation tests.
         }
     }
 
