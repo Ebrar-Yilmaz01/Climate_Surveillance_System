@@ -103,7 +103,7 @@ const AbsenceView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Bitte Start- und Enddatum wählen."
+                "Please choos a start or end date."
             );
 
             return;
@@ -114,7 +114,7 @@ const AbsenceView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Enddatum muss nach Startdatum liegen."
+                "End date has to be after start date."
             );
 
             return;
@@ -137,7 +137,7 @@ const AbsenceView: React.FC = () => {
             .then(() => {
 
                 setSuccessMessage(
-                    "Abwesenheit gespeichert."
+                    "Absence saved."
                 );
 
                 setStartDate("");
@@ -160,13 +160,13 @@ const AbsenceView: React.FC = () => {
 
                     setErrorMessage(
                         error.response.data?.message ||
-                        "Ungültige Abwesenheit."
+                        "Invalid absence."
                     );
 
                 } else {
 
                     setErrorMessage(
-                        "Abwesenheit konnte nicht gespeichert werden."
+                        "Absence couldnt be saved."
                     );
                 }
             });
@@ -202,7 +202,7 @@ const AbsenceView: React.FC = () => {
             } catch {
 
                 setErrorMessage(
-                    "Abwesenheit konnte nicht gelöscht werden."
+                    "Absence couldnt be deleted."
                 );
             }
         };
@@ -419,7 +419,7 @@ const AbsenceView: React.FC = () => {
             >
 
                 <h3>
-                    Meine Abwesenheiten
+                    My Absences
                 </h3>
 
                 {absences.length === 0 && (
@@ -430,7 +430,7 @@ const AbsenceView: React.FC = () => {
                             color: "#94a3b8"
                         }}
                     >
-                        Keine Abwesenheiten vorhanden.
+                        No absences available.
                     </div>
 
                 )}

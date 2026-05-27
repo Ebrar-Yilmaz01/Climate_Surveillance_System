@@ -45,7 +45,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 color: "white"
             }}
         >
-            <h3>Mein Raum</h3>
+            <h3>My Room</h3>
             <button
                 type="button"
                 onClick={() => onSelectRoom(myRoom)}
@@ -54,7 +54,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 {myRoom.name}
             </button>
 
-            <h3 style={{ marginTop: 30 }}>Allgemeinflächen</h3>
+            <h3 style={{ marginTop: 30 }}>Commons</h3>
             {sharedRooms.map((room) => (
                 <button
                     type="button"
@@ -66,13 +66,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                 </button>
             ))}
 
-            <h3 style={{ marginTop: 30 }}>Sonstiges</h3>
+            <h3 style={{ marginTop: 30 }}>Other</h3>
             <button
                 type="button"
                 onClick={onSelectAbsence}
                 style={itemStyle(view.type === "absence")}
             >
-                📅 Abwesenheiten
+                📅 Absences
             </button>
         </div>
     );
