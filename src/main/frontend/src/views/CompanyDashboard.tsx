@@ -203,7 +203,7 @@ const CompanyDashboard: React.FC = () => {
             >
 
                 <h1>
-                    Unternehmens Dashboard
+                    Department Dashboard
                 </h1>
 
                 {/* ───────────────────────── */}
@@ -229,7 +229,7 @@ const CompanyDashboard: React.FC = () => {
                         style={cardStyle}
                     >
                         <h3>
-                            Abteilungen
+                            Departments
                         </h3>
 
                         <div style={valueStyle}>
@@ -245,7 +245,7 @@ const CompanyDashboard: React.FC = () => {
                         style={cardStyle}
                     >
                         <h3>
-                            Aktive Alerts
+                            Active Alerts
                         </h3>
 
                         <div style={valueStyle}>
@@ -261,7 +261,7 @@ const CompanyDashboard: React.FC = () => {
                         style={cardStyle}
                     >
                         <h3>
-                            Kritische Bereiche
+                            Critical Areas
                         </h3>
 
                         <div style={valueStyle}>
@@ -277,7 +277,7 @@ const CompanyDashboard: React.FC = () => {
                         style={cardStyle}
                     >
                         <h3>
-                            Ø Luftqualität
+                            Ø Airquality
                         </h3>
 
                         <div style={valueStyle}>
@@ -427,7 +427,7 @@ const CompanyDashboard: React.FC = () => {
                 >
 
                     <h2>
-                        Abteilungsmetriken
+                        Department metrics
                     </h2>
 
                     <div
