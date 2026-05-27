@@ -259,7 +259,7 @@ const AbsenceView: React.FC = () => {
             >
 
                 <h3>
-                    Neue Abwesenheit
+                    New Absence
                 </h3>
 
                 <div
