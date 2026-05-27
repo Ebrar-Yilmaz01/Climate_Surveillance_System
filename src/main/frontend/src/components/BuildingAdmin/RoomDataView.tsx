@@ -159,7 +159,7 @@ const RoomDataView: React.FC = () => {
         >
 
             <h1>
-                Raumbezogene Messdaten
+                Spatial measurement data
             </h1>
 
             {/* FILTER */}
@@ -201,9 +201,9 @@ const RoomDataView: React.FC = () => {
                         >
                             {department === "ALL"
 
-                                ? "Alle Abteilungen"
+                                ? "All Departments"
 
-                                : `Abteilung ${department}`}
+                                : `Department ${department}`}
                         </option>
 
                     ))}
@@ -314,13 +314,13 @@ const RoomDataView: React.FC = () => {
                         >
 
                             <div>
-                                🌡️ Temperatur:
+                                🌡️ Temperature:
                                 {" "}
                                 {room.temperature ?? "-"}°C
                             </div>
 
                             <div>
-                                💧 Luftfeuchte:
+                                💧 Air Humidity:
                                 {" "}
                                 {room.humidity ?? "-"}%
                             </div>
@@ -366,9 +366,9 @@ const RoomDataView: React.FC = () => {
 
                             {room.privacyModeActive
 
-                                ? "🔒 Privacy Mode aktiv"
+                                ? "🔒 Privacy Mode active"
 
-                                : "📊 Historie & Alerts verfügbar"}
+                                : "📊 History & Alerts available"}
 
                         </div>
 
@@ -384,7 +384,7 @@ const RoomDataView: React.FC = () => {
                             }}
                         >
 
-                            Letzte Messung:
+                            Last Measurement:
                             {" "}
 
                             {room.timestamp

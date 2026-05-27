@@ -235,7 +235,7 @@ const TipsManagementView: React.FC = () => {
 
                 <input
 
-                    placeholder="Messwerttyp (z.B. CO2)"
+                    placeholder="Measurementtype (e.g. CO2)"
 
                     value={measurementType}
 
@@ -248,7 +248,7 @@ const TipsManagementView: React.FC = () => {
 
                 <input
 
-                    placeholder="Bedingung (z.B. HIGH)"
+                    placeholder="Condition (e.g. HIGH)"
 
                     value={condition}
 
@@ -261,7 +261,7 @@ const TipsManagementView: React.FC = () => {
 
                 <textarea
 
-                    placeholder="Empfehlungstext"
+                    placeholder="Recommendation text"
 
                     value={message}
 
@@ -299,8 +299,8 @@ const TipsManagementView: React.FC = () => {
                 >
 
                     {creating
-                        ? "Erstelle..."
-                        : "+ Tipp erstellen"}
+                        ? "Creating..."
+                        : "+ Tipp create"}
 
                 </button>
 
