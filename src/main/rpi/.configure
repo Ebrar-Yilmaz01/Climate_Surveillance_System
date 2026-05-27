@@ -5,13 +5,12 @@ SERVICE_NAME="climatecanary-rpi.service"
 INSTALL_DIR="/opt/climatecanary-rpi"
 COMPOSE_FILE_NAME="docker-compose.rpi.yml"
 DOCKERFILE_NAME="Dockerfile.rpi"
-DEFAULT_CONFIG_NAME="conf.yaml"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 
 DEFAULT_CONFIG_PATH="$PROJECT_ROOT/src/main/rpi/conf.yaml"
-CONFIG_ARG="${1:-$DEFAULT_CONFIG_NAME}"
+CONFIG_ARG="${1:-}"
 
 if [[ -n "$CONFIG_ARG" ]]; then
   if [[ "$CONFIG_ARG" = /* ]]; then
@@ -158,7 +157,23 @@ sudo rsync -a \
   "$PROJECT_ROOT/" "$INSTALL_DIR/"
 
 echo "Installing selected config file as $INSTALL_DIR/conf.yaml ..."
+
+if [[ -d "$INSTALL_DIR/conf.yaml" ]]; then
+  echo "Found directory at $INSTALL_DIR/conf.yaml, removing it first..."
+  sudo rm -rf "$INSTALL_DIR/conf.yaml"
+fi
+
+if [[ -e "$INSTALL_DIR/conf.yaml" && ! -f "$INSTALL_DIR/conf.yaml" ]]; then
+  echo "ERROR: $INSTALL_DIR/conf.yaml exists but is not a regular file."
+  exit 1
+fi
+
 sudo cp "$CONFIG_SOURCE" "$INSTALL_DIR/conf.yaml"
+
+if [[ ! -f "$INSTALL_DIR/conf.yaml" ]]; then
+  echo "ERROR: Failed to install config file at $INSTALL_DIR/conf.yaml"
+  exit 1
+fi
 
 echo "Creating runtime directories in install location..."
 sudo mkdir -p "$INSTALL_DIR/$DB_DIR" "$INSTALL_DIR/$LOG_DIR"
