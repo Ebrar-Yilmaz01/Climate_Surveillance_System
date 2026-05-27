@@ -12,9 +12,9 @@ const SystemAdminSidebar: React.FC<SystemAdminSidebarProps> = ({
                                                                    onSelect
                                                                }) => {
     const items: { key: View; label: string; icon: string }[] = [
-        { key: "users", label: "Userverwaltung", icon: "👤" },
-        { key: "buildings", label: "Gebäudestruktur", icon: "🏢" },
-        { key: "devices", label: "Gerätemanagement", icon: "🖥️" }
+        { key: "users", label: "User Management", icon: "👤" },
+        { key: "buildings", label: "Building Structure", icon: "🏢" },
+        { key: "devices", label: "Device Management", icon: "🖥️" }
     ];
 
     return (

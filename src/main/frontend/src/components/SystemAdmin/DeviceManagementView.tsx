@@ -167,7 +167,7 @@ const DeviceManagementView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Edge Device benötigt Namen."
+                "Edge Device needs a name."
             );
 
             return;
@@ -189,7 +189,7 @@ const DeviceManagementView: React.FC = () => {
         if (duplicate) {
 
             setErrorMessage(
-                "Edge Device existiert bereits."
+                "Edge Device already exists."
             );
 
             return;
@@ -216,7 +216,7 @@ const DeviceManagementView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Edge Device konnte nicht erstellt werden."
+                    "Edge Device couldn't be created."
                 );
             });
     };
@@ -234,7 +234,7 @@ const DeviceManagementView: React.FC = () => {
         ) {
 
             setErrorMessage(
-                "Sensorstation benötigt Namen."
+                "Sensorstation needs a name."
             );
 
             return;
@@ -256,7 +256,7 @@ const DeviceManagementView: React.FC = () => {
         if (duplicate) {
 
             setErrorMessage(
-                "Sensorstation existiert bereits."
+                "Sensorstation already exists."
             );
 
             return;
@@ -283,7 +283,7 @@ const DeviceManagementView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Sensorstation konnte nicht erstellt werden."
+                    "Sensorstation couldn't be created."
                 );
             });
     };
@@ -334,7 +334,7 @@ const DeviceManagementView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Edge Device konnte nicht gespeichert werden."
+                    "Edge Device couldn't be saved."
                 );
             });
     };
@@ -381,7 +381,7 @@ const DeviceManagementView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Sensorstation konnte nicht gespeichert werden."
+                    "Sensorstation couldn't be saved."
                 );
             });
     };
@@ -412,7 +412,7 @@ const DeviceManagementView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Edge Device konnte nicht gelöscht werden."
+                    "Edge Device couldn't be deleted."
                 );
             });
     };
@@ -443,7 +443,7 @@ const DeviceManagementView: React.FC = () => {
             .catch(() => {
 
                 setErrorMessage(
-                    "Sensorstation konnte nicht gelöscht werden."
+                    "Sensorstation couldn't be deleted."
                 );
             });
     };
@@ -462,7 +462,7 @@ const DeviceManagementView: React.FC = () => {
                     padding: 30
                 }}
             >
-                Lade Geräte...
+                Loading devices...
             </div>
         );
     }
@@ -483,7 +483,7 @@ const DeviceManagementView: React.FC = () => {
         >
 
             <h1>
-                Gerätemanagement
+                Device Management
             </h1>
 
             {errorMessage && (
@@ -536,7 +536,7 @@ const DeviceManagementView: React.FC = () => {
                 >
 
                     <option value="">
-                        Raum wählen
+                        Choose Room
                     </option>
 
                     {rooms.map((room) => (
@@ -596,7 +596,7 @@ const DeviceManagementView: React.FC = () => {
                 >
 
                     <option value="">
-                        Raum wählen
+                        Choose Room
                     </option>
 
                     {rooms.map((room) => (
@@ -730,7 +730,7 @@ const DeviceManagementView: React.FC = () => {
                             >
 
                                 <option value="">
-                                    Kein Raum
+                                    No Room
                                 </option>
 
                                 {rooms.map((room) => (
@@ -852,7 +852,7 @@ const DeviceManagementView: React.FC = () => {
                     marginTop: 40
                 }}
             >
-                Sensorstationen
+                Sensorstations
             </h2>
 
             {sensorStations.map((sensor) => (
@@ -943,7 +943,7 @@ const DeviceManagementView: React.FC = () => {
                             >
 
                                 <option value="">
-                                    Kein Raum
+                                    No Room
                                 </option>
 
                                 {rooms.map((room) => (
