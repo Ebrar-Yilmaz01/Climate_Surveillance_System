@@ -4,7 +4,7 @@
 
 server:
   # Base URL of the backend API used by the Raspberry Pi.
-  base_url: "http://192.168.178.105:8080"
+  base_url: "http://192.168.178.112:8080"
 
   # Interval in seconds for uploading locally collected measurements.
   upload_interval_seconds: 60

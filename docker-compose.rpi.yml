@@ -3,14 +3,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.rpi
-    container_name: rpi-app
+    image: g2t4-rpi:latest
     restart: unless-stopped
+    privileged: true
+    network_mode: host
     environment:
       CONFIG_PATH: /app/conf.yaml
       PYTHONPATH: /app/src:/app/src/main/rpi
+      DBUS_SYSTEM_BUS_ADDRESS: unix:path=/run/dbus/system_bus_socket
     volumes:
-      - ./src/main/rpi/conf.yaml:/app/conf.yaml:ro
+      - ./conf.yaml:/app/conf.yaml:ro
       - ./data:/app/data
       - ./logs:/app/logs
-    ports:
-      - "8081:8081"
+      - /run/dbus:/run/dbus:ro

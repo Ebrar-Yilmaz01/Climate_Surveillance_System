@@ -12,8 +12,8 @@ from app.adapters.http.dto.alert_dto import AlertReportDTO
 from app.adapters.http.dto.config_dto import RaspberryConfigDTO
 from app.adapters.http.dto.occupancy_dto import RoomOccupancyDTO
 from app.adapters.http.dto.registration_dto import RaspberryRegistrationDTO
-from main.rpi.app.adapters.http.dto.measurement_dto import SensorMeasurementDTO
 from app.adapters.http.dto.threshold_dto import ThresholdConfigDTO
+from main.rpi.app.adapters.http.dto.measurement_dto import SensorMeasurementDTO
 
 
 def make_response(
@@ -52,7 +52,7 @@ def test_get_calls_session_with_expected_url_and_params(client: BackendClient) -
     client.session.get.assert_called_once_with(
         "http://backend.local/test/path",
         params={"raspberryId": 1},
-        timeout=5.0,
+        timeout=(client.connect_timeout_seconds, client.read_timeout_seconds),
     )
     response.raise_for_status.assert_called_once()
 
@@ -74,7 +74,7 @@ def test_post_calls_session_with_expected_url_and_payload(client: BackendClient)
     client.session.post.assert_called_once_with(
         "http://backend.local/test/path",
         json={"foo": "bar"},
-        timeout=5.0,
+        timeout=(client.connect_timeout_seconds, client.read_timeout_seconds),
     )
     response.raise_for_status.assert_called_once()
 

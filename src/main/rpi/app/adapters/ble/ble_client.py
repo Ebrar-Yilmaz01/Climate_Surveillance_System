@@ -8,6 +8,7 @@ connected device.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 
@@ -319,6 +320,12 @@ class BleClimateClient:
             await self.client.disconnect()
             logger.info(
                 "Disconnected BLE client address=%s sensor_id=%s",
+                address,
+                sensor_id,
+            )
+        except (EOFError, asyncio.CancelledError):
+            logger.info(
+                "BLE disconnect interrupted during shutdown address=%s sensor_id=%s",
                 address,
                 sensor_id,
             )
