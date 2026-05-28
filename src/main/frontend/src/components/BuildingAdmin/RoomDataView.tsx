@@ -236,9 +236,11 @@ const RoomDataView: React.FC = () => {
 
                 {filteredRooms.map((room) => (
 
-                    <div
+                    <button
 
                         key={room.roomId}
+
+                        type="button"
 
                         onClick={() => {
 
@@ -264,6 +266,30 @@ const RoomDataView: React.FC = () => {
                                         error
                                     );
                                 });
+                        }}
+
+                        style={{
+
+                            background: "#0f172a",
+
+                            borderRadius: 12,
+
+                            padding: 20,
+
+                            borderLeft:
+                                `4px solid ${
+                                    statusColor(
+                                        room.airQuality
+                                    )
+                                }`,
+
+                            border: "none",
+
+                            textAlign: "left",
+
+                            cursor: "pointer",
+
+                            width: "100%"
                         }}
                     >
 
@@ -460,7 +486,7 @@ const RoomDataView: React.FC = () => {
 
                         </div>
 
-                    </div>
+                    </button>
 
                 ))}
 
