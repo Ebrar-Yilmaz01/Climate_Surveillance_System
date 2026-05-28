@@ -233,9 +233,7 @@ const TipsManagementView: React.FC = () => {
                 }}
             >
 
-                <input
-
-                    placeholder="Measurementtype (e.g. CO2)"
+                <select
 
                     value={measurementType}
 
@@ -244,11 +242,35 @@ const TipsManagementView: React.FC = () => {
                             e.target.value
                         )
                     }
-                />
 
-                <input
+                    style={{
+                        padding: 10,
+                        borderRadius: 8,
+                        background: "#1e293b",
+                        color: "#fff",
+                        border: "1px solid #334155"
+                    }}
+                >
 
-                    placeholder="Condition (e.g. HIGH)"
+                    <option value="">
+                        Select Measurement
+                    </option>
+
+                    <option value="TEMPERATURE">
+                        TEMPERATURE
+                    </option>
+
+                    <option value="HUMIDITY">
+                        HUMIDITY
+                    </option>
+
+                    <option value="AIR_QUALITY">
+                        AIR_QUALITY
+                    </option>
+
+                </select>
+
+                <select
 
                     value={condition}
 
@@ -257,7 +279,29 @@ const TipsManagementView: React.FC = () => {
                             e.target.value
                         )
                     }
-                />
+
+                    style={{
+                        padding: 10,
+                        borderRadius: 8,
+                        background: "#1e293b",
+                        color: "#fff",
+                        border: "1px solid #334155"
+                    }}
+                >
+
+                    <option value="">
+                        Select Condition
+                    </option>
+
+                    <option value="TOO_HIGH">
+                        TOO_HIGH
+                    </option>
+
+                    <option value="TOO_LOW">
+                        TOO_LOW
+                    </option>
+
+                </select>
 
                 <textarea
 
