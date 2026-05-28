@@ -96,18 +96,38 @@ export const getRoomsWithClimate = (): Promise<AxiosResponse<RoomClimate[]>> =>
 // ─────────────────────────────
 
 export const getRoomHistory = (
-    roomId: number,
-    from: string,
-    to: string,
-    granularity: "raw" | "hourly" | "daily" | "monthly"
-): Promise<AxiosResponse<ClimateHistory>> =>
-    api.get<ClimateHistory>(`/building/rooms/${roomId}/data`, {
-        params: {
-            from,
-            to,
-            granularity
+    roomId: number
+) => {
+
+    const now = new Date();
+
+    const from = new Date();
+
+    // 30 Tage zurück
+    from.setDate(
+        from.getDate() - 30
+    );
+
+    return api.get(
+
+        `/building/rooms/${roomId}/data`,
+
+        {
+
+            params: {
+
+                from:
+                    from.toISOString(),
+
+                to:
+                    now.toISOString(),
+
+                granularity:
+                    "daily"
+            }
         }
-    });
+    );
+};
 
 // ─────────────────────────────
 // ALERTS

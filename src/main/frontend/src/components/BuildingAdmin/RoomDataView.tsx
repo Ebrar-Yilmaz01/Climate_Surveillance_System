@@ -7,7 +7,7 @@ import {
 
     RoomClimate,
 
-    getRoomsWithClimate
+    getRoomsWithClimate, getRoomHistory
 
 } from "../../utilities/buildingAdminApi";
 
@@ -52,6 +52,12 @@ const RoomDataView: React.FC = () => {
 
     const [selectedDepartment, setSelectedDepartment] =
         useState("ALL");
+
+    const [selectedRoomId, setSelectedRoomId] =
+        useState<number | null>(null);
+
+    const [historyData, setHistoryData] =
+        useState<any[]>([]);
 
     // ─────────────────────────────────────────
     // LOAD DATA
@@ -234,21 +240,30 @@ const RoomDataView: React.FC = () => {
 
                         key={room.roomId}
 
-                        style={{
+                        onClick={() => {
 
-                            background: "#0f172a",
+                            setSelectedRoomId(
+                                room.roomId
+                            );
 
-                            borderRadius: 12,
+                            getRoomHistory(
+                                room.roomId
+                            )
 
-                            padding: 20,
+                                .then((response) => {
 
-                            borderLeft:
+                                    setHistoryData(
+                                        response.data.points
+                                    );
+                                })
 
-                                `4px solid ${
-                                    statusColor(
-                                        room.airQuality
-                                    )
-                                }`
+                                .catch((error) => {
+
+                                    console.error(
+                                        "History loading failed:",
+                                        error
+                                    );
+                                });
                         }}
                     >
 
@@ -385,6 +400,56 @@ const RoomDataView: React.FC = () => {
                         >
 
                             Last Measurement:
+                            {selectedRoomId === room.roomId && (
+
+                                <div
+                                    style={{
+                                        marginTop: 16,
+                                        paddingTop: 12,
+                                        borderTop: "1px solid #334155"
+                                    }}
+                                >
+
+                                    <h4>
+                                        History
+                                    </h4>
+
+                                    {historyData.map((point, index) => (
+
+                                        <div
+                                            key={index}
+                                            style={{
+                                                marginTop: 10,
+                                                fontSize: 13,
+                                                color: "#cbd5e1"
+                                            }}
+                                        >
+
+                                            <div>
+                                                {new Date(
+                                                    point.timestamp
+                                                ).toLocaleString()}
+                                            </div>
+
+                                            <div>
+                                                🌡️ {point.temperature}°C
+                                            </div>
+
+                                            <div>
+                                                💧 {point.humidity}%
+                                            </div>
+
+                                            <div>
+                                                🌬️ {point.airQuality} ppm
+                                            </div>
+
+                                        </div>
+
+                                    ))}
+
+                                </div>
+                            )}
+
                             {" "}
 
                             {room.timestamp

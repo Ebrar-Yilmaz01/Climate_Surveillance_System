@@ -1,5 +1,6 @@
 # Core Frontend Features
 
+Please install "npm install recharts" to use the charts.
 Log in with the username / password: mgmt_ceo / passwd. Assign the mgmt_ceo to a room.
 
 
